@@ -1008,9 +1008,6 @@ export const EN: Record<string, string> = {
   'Haz una foto a la plantilla de {team} en tu partida para ver sus líneas.': 'Take a photo of {team}\'s roster in your save to see their lines.',
   'Cambiar {slot}: {name}': 'Change {slot}: {name}',
   'Media de la línea': 'Line average',
-  'La app propone las líneas por OVR y posición. Toca un puesto para poner a quien juega en tu partida; los que eliges llevan un punto.':
-    'The app suggests the lines by OVR and position. Tap a spot to set who plays there in your save; the ones you choose carry a dot.',
-  'Propuesta por OVR y posición: el juego puede alinear otras líneas.': 'Suggested by OVR and position: the game may use other lines.',
   'Volver a las líneas propuestas': 'Back to the suggested lines',
   'Puesto {slot}': 'Spot {slot}',
   'Volver al propuesto': 'Back to the suggested one',
@@ -1149,6 +1146,16 @@ export const EN: Record<string, string> = {
   'Faltan las medias': 'Overalls missing',
   'La media es estimada: escribe la del juego.': "The overall is estimated: enter the game's.",
   'Es la misma que en el juego': "It's the same as in the game",
+  "La app propone las líneas por OVR y posición. Haz una foto a las del juego o toca un puesto para cambiarlo; los que eliges llevan un punto.": "The app suggests the lines by OVR and position. Take a photo of the game's lines or tap a spot to change it; the ones you choose have a dot.",
+  "Subir foto": "Upload photo",
+  "Líneas de la foto": "Lines from the photo",
+  "Leyendo la foto…": "Reading the photo…",
+  "Líneas guardadas.": "Lines saved.",
+  "Guardar líneas": "Save lines",
+  "No he podido leer una de las fotos. Prueba otra vez.": "I couldn't read one of the photos. Try again.",
+  "No he reconocido a ningún jugador de los dos equipos. Haz la foto recta y cerca de la tele, con los nombres enteros.": "I didn't recognise any player of either team. Take the photo straight and close to the TV, with the full names in it.",
+  "{n} de {total} puestos leídos. Revísalos: los que dejes vacíos siguen como estaban.": "{n} of {total} spots read. Check them: the ones you leave empty stay as they were.",
+  "¿Faltan líneas? Añade otra foto y se suman a estas.": "Lines missing? Add another photo and they join these.",
   'Las medias con ~ son estimadas a partir de las estadísticas reales de cada jugador, no las del juego. Se sustituyen al leer una foto de la plantilla o al escribirlas en su ficha.':
     "Overalls with ~ are estimated from each player's real stats, not the game's. They are replaced when you read a photo of the roster or type them in his card.",
   'Las medias son estimadas a partir de estadísticas reales de Wikipedia y SportsDataverse (CC BY 4.0), no las del juego: llevan ~ delante.':
