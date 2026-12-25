@@ -1,0 +1,14 @@
+/* Next games with the logos the player imported. This file and components/NextGame.tsx are the same in the three apps. */
+ul.nx-list.nx-list { list-style: none; display: flex; gap: 0.15rem; overflow-x: auto; padding: 0; margin: 0.35rem 0 0; scrollbar-width: none; }
+ul.nx-list > li { flex: 1 0 auto; }
+.nx { display: flex; flex-direction: column; align-items: center; gap: 0.1rem; min-width: 3.1rem; }
+.nx-logo { width: 42px; height: 42px; margin-bottom: 0.15rem; display: grid; place-items: center; flex: none; }
+.nx-logo img { width: 100%; height: 100%; max-width: none; object-fit: contain; display: block; }
+.nx-chip { color: #fff; font: 800 0.7rem/1 'Public Sans', system-ui, sans-serif; border-radius: 5px; padding: 0.3rem 0.36rem; }
+span.nx b.nx-abbr { font: 700 0.92rem/1 'Barlow Condensed', 'Arial Narrow', system-ui, sans-serif; letter-spacing: 0.02em; color: inherit; }
+span.nx b.nx-abbr i { font-style: normal; font-weight: 600; opacity: 0.7; margin-right: 1px; }
+.nx .nx-date { font: 500 0.64rem/1.3 'JetBrains Mono', ui-monospace, monospace; color: #5f6677; white-space: nowrap; }
+[data-theme='dark'] .nx .nx-date, .dark .nx .nx-date { color: #9aa5ba; }
+[aria-pressed='true'] > .nx .nx-date { color: inherit; }
+/* A cream plate keeps dark logos legible on dark backgrounds and on your team's colour */
+[data-theme='dark'] .nx-logo:has(img), .dark .nx-logo:has(img), [aria-pressed='true'] > .nx .nx-logo:has(img) { background: #f4e9d4; border-radius: 10px; padding: 4px; }

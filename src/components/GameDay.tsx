@@ -12,6 +12,7 @@ import { bothLines, gameKeys, goalieNamed, lineDuels, probableGoalies, realForm,
 import LinesPhoto from './LinesPhoto';
 import { mergePicks } from '../linesOcr';
 import PlayerPicker, { type PickerOption } from './PlayerPicker';
+import NextGame from './NextGame';
 import TeamBadge from './TeamBadge';
 import GameHeader from './GameHeader';
 import { useLogos } from '../logos';
@@ -427,6 +428,8 @@ export function GameDayCard({ franchise, schedule, onChange, onOpen, onOpenCalen
   franchise: Franchise; schedule: Schedule; onChange: (f: Franchise) => void; onOpen: () => void; onOpenCalendar: () => void;
 }) {
   const m = useMatchup(franchise, schedule);
+  const logos = useLogos();
+  const withLogos = !!m.upcoming?.some((g) => logos[g.rival]);
   const stars = useFranchiseIds(franchise);
   const [scoring, setScoring] = useState(false);
   if (!m.me) return null;
@@ -452,13 +455,17 @@ export function GameDayCard({ franchise, schedule, onChange, onOpen, onOpenCalen
       {m.upcoming!.length > 0 && (
         <div className="gd-next">
           <span className="gd-sub">{t('Próximos rivales')}</span>
-          <ul>
+          <ul className={withLogos ? 'nx-list' : undefined}>
             {m.upcoming!.map((g) => {
               const r = teamByAbbr(franchise, g.rival);
               return (
                 <li key={gameKey(g)}>
-                  <span className="mini" style={{ background: r?.color, boxShadow: `inset 0 -2px 0 ${r?.color2}` }}>{g.away && <i>@</i>}{g.rival}</span>
-                  <small>{shortDate(g.date)}</small>
+                  {withLogos
+                    ? <NextGame abbr={g.rival} name={r?.name} color={r?.color} color2={r?.color2} logo={logos[g.rival]} away={g.away} date={shortDate(g.date)} />
+                    : <>
+                      <span className="mini" style={{ background: r?.color, boxShadow: `inset 0 -2px 0 ${r?.color2}` }}>{g.away && <i>@</i>}{g.rival}</span>
+                      <small>{shortDate(g.date)}</small>
+                    </>}
                 </li>
               );
             })}
@@ -476,6 +483,8 @@ function GamesStrip({ franchise, m, onPick, onCalendar }: { franchise: Franchise
   const ref = useRef<HTMLUListElement>(null);
   const from = Math.max(0, m.games.findIndex((g) => m.game && gameKey(g) === gameKey(m.game)) - 2);
   const list = m.games.slice(from, from + 14);
+  const logos = useLogos();
+  const withLogos = list.some((g) => logos[g.rival]);
   const rec = record(m.games, (g) => savedResult(franchise, g));
   useEffect(() => { ref.current?.querySelector('.on')?.scrollIntoView({ inline: 'center', block: 'nearest' }); }, [m.game]);
   return (
@@ -493,8 +502,12 @@ function GamesStrip({ franchise, m, onPick, onCalendar }: { franchise: Franchise
           return (
             <li key={gameKey(g)}>
               <button className={`gs-game ${on ? 'on' : ''}`} aria-pressed={on} onClick={() => onPick(gameKey(g))}>
-                <span className="mini" style={{ background: r?.color, boxShadow: `inset 0 -2px 0 ${r?.color2}` }}>{g.away && <i>@</i>}{g.rival}</span>
-                <small>{shortDate(g.date)}</small>
+                {withLogos
+                  ? <NextGame abbr={g.rival} name={r?.name} color={r?.color} color2={r?.color2} logo={logos[g.rival]} away={g.away} date={shortDate(g.date)} />
+                  : <>
+                    <span className="mini" style={{ background: r?.color, boxShadow: `inset 0 -2px 0 ${r?.color2}` }}>{g.away && <i>@</i>}{g.rival}</span>
+                    <small>{shortDate(g.date)}</small>
+                  </>}
                 {s && <b className={won(s) ? 'w' : 'l'}>{scoreText(s)}</b>}
               </button>
             </li>
