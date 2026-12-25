@@ -27,7 +27,7 @@ export default defineConfig({
       includeAssets: ['icon.svg'],
       manifest: {
         name: 'Hockey Franchise Guide',
-        short_name: 'Franchise Guide',
+        short_name: 'Hockey Guide',
         description: 'Guía no oficial para llevar tu franquicia de hockey al día con el calendario real.',
         start_url: './',
         scope: './',
@@ -35,7 +35,12 @@ export default defineConfig({
         orientation: 'any',
         background_color: '#0b1f3a',
         theme_color: '#0b1f3a',
-        icons: [{ src: 'icon.svg', sizes: 'any', type: 'image/svg+xml', purpose: 'any maskable' }],
+        icons: [
+          { src: 'icon-192.png', sizes: '192x192', type: 'image/png', purpose: 'any' },
+          { src: 'icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'any' },
+          { src: 'icon-maskable-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
+          { src: 'icon.svg', sizes: 'any', type: 'image/svg+xml', purpose: 'any' },
+        ],
       },
       workbox: {
         globPatterns: ['**/*.{js,css,html,svg,png,ico,webmanifest}'],
