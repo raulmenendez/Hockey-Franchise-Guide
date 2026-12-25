@@ -14,6 +14,7 @@ import { mergePicks } from '../linesOcr';
 import PlayerPicker, { type PickerOption } from './PlayerPicker';
 import NextGame from './NextGame';
 import TeamBadge from './TeamBadge';
+import GameHeader from './GameHeader';
 import { useLogos } from '../logos';
 import { FranchiseBadge } from './Stars';
 import { leagueStars } from '../stars';
@@ -54,12 +55,7 @@ type Matchup = ReturnType<typeof useMatchup>;
 const NO_RATINGS = () => t('Las plantillas reales vienen sin medias: hasta que las pongas con fotos o a mano, el orden de las líneas no dice quién es mejor.');
 
 const gameLabel = (g: Game, day: string) =>
-  `${g.date === day ? t('Hoy') : `${weekday(g.date)} ${shortDate(g.date)}`} · ${g.away ? t('fuera') : t('en casa')}`;
-
-/** W-L-OTL (when known) and whether the team plays at home or away. */
-function RecordLine({ wl, away }: { wl?: Record3; away: boolean }) {
-  return <small>{wl && <><b>{wlo(wl)}</b><i> · </i></>}<span>{away ? t('Fuera') : t('En casa')}</span></small>;
-}
+  g.date === day ? t('Hoy') : `${weekday(g.date)} ${shortDate(g.date)}`;
 
 /** Place of a team in its division by your standings, once they are whole and have enough games to mean something. */
 function standingOf(f: Franchise, rows: Record<string, Rec> | undefined, abbr: string): Standing | undefined {
@@ -70,8 +66,9 @@ function standingOf(f: Franchise, rows: Record<string, Rec> | undefined, abbr: s
   return { league: team.league === 'Conferencia Este' ? 'Este' : 'Oeste', division: team.division, rank: list.sort(byPts).findIndex((x) => x.abbr === abbr) + 1 };
 }
 
-/** The navy band of a game: its headline, both teams with their record, the result (or VS) and the averages. */
+/** The header of a game, shared with the other sports: here goes what hockey puts in it. */
 function MatchHeader({ franchise, m, label, action, onScore }: { franchise: Franchise; m: Matchup; label: string; action?: ReactNode; onScore: () => void }) {
+  const logos = useLogos();
   if (!m.game || !m.me) return null;
   const g = m.game;
   const r = savedResult(franchise, g);
@@ -87,42 +84,27 @@ function MatchHeader({ franchise, m, label, action, onScore }: { franchise: Fran
     myGoalie: m.goalies!.mine, theirGoalie: m.goalies!.theirs,
     mine: standingOf(franchise, save, m.me.abbr), theirs: standingOf(franchise, save, g.rival),
   });
+  const wlText = (wl?: Record3) => wl && wlo(wl);
   return (
-    <div className="mh">
-      <div className="mh-top">
-        <span className="mh-label"><Ic as={Puck} />{label}</span>
-        {action && <span className="mh-action">{action}</span>}
-      </div>
-      <h3 className="mh-head">{headline}</h3>
-      <div className={`mh-teams ${r ? 'scored' : ''}`}>
-        <TeamBadge team={m.me} size="lg" />
-        <div className="mh-side">
-          <b>{nickname(m.me)}</b>
-          <RecordLine wl={wlOf(m.me.abbr, m.myRecord!)} away={g.away} />
-        </div>
-        {r ? (
-          <button className="mh-score" onClick={onScore} aria-label={t('Cambiar resultado')}>
-            <span>{r[0]}-{r[1]}</span>
-            <i className={won(r) ? 'w' : 'l'}>{won(r) ? t('Victoria') : t('Derrota')}{r[2] ? ` ${t('(prór.)')}` : ''}</i>
-          </button>
-        ) : <button className="mh-vs" onClick={onScore} aria-label={t('Apuntar resultado')}>{g.away ? '@' : 'VS'}</button>}
-        <div className="mh-side right">
-          <b>{m.rival ? nickname(m.rival) : g.rival}</b>
-          <RecordLine wl={wlOf(g.rival, rf)} away={!g.away} />
-        </div>
-        <TeamBadge team={m.rival} size="lg" />
-      </div>
-      <div className="mh-foot">
-        <div>
-          <span>{t('En la vida real')}: {real ? <b className={won(real) ? 'w' : 'l'}>{scoreText(real)}</b> : '—'}{m.series!.n > 1 && <> ({t('partido {i} de {n}', { i: m.series!.i, n: m.series!.n })})</>}</span>
-          {myAvg !== null && theirAvg !== null && <span title={t('Media de las dos primeras líneas y parejas y del portero')}>{t('Medias')}: <b>{myAvg}-{theirAvg}</b></span>}
-          {myAvg === null && <span>{franchise.players.some((p) => !p.team) ? t('Faltan las medias') : t('Añade tu plantilla')}</span>}
-          <span>{t('Serie real')}: <b>{wlo(m.series!.real)}</b></span>
-          {played(m.series!.mine) > 0 && <span>{t('Tu serie')}: <b>{wlo(m.series!.mine)}</b></span>}
-        </div>
-        <button className="mh-result" onClick={onScore}><Ic as={PenLine} />{t('Resultado')}</button>
-      </div>
-    </div>
+    <GameHeader
+      icon={<Ic as={Puck} />}
+      when={label}
+      headline={headline}
+      outcome={r ? { won: won(r), text: `${won(r) ? t('Victoria') : t('Derrota')}${r[2] ? ` ${t('(prór.)')}` : ''}` } : undefined}
+      action={action}
+      me={{ name: nickname(m.me), abbr: m.me.abbr, logo: logos[m.me.abbr], color: m.me.color ?? '', color2: m.me.color2, home: !g.away, record: wlText(wlOf(m.me.abbr, m.myRecord!)), average: myAvg ?? undefined }}
+      rival={{ name: m.rival ? nickname(m.rival) : g.rival, abbr: g.rival, logo: logos[g.rival], color: m.rival?.color ?? '', color2: m.rival?.color2, home: g.away, record: wlText(wlOf(g.rival, rf)), average: theirAvg ?? undefined }}
+      score={r ? [r[0], r[1]] : undefined}
+      onScore={onScore}
+      resultIcon={<Ic as={PenLine} />}
+      facts={<>
+        <span>{t('En la vida real')}: {real ? <b className={won(real) ? 'w' : 'l'}>{scoreText(real)}</b> : '—'}{m.series!.n > 1 && <> <span>({t('{i} de {n}', { i: m.series!.i, n: m.series!.n })})</span></>}</span>
+        {myAvg === null && <span>{franchise.players.some((p) => !p.team) ? t('Faltan las medias') : t('Añade tu plantilla')}</span>}
+        <span>{t('Serie real')}: <b>{wlo(m.series!.real)}</b></span>
+        {played(m.series!.mine) > 0 && <span>{t('Tu serie')}: <b>{wlo(m.series!.mine)}</b></span>}
+      </>}
+      labels={{ home: t('En casa'), away: t('Visitante'), average: t('Media'), averageTitle: t('Media de las dos primeras líneas y parejas y del portero'), result: t('Resultado'), editResult: t('Cambiar') }}
+    />
   );
 }
 
@@ -456,8 +438,8 @@ export function GameDayCard({ franchise, schedule, onChange, onOpen, onOpenCalen
   const shown = m.duels!.filter((d) => d.mine?.overall || d.theirs?.overall);
   return (
     <section className="gdcard" aria-label={t('Día de partido')}>
-      <MatchHeader franchise={franchise} m={m} label={`${t('Día de partido')} · ${gameLabel(m.game, m.day)}`} onScore={() => setScoring(true)}
-        action={<button className="mh-link" onClick={onOpenCalendar}><Ic as={CalendarDays} />{t('Calendario')}</button>} />
+      <MatchHeader franchise={franchise} m={m} label={gameLabel(m.game, m.day)} onScore={() => setScoring(true)}
+        action={<button onClick={onOpenCalendar}><Ic as={CalendarDays} />{t('Calendario')}</button>} />
       {(m.goalies!.mine || m.goalies!.theirs) && (
         <div className="gd-sp">
           <Goalies franchise={franchise} m={m} ca={ca} cb={cb} stars={stars} onChange={onChange}>

@@ -74,6 +74,8 @@ export const EN: Record<string, string> = {
   'Elige…': 'Pick…',
   'Empezar otra partida': 'Start another save',
   'En casa': 'Home',
+  'Visitante': 'Visitor',
+  '{i} de {n}': '{i} of {n}',
   'En casa contra': 'At home vs',
   'En la primera temporada el juego sigue el calendario real. Pon el día de tu partida y te digo qué toca.':
     'In the first season the game follows the real schedule. Set the day your save is on and I’ll tell you what’s next.',
