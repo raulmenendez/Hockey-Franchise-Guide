@@ -342,7 +342,6 @@ table.standings { width: 100%; border-collapse: collapse; }
 .duel-skills li { display: grid; grid-template-columns: 2.5rem 1fr 2.5rem; text-align: center; padding: 0.1rem 0; }
 .duel-skills span { color: var(--muted); }
 .duel-skills b.won { color: #079455; }
-.tally { font-size: 0.78rem; color: var(--muted); text-align: center; margin: 0.2rem 0 0.3rem; }
 .keyline { margin: 0.25rem 0; font-size: 0.84rem; line-height: 1.35; }
 .keyline span { font-size: 0.7rem; margin-right: 0.15rem; }
 .keyline.good span { color: #079455; } .keyline.bad span { color: #d92d20; } .keyline.info span { color: var(--muted); }
@@ -559,18 +558,36 @@ table.standings { width: 100%; border-collapse: collapse; }
 .hw .mh-result { color: var(--hw-orange); }
 .hw .gd-sp { background: linear-gradient(90deg, color-mix(in srgb, var(--red) 6%, transparent), transparent 50%, color-mix(in srgb, var(--hw-navy) 6%, transparent)); }
 .mstrip { display: block; width: 100%; border: none; border-top: 1px solid var(--line); border-radius: 0; background: none; padding: 0.55rem 0.9rem 0.7rem; text-align: left; }
-.ms-head { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; margin-bottom: 0.3rem; }
-.ms-head .gd-sec { margin: 0; }
-.ms-tally { font-size: 0.78rem; color: var(--muted); white-space: nowrap; }
-.ms-row { display: grid; grid-template-columns: minmax(0, 1fr) 1.5rem 1.9rem minmax(3.5rem, 1.3fr) 1.5rem minmax(0, 1fr); gap: 0.35rem; align-items: center; font-size: 0.78rem; padding: 0.12rem 0; }
-.ms-n { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: #8f8a80; }
-.ms-n.left { text-align: right; }
-.ms-n.won { color: var(--text); font-weight: 700; }
-.ms-o { font-variant-numeric: tabular-nums; color: #94a3b8; }
-.ms-row > .ms-o:nth-child(2) { text-align: right; }
-.ms-pos { font-family: var(--f-cond); font-size: 0.7rem; font-weight: 800; color: #fff; background: #94a3b8; border-radius: 4px; text-align: center; line-height: 1.35; }
+/* Line by line: who wins each line and pair, then its players */
+.un-verdict { display: block; margin: 0.35rem 0 0.7rem; font-family: var(--f-disp); font-size: 1.12rem; line-height: 1.25; font-weight: 700; color: var(--text); text-wrap: balance; }
+.un-teams { display: flex; justify-content: space-between; gap: 0.75rem; margin-bottom: 0.7rem; font-size: 0.85rem; font-weight: 700; }
+.un-teams span { display: flex; align-items: center; gap: 0.4rem; min-width: 0; }
+.un-teams span:last-child { flex-direction: row-reverse; }
+.un-teams i, .un-pill { background: var(--tc); color: #fff; }
+.un-teams i { font-family: var(--f-cond); font-style: normal; font-size: 0.8rem; border-radius: 5px; padding: 0.05rem 0.4rem; }
+.un-teams i.pale, .un-pill.pale { color: #101820; }
+.un { border-top: 1px solid var(--line); padding: 0.7rem 0 0.45rem; }
+.un-head { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(7.4rem, auto); align-items: center; gap: 0.6rem; }
+.un-title { font-size: 0.98rem; }
+.un-score { display: flex; align-items: baseline; gap: 0.45rem; font-family: var(--f-cond); font-weight: 700; font-size: 1.85rem; line-height: 1; font-variant-numeric: tabular-nums; color: var(--muted); }
+.un-score i { font-style: normal; font-size: 0.9rem; }
+.un-score .won, .duels.plain .dn.won .o { color: var(--tc); }
+.un-score .won.pale, .duels.plain .dn.won .o.pale { color: var(--text); }
+[data-theme='dark'] .un-score .won, [data-theme='dark'] .duels.plain .dn.won .o { color: color-mix(in srgb, var(--tc) 22%, #fff); }
+[data-theme='dark'] .un-teams i, [data-theme='dark'] .un-pill { box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.22); }
+.un-pill { justify-self: end; font-size: 0.8rem; font-weight: 700; border-radius: 99px; padding: 0.2rem 0.6rem; white-space: nowrap; }
+.un-pill.even { background: var(--soft); color: var(--text); }
+.duels.plain .duel { border: none; padding: 0; }
+.duels.plain .duel-top { grid-template-columns: 1fr 1.6rem 1fr; gap: 0.25rem; min-height: 1.95rem; padding: 0; font-size: 0.92rem; }
+.duels.plain .dn { display: flex; align-items: center; gap: 0.25rem; color: var(--muted); }
+.duels.plain .dn.right { justify-content: flex-end; }
+.duels.plain .dn.won { color: var(--text); font-weight: 700; }
+.duels.plain .dnn { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.duels.plain .dn .o { flex: none; min-width: 2.1rem; padding: 0; background: none; text-align: left; }
+.duels.plain .dn.right .o { text-align: right; }
+.mstrip .un-head { border-top: 1px solid var(--line); padding: 0.5rem 0; }
+.mstrip .un-score { font-size: 1.45rem; }
 .tug { position: relative; height: 10px; border-radius: 99px; background: var(--track, #eef0f3); display: block; }
-.tug.thin { height: 8px; }
 .tug i { position: absolute; top: 0; bottom: 0; border-radius: 99px; }
 .tug b { position: absolute; top: -3px; bottom: -3px; left: 50%; width: 2px; transform: translateX(-50%); background: #94a3b8; border-radius: 2px; }
 .tug.empty { background: repeating-linear-gradient(90deg, var(--line) 0 4px, transparent 4px 8px); }

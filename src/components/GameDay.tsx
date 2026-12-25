@@ -1,6 +1,6 @@
 import { Ic, Puck } from './Icon';
 import { CalendarDays, ListOrdered, PenLine, RotateCcw, Star } from 'lucide-react';
-import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import EstimatedNote from './EstimatedNote';
 import { areRated, type Franchise, type Player, type Rec, ovrText } from '../types';
 import { playsPosition, type Line, type Slot } from '../analysis';
@@ -20,6 +20,7 @@ import { saveRows } from '../saveStandings';
 import ScoreSheet from './ScoreSheet';
 import SeasonCalendar from './SeasonCalendar';
 import SyncPhotos from './SyncPhotos';
+import { contrast } from '../teamTheme';
 import { t } from '../i18n';
 
 /** Everything about the game in focus: the next one from the day your save is on, or one you pick. */
@@ -124,12 +125,12 @@ function MatchHeader({ franchise, m, label, action, onScore }: { franchise: Fran
 }
 
 /** Tug of war from the centre towards the side that wins (a gap of `scale` fills that half). */
-function TugBar({ a, b, ca, cb, scale = 10, thin }: { a?: number; b?: number; ca: string; cb: string; scale?: number; thin?: boolean }) {
-  if (a === undefined || b === undefined) return <div className={`tug empty ${thin ? 'thin' : ''}`} />;
+function TugBar({ a, b, ca, cb, scale = 10 }: { a?: number; b?: number; ca: string; cb: string; scale?: number }) {
+  if (a === undefined || b === undefined) return <div className="tug empty" />;
   const w = a > b ? 'a' : b > a ? 'b' : null;
   const pct = w ? Math.min(50, (Math.abs(a - b) / scale) * 50 + 3) : 0;
   return (
-    <div className={`tug ${thin ? 'thin' : ''}`}>
+    <div className="tug">
       {w && <i style={{ background: w === 'a' ? ca : cb, width: `${pct}%`, ...(w === 'a' ? { right: '50%' } : { left: '50%' }) }} />}
       <b />
     </div>
@@ -144,13 +145,76 @@ function sideColors(me?: LeagueTeam, rival?: LeagueTeam) {
   return { ca: a, cb: gap(a, b) < 80 && rival?.color2 ? rival.color2 : b };
 }
 
-/** «◀ Maple Leafs · Ganas 5 de 10 duelos · Bruins ▶» */
-function Tally({ duels, me, rival }: { duels: Duel[]; me: LeagueTeam; rival?: LeagueTeam }) {
-  const both = duels.filter((d) => d.mine?.overall && d.theirs?.overall);
-  const won = both.filter((d) => d.mine!.overall > d.theirs!.overall).length;
-  const lost = both.filter((d) => d.mine!.overall < d.theirs!.overall).length;
+/** Each line and pair of the duels: its average on both sides, over the spots where both players have a rating. */
+const UNITS: { title: string; slots: Slot[] }[] = [
+  { title: '1.ª línea', slots: ['LW1', 'C1', 'RW1'] },
+  { title: '2.ª línea', slots: ['LW2', 'C2', 'RW2'] },
+  { title: '1.ª pareja', slots: ['LD1', 'RD1'] },
+  { title: '2.ª pareja', slots: ['LD2', 'RD2'] },
+];
+interface Unit { title: string; duels: Duel[]; mine?: number; theirs?: number }
+function unitsOf(duels: Duel[]): Unit[] {
+  return UNITS.map(({ title, slots }) => {
+    const list = duels.filter((d) => slots.includes(d.slot));
+    const both = list.filter((d) => d.mine?.overall && d.theirs?.overall);
+    const avg = (side: 'mine' | 'theirs') => (both.length ? Math.round(both.reduce((n, d) => n + d[side]!.overall, 0) / both.length) : undefined);
+    return { title: t(title), duels: list, mine: avg('mine'), theirs: avg('theirs') };
+  });
+}
+
+/** Who has the better lines, in one sentence. */
+function unitsHeadline(units: Unit[], me: string, rival: string) {
+  const both = units.filter((u) => u.mine !== undefined && u.theirs !== undefined);
   if (!both.length) return null;
-  return <p className="tally">◀ {nickname(me)} · {t('Ganas {a} de {n} duelos', { a: won, n: both.length })}{lost ? ` · ${t('pierdes {b}', { b: lost })}` : ''} · {rival ? nickname(rival) : ''} ▶</p>;
+  const a = both.filter((u) => u.mine! > u.theirs!).length;
+  const b = both.filter((u) => u.mine! < u.theirs!).length;
+  if (a === b) return t('Líneas muy igualadas');
+  const [team, n] = a > b ? [me, a] : [rival, b];
+  return n === both.length && n === units.length
+    ? t('{team}: mejor en todas las líneas y parejas', { team })
+    : t('{team}: mejor en {a} de {n} líneas y parejas', { team, a: n, n: both.length });
+}
+
+/** Team colours for the numbers and the badge; a pale colour takes dark text. */
+const tint = (color: string) => ({ className: contrast(color, '#ffffff') < 3.5 ? 'pale' : '', style: { '--tc': color } as CSSProperties });
+
+/** «1st line  88 v 90  [Canadiens +2]» */
+function UnitHead({ u, me, rival, ca, cb }: { u: Unit; me: string; rival: string; ca: string; cb: string }) {
+  if (u.mine === undefined || u.theirs === undefined) return <div className="un-head"><b className="un-title">{u.title}</b><span className="un-score">—</span></div>;
+  const d = u.mine - u.theirs;
+  const c = tint(d > 0 ? ca : cb);
+  return (
+    <div className="un-head">
+      <b className="un-title">{u.title}</b>
+      <span className="un-score"><b className={d > 0 ? `won ${c.className}` : ''} style={c.style}>{u.mine}</b><i>v</i><b className={d < 0 ? `won ${c.className}` : ''} style={c.style}>{u.theirs}</b></span>
+      <span className={`un-pill ${d ? c.className : 'even'}`} style={c.style}>{d ? `${d > 0 ? me : rival} +${Math.abs(d)}` : t('Igualadas')}</span>
+    </div>
+  );
+}
+
+/** The duels grouped by line and pair, with who wins each one and its players below. */
+function LineDuels({ m, ca, cb, stars }: { m: Matchup; ca: string; cb: string; stars: Set<string> }) {
+  const units = unitsOf(m.duels!);
+  const [me, rival] = [nickname(m.me!), m.rival ? nickname(m.rival) : m.game!.rival];
+  const headline = unitsHeadline(units, me, rival);
+  const [a, b] = [tint(ca), tint(cb)];
+  return (
+    <>
+      {headline && <p className="un-verdict">{headline}</p>}
+      <div className="un-teams">
+        <span><i className={a.className} style={a.style}>{m.me!.abbr}</i>{me}</span>
+        <span><i className={b.className} style={b.style}>{m.rival?.abbr ?? m.game!.rival}</i>{rival}</span>
+      </div>
+      {units.map((u) => (
+        <div key={u.title} className="un">
+          <UnitHead u={u} me={me} rival={rival} ca={ca} cb={cb} />
+          <ul className="duels plain">
+            {u.duels.map((d) => <DuelRow key={d.slot} label={d.position} a={d.mine} b={d.theirs} ca={ca} cb={cb} stars={stars} plain />)}
+          </ul>
+        </div>
+      ))}
+    </>
+  );
 }
 
 /** Ids of every team's franchise players, to mark them in the game. */
@@ -186,9 +250,15 @@ function GameStars({ m, ids, ca, cb }: { m: Matchup; ids: Set<string>; ca: strin
   );
 }
 
-function DuelRow({ label, a, b, ca, cb, stars }: { stars: Set<string>; label: string; a?: Player; b?: Player; ca: string; cb: string }) {
+function DuelRow({ label, a, b, ca, cb, stars, plain }: { /** Inside its line: surnames and numbers only, without the bar */ plain?: boolean; stars: Set<string>; label: string; a?: Player; b?: Player; ca: string; cb: string }) {
   const [open, setOpen] = useState(false);
   const win = a?.overall && b?.overall ? (a.overall > b.overall ? 'a' : b.overall > a.overall ? 'b' : null) : null;
+  const name = plain ? last : short;
+  const ovr = (p: Player, won: boolean, color: string) => {
+    if (!plain) return <b className="o" style={won ? { background: color } : undefined}>{ovrText(p)}</b>;
+    const c = tint(color);
+    return <b className={`o ${c.className}`} style={c.style}>{ovrText(p)}</b>;
+  };
   const rows: [string, number | undefined, number | undefined][] = a && b ? ([
     [t('Aceleración'), a.ratings.acceleration, b.ratings.acceleration],
     [t('Velocidad'), a.ratings.speed, b.ratings.speed],
@@ -202,14 +272,14 @@ function DuelRow({ label, a, b, ca, cb, stars }: { stars: Set<string>; label: st
     <li className={`duel ${open ? 'open' : ''}`}>
       <button className="duel-top" onClick={() => setOpen(!open)} disabled={!rows.length} aria-expanded={open}>
         <span className={`dn left ${win === 'a' ? 'won' : ''}`}>
-          {a ? <><b className="o" style={win === 'a' ? { background: ca } : undefined}>{ovrText(a)}</b> {short(a.name)}{stars.has(a.id) && <FranchiseBadge short />}</> : <span className="muted">—</span>}
+          {a ? <>{ovr(a, win === 'a', ca)} <span className="dnn">{name(a.name)}</span>{stars.has(a.id) && <FranchiseBadge short />}</> : <span className="muted">—</span>}
         </span>
         <span className="dpos">{label}</span>
         <span className={`dn right ${win === 'b' ? 'won' : ''}`}>
-          {b ? <>{short(b.name)}{stars.has(b.id) && <FranchiseBadge short />} <b className="o" style={win === 'b' ? { background: cb } : undefined}>{ovrText(b)}</b></> : <span className="muted">—</span>}
+          {b ? <><span className="dnn">{name(b.name)}</span>{stars.has(b.id) && <FranchiseBadge short />} {ovr(b, win === 'b', cb)}</> : <span className="muted">—</span>}
         </span>
       </button>
-      <TugBar a={a?.overall || undefined} b={b?.overall || undefined} ca={ca} cb={cb} />
+      {!plain && <TugBar a={a?.overall || undefined} b={b?.overall || undefined} ca={ca} cb={cb} />}
       {open && (
         <ul className="duel-skills">
           {rows.map(([k, x, y]) => (
@@ -350,31 +420,16 @@ function Goalies({ franchise, m, ca, cb, stars, onChange, children }: { franchis
 
 const short = (name: string) => { const p = name.split(' '); return p.length > 1 ? `${p[0][0]}. ${p.slice(1).join(' ')}` : name; };
 
-/** Duels at a glance in the card: «Matthews 92 [C1] ——|—— 88 Suzuki». */
-function MatchupStrip({ duels, ca, cb, onOpen }: { duels: Duel[]; ca: string; cb: string; onOpen: () => void }) {
-  const both = duels.filter((d) => d.mine?.overall && d.theirs?.overall);
-  const won = both.filter((d) => d.mine!.overall > d.theirs!.overall).length;
-  const lost = both.filter((d) => d.mine!.overall < d.theirs!.overall).length;
+/** The lines at a glance in the card: who wins each line and pair. */
+function MatchupStrip({ m, ca, cb, onOpen }: { m: Matchup; ca: string; cb: string; onOpen: () => void }) {
+  const units = unitsOf(m.duels!);
+  const [me, rival] = [nickname(m.me!), m.rival ? nickname(m.rival) : m.game!.rival];
+  const headline = unitsHeadline(units, me, rival);
   return (
-    <button className="mstrip" onClick={onOpen} aria-label={t('Duelos línea a línea')}>
-      <span className="ms-head">
-        <span className="gd-sec">{t('Duelos línea a línea')}</span>
-        {both.length > 0 && <span className="ms-tally">{t('Ganas')} <b style={{ color: ca }}>{won}</b>-{lost}</span>}
-      </span>
-      {duels.filter((d) => d.mine || d.theirs).map((d) => {
-        const a = d.mine, b = d.theirs;
-        const w = a?.overall && b?.overall ? (a.overall > b.overall ? 'a' : b.overall > a.overall ? 'b' : null) : null;
-        return (
-          <span key={d.slot} className="ms-row">
-            <span className={`ms-n left ${w === 'a' ? 'won' : ''}`}>{a ? last(a.name) : '—'}</span>
-            <b className="ms-o" style={{ color: w === 'a' ? ca : undefined }}>{a?.overall || ''}</b>
-            <span className="ms-pos">{d.slot}</span>
-            <TugBar a={a?.overall || undefined} b={b?.overall || undefined} ca={ca} cb={cb} thin />
-            <b className="ms-o" style={{ color: w === 'b' ? cb : undefined }}>{b?.overall || ''}</b>
-            <span className={`ms-n ${w === 'b' ? 'won' : ''}`}>{b ? last(b.name) : '—'}</span>
-          </span>
-        );
-      })}
+    <button className="mstrip" onClick={onOpen}>
+      <span className="gd-sec">{t('Duelos línea a línea')}</span>
+      {headline && <span className="un-verdict">{headline}</span>}
+      {units.map((u) => <UnitHead key={u.title} u={u} me={me} rival={rival} ca={ca} cb={cb} />)}
     </button>
   );
 }
@@ -406,7 +461,7 @@ export function GameDayCard({ franchise, schedule, onChange, onOpen, onOpenCalen
           </Goalies>
         </div>
       )}
-      {shown.length >= 3 && <MatchupStrip duels={m.duels!} ca={ca} cb={cb} onOpen={onOpen} />}
+      {shown.length >= 3 && <MatchupStrip m={m} ca={ca} cb={cb} onOpen={onOpen} />}
       {!areRated(franchise.players) && franchise.players.length > 0 && <p className="small-print muted gd-norate">{NO_RATINGS()}</p>}
       <EstimatedNote players={franchise.players} className="gd-norate" />
       <button className="gd-lineup" onClick={onOpen}><Ic as={ListOrdered} />{t('Las líneas de los dos equipos')} ›</button>
@@ -514,10 +569,8 @@ export function GameDayPage({ franchise, onChange, onBack, showBack }: { franchi
           <h3 className="sectiontitle">{t('Duelos línea a línea')}</h3>
           <SyncPhotos franchise={franchise} schedule={schedule} onChange={onChange} compact />
         </div>
-        <Tally duels={m.duels!} me={m.me} rival={m.rival} />
-        <ul className="duels">
-          {m.duels!.map((d) => <DuelRow key={d.slot} label={d.slot} a={d.mine} b={d.theirs} ca={ca} cb={cb} stars={stars} />)}
-        </ul>
+        <LineDuels m={m} ca={ca} cb={cb} stars={stars} />
+        <EstimatedNote players={m.duels!.flatMap((d) => [d.mine, d.theirs]).filter((p): p is Player => !!p)} />
         <p className="small-print muted">
           {hasRival ? t('Las dos primeras líneas y parejas de cada equipo. Toca un duelo para comparar sus atributos.') : t('Haz una foto a la plantilla de {team} en tu partida para ver sus líneas.', { team: m.rival?.name ?? m.game.rival })}
         </p>
