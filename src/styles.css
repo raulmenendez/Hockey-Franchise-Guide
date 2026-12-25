@@ -991,6 +991,26 @@ table.standings { width: 100%; border-collapse: collapse; }
 /* Imported logos: the logo alone, no plate; a thin light halo keeps dark logos readable on dark backgrounds. */
 .badge.logo { background: transparent; box-shadow: none; padding: 0; overflow: visible; }
 .badge.logo img { filter: drop-shadow(0 0 1px rgba(255, 255, 255, 0.9)) drop-shadow(0 1px 2px rgba(0, 0, 0, 0.25)); }
+/* Light: larger, centred on the box and spilling into the gap around it. The box keeps its size, so rows never grow. */
+:root:not([data-theme='dark']) .badge.logo { --logo: 3.2rem; position: relative; }
+:root:not([data-theme='dark']) .badge.logo.sm { --logo: 2rem; }
+:root:not([data-theme='dark']) .badge.logo.lg { --logo: 4.1rem; }
+:root:not([data-theme='dark']) .badge.logo img { position: absolute; top: 50%; left: 50%; width: var(--logo); height: var(--logo); max-width: none; transform: translate(-50%, -50%); }
+/* No gap around these (pills, stacked logos): the logo stays inside. */
+:root:not([data-theme='dark']) :is(.st-news, .lg-teams, .adv-chips, .adv-teams) .badge.logo { --logo: 1.65rem; }
+:root:not([data-theme='dark']) .logo-strip img { padding: 0; border: none; background: none; }
+.st-table td.st-team:has(.badge.logo) { padding-left: calc(0.3rem + 4px); }
+/* Small phones have no width to spare: what the logo and its gaps take comes out of the box, so the table is as wide as before. */
+@media (max-width: 420px) {
+  :root:not([data-theme='dark']) .st-table .badge.logo { --logo: 1.75rem; width: 1.5rem; margin-right: 0.275rem; }
+  .st-table td.st-team:has(.badge.logo) { padding-left: 0.18rem; }
+  :root:not([data-theme='dark']) .st-table td.st-team:has(.badge.logo) { padding-left: 0.305rem; }
+}
+@media (max-width: 359px) {
+  :root:not([data-theme='dark']) .st-table .badge.logo { --logo: 1.55rem; width: 1.3rem; margin-right: 0.2rem; }
+  .st-table td.st-team:has(.badge.logo) { padding-left: 0.1rem; }
+  :root:not([data-theme='dark']) .st-table td.st-team:has(.badge.logo) { padding-left: 0.15rem; }
+}
 
 /* Stars of every team: a card per team in its own colours (--team-* set on the card) */
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
@@ -1225,6 +1245,8 @@ table.standings { width: 100%; border-collapse: collapse; }
 .po-crest.logo { overflow: visible; } .po-crest img { width: 100%; height: 100%; object-fit: contain; }
 .po-crest.dim { opacity: 0.45; filter: grayscale(0.6); }
 .po-crest.mine { outline: 2.5px solid var(--ink); outline-offset: 1.5px; }
+/* Light: a logo has no frame to outline; your team is told by its coloured line. */
+:root:not([data-theme='dark']) .po-crest.logo.mine { outline: none; }
 .po-seed { width: 24px; text-align: center; font-size: 11px; line-height: 1; color: var(--muted); font-variant-numeric: tabular-nums; }
 .po-pill { width: 38px; height: 20px; border: 1px solid var(--line); border-radius: 99px; background: var(--card); color: var(--muted); text-align: center; font-size: 12px; font-weight: 700; line-height: 18px; font-variant-numeric: tabular-nums; }
 .po-pill.live { border-color: var(--text); background: var(--text); color: var(--card); }
