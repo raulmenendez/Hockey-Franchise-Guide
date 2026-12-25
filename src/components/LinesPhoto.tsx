@@ -3,7 +3,7 @@ import { useEffect, useRef, useState, type ChangeEvent } from 'react';
 import { createPortal } from 'react-dom';
 import { playsPosition, type Line, type Slot } from '../analysis';
 import { mergePicks, parseLines, type Picks } from '../linesOcr';
-import { DEFAULT_PREP, loadImage, preprocess, recognize } from '../ocr';
+import { loadImage, recognizeNames } from '../ocr';
 import { ovrText, type Player, type Position } from '../types';
 import { Ic } from './Icon';
 import Overlay, { CloseButton } from './Overlay';
@@ -64,10 +64,9 @@ function Review({ side: first, names, teams, lines, files, onSave, onClose }: Pr
     const total: Both<number> = { mine: 0, theirs: 0 };
     for (const [i, file] of list.entries()) {
       try {
-        const image = preprocess(await loadImage(file), DEFAULT_PREP);
-        const { words } = await recognize(image, (p) => alive.current && setProgress((i + p) / list.length), true);
+        const passes = await recognizeNames(await loadImage(file), (p) => alive.current && setProgress((i + p) / list.length));
         if (!alive.current) return;
-        const got = parseLines(words, teams.mine, teams.theirs);
+        const got = parseLines(passes.flat(), teams.mine, teams.theirs);
         for (const s of SIDES) total[s] += Object.keys(got[s]).length;
         found += Number(Object.keys({ ...got.mine, ...got.theirs }).length > 0);
         setRead((old) => ({ mine: mergePicks(old.mine, got.mine), theirs: mergePicks(old.theirs, got.theirs) }));

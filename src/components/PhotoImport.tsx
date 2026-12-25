@@ -4,8 +4,8 @@ import { Ic } from './Icon';
 import { Camera, RotateCw, TriangleAlert } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { LEVELS, levelLabel, POSITIONS, type Franchise, type Level, type Player, type Position } from '../types';
-import { DEFAULT_PREP, loadImage, preprocess, recognize, type PrepOptions } from '../ocr';
-import { parseRosterText, type OcrRow } from '../rosterOcr';
+import { DEFAULT_PREP, loadImage, preprocess, recognizeTable, type PrepOptions } from '../ocr';
+import { parseRosterText, readRoster, type OcrRow } from '../rosterOcr';
 import { closestPlayer, mergeByName } from '../players';
 import { newId } from '../storage';
 import TeamSelect from './TeamSelect';
@@ -46,13 +46,14 @@ export default function PhotoImport({ franchise, onChange, onDone }: Props) {
   };
 
   const read = async () => {
-    if (!canvas.current) return;
+    if (!img) return;
     setBusy(true); setProgress(0); setError('');
     try {
-      const r = await recognize(canvas.current, setProgress);
-      setText(r.text);
-      setConfidence(r.confidence);
-      setRows(snap(parseRosterText(r.text)));
+      const reads = await recognizeTable(img, prep, setProgress);
+      const { rows: found, text: best } = readRoster([reads[0].text, reads[1].text]);
+      setText(best);
+      setConfidence(reads.find((r) => r.text === best)!.confidence);
+      setRows(snap(found));
     } catch (e) {
       setError(t('El lector de texto ha fallado. Prueba otra vez o con otra foto.'));
       console.error(e);
