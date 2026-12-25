@@ -46,6 +46,8 @@ function money(s: string): number | undefined {
 
 /** How OCR leaves a "C" standing alone: (  [  [+  [o  [of */
 const LONE_C = /^[(\[{<][cCoO03+f]{0,2}$/;
+/** And at the start of a row, where no name is that short: Cc  oC  of */
+const FIRST_C = /^([cC]{2}|[oO][cCf])$/;
 
 function findHeader(lines: string[]) {
   let best = { index: -1, numeric: [] as NumCol[], hasPot: false, score: 0 };
@@ -86,7 +88,7 @@ export function parseRosterText(text: string): OcrRow[] {
     for (const [k, tok] of tokens.entries()) {
       const t = norm(tok);
       // a lone "C" (centre) is often read as "(", "(o", "O" or "0" at the start of the row
-      if (k === 0 && ((/^[(\[{<]?[cCoO0]?$/.test(tok) && tok.length <= 2) || LONE_C.test(tok))) { pos = 'C'; continue; }
+      if (k === 0 && ((/^[(\[{<]?[cCoO0]?$/.test(tok) && tok.length <= 2) || LONE_C.test(tok) || FIRST_C.test(tok))) { pos = 'C'; continue; }
       // and so is a "C" of potential; a "B" is sometimes an 8
       if (letterPot && k > 0 && !potential && nameParts.length && LONE_C.test(tok)) { potential = 'C'; nameDone = true; continue; }
       if (letterPot && potAfterOvr && !potential && ints.length === 1 && tok === '8') { potential = 'B'; continue; }
@@ -152,4 +154,43 @@ function assignNumbers(row: OcrRow, ints: number[], order: NumCol[]) {
   if (ovrs.length) row.ovr = Math.max(...ovrs);
   const age = ages.filter((v) => v !== row.ovr);
   if (age.length) row.age = age[0];
+}
+
+const key = (r: OcrRow) => r.name.normalize('NFD').replace(/[^A-Za-z]/g, '').toLowerCase();
+function typos(a: string, b: string): number {
+  let prev = Array.from({ length: b.length + 1 }, (_, j) => j);
+  for (let i = 1; i <= a.length; i++) {
+    const cur = [i];
+    for (let j = 1; j <= b.length; j++) cur[j] = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+    prev = cur;
+  }
+  return prev[b.length];
+}
+/** The same player in both readings, up to two misread letters in a name long enough to tell. */
+const sameName = (a: OcrRow, b: OcrRow) => {
+  const x = key(a), y = key(b);
+  return !!x && (x === y || (Math.min(x.length, y.length) >= 8 && typos(x, y) <= 2));
+};
+const filled = (rows: OcrRow[]) => rows.reduce((n, r) => n + Object.values(r).filter((v) => v !== undefined && v !== '').length, 0);
+
+/**
+ * The rows of a roster from the two readings of its photo: those of the fuller one (the first when
+ * they tie), with the cells it missed taken from the same player in the other, and the players only
+ * the other one read whole.
+ */
+export function readRoster(texts: [string, string]): { rows: OcrRow[]; text: string } {
+  const [a, b] = texts.map(parseRosterText);
+  const second = filled(b) > filled(a);
+  const [best, other] = second ? [b, a] : [a, b];
+  const rows = best.map((r) => {
+    const o = other.find((x) => sameName(x, r));
+    if (!o) return r;
+    const row = { ...r } as OcrRow;
+    for (const [k, v] of Object.entries(o)) if (row[k as keyof OcrRow] === undefined || row[k as keyof OcrRow] === '') Object.assign(row, { [k]: v });
+    row.warnings = r.warnings.filter((w) => o.warnings.includes(w));
+    row.include = !!row.pos && row.name.length >= 3;
+    return row;
+  });
+  const missed = other.filter((o) => o.include && o.ovr !== undefined && !best.some((r) => sameName(r, o)));
+  return { rows: [...rows, ...missed], text: texts[second ? 1 : 0] };
 }

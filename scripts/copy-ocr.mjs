@@ -1,7 +1,8 @@
 // Copies the OCR engine and English language data into public/ocr so the app
 // works offline and never depends on a CDN.
 import { cpSync, mkdirSync, readdirSync } from 'node:fs';
-const out = 'public/ocr';
+// A folder per engine version: devices keep these files, and an old worker with a new engine would fail.
+const out = 'public/ocr/v7';
 mkdirSync(out, { recursive: true });
 cpSync('node_modules/tesseract.js/dist/worker.min.js', `${out}/worker.min.js`);
 for (const f of readdirSync('node_modules/tesseract.js-core')) {

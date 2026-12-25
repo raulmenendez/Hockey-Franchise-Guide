@@ -2,8 +2,8 @@ import { Ic } from './Icon';
 import { Camera } from 'lucide-react';
 import { useState } from 'react';
 import { isMine, isRetired, type Franchise, type Player, type Position, ovrText } from '../types';
-import { DEFAULT_PREP, loadImage, preprocess, recognize } from '../ocr';
-import { parseRosterText } from '../rosterOcr';
+import { DEFAULT_PREP, loadImage, recognizeTable } from '../ocr';
+import { readRoster } from '../rosterOcr';
 import { closestPlayer } from '../players';
 import { newId } from '../storage';
 import { t } from '../i18n';
@@ -22,10 +22,10 @@ export default function TradeFromPhoto({ franchise, onRead }: { franchise: Franc
     setBusy(true); setError(''); setRows([]);
     try {
       const img = await loadImage(file);
-      const { text } = await recognize(preprocess(img, DEFAULT_PREP), setProgress);
+      const [a, b] = await recognizeTable(img, DEFAULT_PREP, setProgress);
       const mine = franchise.players.filter(isMine);
       const others = franchise.players.filter((p) => !isMine(p) && !isRetired(p));
-      const parsed = parseRosterText(text).filter((r) => r.name.length >= 3);
+      const parsed = readRoster([a.text, b.text]).rows.filter((r) => r.name.length >= 3);
       setRows(parsed.map((r) => {
         const m = closestPlayer(r.name, mine);
         if (m) return { side: 'give', player: m, known: true, raw: r.raw };

@@ -2,8 +2,8 @@
  * «Sincroniza con fotos»: reads photos of your save on the device (Tesseract OCR, free, nothing
  * is uploaded) and tells which screen each one is: standings, results of your games or a roster.
  */
-import { DEFAULT_PREP, loadImage, preprocess, recognize, type OcrWord } from './ocr';
-import { parseRosterText, type OcrRow } from './rosterOcr';
+import { DEFAULT_PREP, loadImage, recognizeTable, type OcrWord } from './ocr';
+import { readRoster, type OcrRow } from './rosterOcr';
 import { matchPlayer, teamOfNames } from './players';
 import { teamsOf, myTeam, nickname, type LeagueTeam } from './league';
 import { GAMES, OPENING_DAY, addDays, gameKey, type Game } from './schedule';
@@ -192,13 +192,29 @@ function monthOf(word: string): number | null {
 
 const iso = (y: number, m: number, d: number) => `${y}-${String(m + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
 
+const MONTH_NAMES = [
+  ['january', 'february', 'march', 'april', 'may', 'june', 'july', 'august', 'september', 'october', 'november', 'december'],
+  ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'],
+];
+/**
+ * The month (0–11) in the title of a calendar ("NOVEMBER 2026"). One reading may miss the title and
+ * the other have it, so it is looked for in both. Whole names go first; short ones must be exact,
+ * because the rivals in the squares look like months ("VAN" and "Jan").
+ */
+function titleMonth(reads: { words: OcrWord[] }[]): number | undefined {
+  const all = reads.flatMap((r) => r.words.map((w) => letters(w.text).trim()));
+  for (const w of all) for (const names of MONTH_NAMES) if (names.includes(w)) return names.indexOf(w);
+  for (const w of all) if (w.length === 3 && (MONTH_KEYS.includes(w) || w in MONTH_ES)) return monthOf(w) ?? undefined;
+  return undefined;
+}
+
 interface Label { day: string; x: number; y: number; h: number }
 
 /**
  * Day labels of a month grid: "Jul 5" pairs, or bare day numbers when the photo shows the month
  * once in its header ("JULY 2026"); a number is only a label when nothing next to it is a score.
  */
-function calendarLabels(words: OcrWord[], season: number, fallbackMonth: number): Label[] {
+function calendarLabels(words: OcrWord[], season: number, month: number): Label[] {
   const labels: Label[] = [];
   for (let i = 0; i < words.length - 1; i++) {
     const month = monthOf(words[i].text);
@@ -212,8 +228,6 @@ function calendarLabels(words: OcrWord[], season: number, fallbackMonth: number)
   }
   if (labels.length >= 3) return labels;
   // Bare numbers under a month header.
-  const header = words.map((w) => monthOf(w.text)).find((m) => m !== null);
-  const month = header ?? fallbackMonth;
   const bare: Label[] = [];
   for (let i = 0; i < words.length; i++) {
     const w = words[i];
@@ -237,8 +251,8 @@ const med = (xs: number[], fallback: number) => (xs.length ? [...xs].sort((a, b)
  * Results in a photo of the season calendar: a month grid where each played day shows W/L and the
  * score. Each score goes to the day of its square (voted by the nearest labels, 7 days a row).
  */
-export function parseCalendarWords(words: OcrWord[], season: number, fallbackMonth: number) {
-  const labels = calendarLabels(words, season, fallbackMonth);
+export function parseCalendarWords(words: OcrWord[], season: number, month: number) {
+  const labels = calendarLabels(words, season, month);
   if (!labels.length) return { labels: 0, games: [] as { date: string; mine: number; theirs: number; won?: boolean; raw: string }[] };
   const xs = [...new Set(labels.map((l) => l.x))].sort((a, b) => a - b);
   const ys = [...new Set(labels.map((l) => l.y))].sort((a, b) => a - b);
@@ -291,21 +305,37 @@ function calendarResults(found: { date: string; mine: number; theirs: number; ra
   });
 }
 
+const TRUST: Record<ReadStatus, number> = { ok: 2, unchecked: 1, check: 0 };
+/** The standings of the two readings of a photo: each team from the one that adds up, the first when both do. */
+function mergeStandings(a: StandRow[], b: StandRow[]): StandRow[] {
+  const trust = (r: StandRow) => TRUST[r.status ?? 'check'];
+  return [
+    ...a.map((r) => { const o = b.find((x) => x.abbr === r.abbr); return o && trust(o) > trust(r) ? o : r; }),
+    ...b.filter((r) => !a.some((x) => x.abbr === r.abbr)),
+  ];
+}
+/** A table of teams, not a calendar: its title says so, or it has teams whose numbers add up, which a grid of days never has. */
+const isStandings = (rows: StandRow[], text: string) => /\bstandings\b|\bclasificaci/i.test(text) || rows.filter((r) => r.status === 'ok').length >= 4;
+
 /** Reads one photo and guesses which screen it is. */
 export async function readSyncPhoto(file: File, f: Franchise, games: Game[], onProgress?: (p: number) => void): Promise<PhotoRead> {
   const img = await loadImage(file);
-  const { text, words } = await recognize(preprocess(img, DEFAULT_PREP), (p) => onProgress?.(p));
+  const reads = await recognizeTable(img, DEFAULT_PREP, onProgress);
   const teams = teamsOf(f);
-  const standings = parseStandings(text, teams);
+  const standings = mergeStandings(parseStandings(reads[0].text, teams), parseStandings(reads[1].text, teams));
   const day = f.currentDate ?? OPENING_DAY;
-  const cal = parseCalendarWords(words, f.season, Number(day.slice(5, 7)) - 1);
+  const month = titleMonth(reads) ?? Number(day.slice(5, 7)) - 1;
+  const [calA, calB] = reads.map((r) => parseCalendarWords(r.words, f.season, month));
+  const cal = calB.games.length > calA.games.length ? calB : calA;
   // Contracts and free agency screens may leave the position out: a player you already have needs none.
-  const roster = parseRosterText(text).filter((r) => r.name.length >= 3 && (r.pos || matchPlayer(r.name, [], f.players))).map((r) => ({ ...r, include: true }));
+  const { rows, text } = readRoster([reads[0].text, reads[1].text]);
+  const roster = rows.filter((r) => r.name.length >= 3 && (r.pos || matchPlayer(r.name, [], f.players))).map((r) => ({ ...r, include: true }));
   // A month grid with scores in its squares is the calendar: its results go to the days.
-  if (cal.labels >= 5 && cal.games.length >= 1) {
+  if (!isStandings(standings, reads.map((r) => r.text).join('\n')) && cal.labels >= 5 && cal.games.length >= 1) {
     return { kind: 'calendar', text, standings: [], results: calendarResults(cal.games, games), roster: [] };
   }
-  const results = parseResults(text, f, games);
+  const [resA, resB] = reads.map((r) => parseResults(r.text, f, games));
+  const results = resB.length > resA.length ? resB : resA;
   let kind: PhotoKind | null = null;
   if (standings.length >= 4 && standings.length >= roster.length) kind = 'standings';
   else if (results.length >= 2 || (results.length === 1 && roster.length < 3)) kind = 'results';
