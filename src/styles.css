@@ -288,28 +288,6 @@ table.standings { width: 100%; border-collapse: collapse; }
 
 /* Game Day */
 .gdcard { background: var(--card); border: 1px solid var(--line); border-radius: 18px; overflow: hidden; margin-bottom: 0.8rem; }
-.mh { background: #12161d; color: #fff; }
-.mh-top { display: flex; align-items: center; gap: 0.5rem; padding: 0.65rem 0.9rem 0; }
-.mh-label { font-size: 0.72rem; font-weight: 800; letter-spacing: 0.12em; text-transform: uppercase; color: #ff8a80; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.mh-action { margin-left: auto; flex: none; }
-.mh-link { background: none; border: none; color: #cbd5e1; font-size: 0.8rem; padding: 0.2rem 0; }
-.mh-head { margin: 0; padding: 0.35rem 0.9rem 0.7rem; color: #fff; font-family: var(--f-disp); font-size: 1.12rem; font-weight: 700; line-height: 1.3; letter-spacing: -0.01em; text-wrap: balance; }
-.mh-teams { display: flex; align-items: center; gap: 0.6rem; padding: 0.65rem 0.9rem; border-top: 1px solid rgba(255, 255, 255, 0.12); }
-.mh-teams .badge.lg { width: 2.6rem; height: 2.3rem; font-size: 0.78rem; }
-.mh-side { flex: 1; min-width: 0; display: flex; flex-direction: column; line-height: 1.2; }
-.mh-side.right { text-align: right; }
-.mh-side > b { font-size: 1rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.mh-side small { color: #cbd5e1; font-size: 0.74rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.mh-side small b { color: #fff; } .mh-side small i { font-style: normal; }
-.mh-vs { background: none; border: none; color: #cbd5e1; font-weight: 900; font-size: 1.3rem; padding: 0 0.2rem; }
-.mh-score { background: none; border: none; color: #fff; display: flex; flex-direction: column; align-items: center; gap: 0.25rem; padding: 0.2rem 0.3rem; border-radius: 8px; }
-.mh-score span { font-size: 1.4rem; font-weight: 800; font-variant-numeric: tabular-nums; }
-.mh-score i { font-style: normal; font-size: 0.65rem; font-weight: 900; text-transform: uppercase; letter-spacing: 0.06em; padding: 0.12rem 0.4rem; border-radius: 4px; color: #fff; }
-.mh-score i.w { background: #16a34a; color: #fff; } .mh-score i.l { background: #dc2626; color: #fff; }
-.mh-foot { display: flex; align-items: flex-end; gap: 0.5rem; padding: 0.5rem 0.9rem 0.6rem; border-top: 1px solid rgba(255, 255, 255, 0.12); font-size: 0.76rem; color: #cbd5e1; }
-.mh-foot > div { flex: 1; min-width: 0; display: flex; flex-wrap: wrap; gap: 0.15rem 0.8rem; }
-.mh-foot b { color: #fff; } .mh-foot b.w { color: #86efac; } .mh-foot b.l { color: #fda4af; }
-.mh-result { flex: none; background: none; border: none; color: #ff8a80; font-weight: 700; font-size: 0.8rem; text-decoration: underline; text-underline-offset: 2px; padding: 0; }
 .gd-sec { display: block; font-size: 0.68rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.12em; color: var(--muted); margin-bottom: 0.25rem; }
 .gd-sp { padding: 0.6rem 0.9rem 0.2rem; }
 .gd-strip { display: grid; grid-template-columns: repeat(9, 1fr); gap: 0.3rem; width: 100%; border: none; border-top: 1px solid var(--line); border-radius: 0; background: none; padding: 0.55rem 0.9rem; }
@@ -461,14 +439,6 @@ table.standings { width: 100%; border-collapse: collapse; }
 .agendacol .stats { grid-template-columns: repeat(3, 1fr); gap: 0.5rem; }
 .agendacol .stat .value { font-size: 1.15rem; }
 .agendacol .rivals { overflow-x: auto; }
-@media (max-width: 480px) {
-  .mh-teams { gap: 0.45rem; padding: 0.65rem 0.7rem; }
-  .mh-teams .badge.lg { width: 2.2rem; height: 2rem; font-size: 0.7rem; }
-  .mh-head { padding: 0.3rem 0.7rem 0.6rem; font-size: 1.05rem; }
-  .mh-side > b { font-size: 0.92rem; }
-  .mh-score span { font-size: 1.2rem; }
-}
-
 /* New version available */
 .updateprompt { position: fixed; z-index: 20; left: 0.75rem; right: 0.75rem; top: calc(env(safe-area-inset-top) + 4rem); display: flex; align-items: center; gap: 0.7rem; padding: 0.6rem 0.5rem 0.6rem 0.9rem; border-radius: 14px; background: #12161d; color: #fff; box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35); border: 1px solid rgba(255, 255, 255, 0.12); }
 .updateprompt .up-icon { font-size: 1.3rem; color: #ff8a80; }
@@ -549,13 +519,6 @@ table.standings { width: 100%; border-collapse: collapse; }
 
 /* Game Day card and header, NBA style */
 .hw .gdcard { border-radius: 18px; }
-.hw .mh, .hw .mh-foot { background: var(--hw-navy); }
-.hw .mh-label { font-family: var(--f-cond); font-size: 0.78rem; font-weight: 700; letter-spacing: 0.14em; color: var(--hw-orange); }
-.hw .mh-side > b { font-family: var(--f-disp); font-size: 0.98rem; }
-.hw .mh-vs, .hw .mh-score span { font-family: var(--f-cond); font-weight: 700; }
-.hw .mh-vs { font-size: 1.35rem; }
-.hw .mh-score span { font-size: 1.5rem; }
-.hw .mh-result { color: var(--hw-orange); }
 .hw .gd-sp { background: linear-gradient(90deg, color-mix(in srgb, var(--red) 6%, transparent), transparent 50%, color-mix(in srgb, var(--hw-navy) 6%, transparent)); }
 .mstrip { display: block; width: 100%; border: none; border-top: 1px solid var(--line); border-radius: 0; background: none; padding: 0.55rem 0.9rem 0.7rem; text-align: left; }
 /* Line by line: who wins each line and pair, then its players */
@@ -1096,11 +1059,6 @@ table.standings { width: 100%; border-collapse: collapse; }
 
 /* Agenda column dragged narrow: same tightening as on small phones */
 @container agenda (max-width: 350px) {
-  .agendascroll .mh-teams { gap: 0.4rem; padding: 0.65rem 0.6rem; }
-  .agendascroll .mh-teams .badge.lg { width: 2.4rem; height: 2.2rem; font-size: 0.75rem; }
-  .agendascroll .mh-side > b { font-size: 0.86rem; }
-  .agendascroll .mh-side small { font-size: 0.68rem; }
-  .agendascroll .mh-head { font-size: 1rem; }
   .agendascroll .rail-stops b { font-size: 0.56rem; }
   .agendascroll .rail-stops small { font-size: 0.52rem; }
   .agendascroll .sc-big { font-size: 1.6rem; }
