@@ -8,12 +8,14 @@ export default function LogoImporter() {
   const input = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState(false);
   const [result, setResult] = useState<LogoImportResult | null>(null);
+  const [removing, setRemoving] = useState(false);
   const count = Object.keys(logos).length;
 
   const onFile = async (file?: File) => {
     if (!file) return;
     setBusy(true);
     setResult(null);
+    setRemoving(false);
     try {
       const { logos: found, result: r } = await importLogosFromZip(file);
       if (r.imported > 0 && !(await saveLogos(found))) setResult({ ...r, imported: 0, error: t('Este navegador no pudo guardar las imágenes.') });
@@ -31,20 +33,26 @@ export default function LogoImporter() {
       <p className="muted">
         {t('La app no incluye logos. Si tienes los tuyos, sube un .zip con una imagen por equipo y se verán en lugar de las siglas. Se guardan solo en este dispositivo y nunca se suben a ningún servidor.')}
       </p>
-      <input ref={input} type="file" accept=".zip,application/zip" hidden onChange={(e) => { void onFile(e.target.files?.[0]); e.target.value = ''; }} />
+      <input ref={input} type="file" accept=".zip,application/zip,application/x-zip-compressed" hidden onChange={(e) => { void onFile(e.target.files?.[0]); e.target.value = ''; }} />
       <div className="row">
         <button className="primary" disabled={busy} onClick={() => input.current?.click()}>
-          {busy ? t('Importando…') : t('Importar logos (.zip)')}
+          {busy ? t('Importando…') : count ? t('Sustituir por otro ZIP') : t('Importar logos (.zip)')}
         </button>
         {count > 0 && (
           <>
             <span className="muted">{t('{n} de 32 equipos con logo', { n: count })}</span>
-            <button onClick={() => { if (window.confirm(t('¿Quitar todos los logos de este dispositivo?'))) { void clearLogos(); setResult(null); } }}>
-              {t('Quitar logos')}
-            </button>
+            {!removing && <button disabled={busy} onClick={() => setRemoving(true)}>{t('Quitar logos')}</button>}
           </>
         )}
       </div>
+      {count > 0 && !removing && <p className="muted small-print">{t('El ZIP nuevo sustituye a todos los logos que tienes ahora.')}</p>}
+      {removing && (
+        <div className="row">
+          <span>{t('¿Quitar todos los logos de este dispositivo?')}</span>
+          <button onClick={() => { void clearLogos(); setResult(null); setRemoving(false); }}>{t('Sí, quitar')}</button>
+          <button onClick={() => setRemoving(false)}>{t('Cancelar')}</button>
+        </div>
+      )}
       {result && (
         <p className={result.error ? 'error' : 'muted'}>
           {result.error

@@ -47,13 +47,13 @@ async function readAll(): Promise<Record<string, string>> {
   }
 }
 
-async function write(next: Record<string, string>, clear: boolean): Promise<boolean> {
+async function write(next: Record<string, string>): Promise<boolean> {
   try {
     const db = await openDb();
     await new Promise<void>((resolve, reject) => {
       const tx = db.transaction(STORE, 'readwrite');
       const store = tx.objectStore(STORE);
-      if (clear) store.clear();
+      store.clear();
       for (const [k, v] of Object.entries(next)) store.put(v, k);
       tx.oncomplete = () => resolve();
       tx.onerror = () => reject(tx.error);
@@ -83,15 +83,16 @@ function subscribe(l: () => void) {
 /** All imported logos by team abbreviation (empty until the player imports a zip). */
 export const useLogos = () => useSyncExternalStore(subscribe, () => logos, () => logos);
 
-export async function saveLogos(add: Record<string, string>): Promise<boolean> {
-  if (!(await write(add, false))) return false;
-  logos = { ...logos, ...add };
+/** Keeps these logos in place of the ones there were: none of the previous zip stays. */
+export async function saveLogos(next: Record<string, string>): Promise<boolean> {
+  if (!(await write(next))) return false;
+  logos = next;
   emit();
   return true;
 }
 
 export async function clearLogos(): Promise<void> {
-  await write({}, true);
+  await write({});
   logos = {};
   emit();
 }
@@ -158,7 +159,7 @@ export interface LogoImportResult { imported: number; skipped: string[]; error?:
 /** Reads every image of a zip whose file name matches a team. */
 export async function importLogosFromZip(file: File): Promise<{ logos: Record<string, string>; result: LogoImportResult }> {
   const { BlobReader, ZipReader, BlobWriter } = await import('@zip.js/zip.js');
-  const reader = new ZipReader(new BlobReader(file));
+  const reader = new ZipReader(new BlobReader(file), { useWebWorkers: false });
   const entries = await reader.getEntries();
   const out: Record<string, string> = {};
   const skipped: string[] = [];
