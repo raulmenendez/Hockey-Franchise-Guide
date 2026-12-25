@@ -1,0 +1,68 @@
+import { useRef, useState } from 'react';
+import { clearLogos, importLogosFromZip, saveLogos, useLogos, type LogoImportResult } from '../logos';
+import { t } from '../i18n';
+
+/** Optional: each player can add the team logos they have on their device, from a zip. */
+export default function LogoImporter() {
+  const logos = useLogos();
+  const input = useRef<HTMLInputElement>(null);
+  const [busy, setBusy] = useState(false);
+  const [result, setResult] = useState<LogoImportResult | null>(null);
+  const count = Object.keys(logos).length;
+
+  const onFile = async (file?: File) => {
+    if (!file) return;
+    setBusy(true);
+    setResult(null);
+    try {
+      const { logos: found, result: r } = await importLogosFromZip(file);
+      if (r.imported > 0 && !(await saveLogos(found))) setResult({ ...r, imported: 0, error: t('Este navegador no pudo guardar las imágenes.') });
+      else setResult(r);
+    } catch (e) {
+      setResult({ imported: 0, skipped: [], error: String(e) });
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <section className="card">
+      <h2>{t('Logos de los equipos (opcional)')}</h2>
+      <p className="muted">
+        {t('La app no incluye logos. Si tienes los tuyos, sube un .zip con una imagen por equipo y se verán en lugar de las siglas. Se guardan solo en este dispositivo y nunca se suben a ningún servidor.')}
+      </p>
+      <input ref={input} type="file" accept=".zip,application/zip" hidden onChange={(e) => { void onFile(e.target.files?.[0]); e.target.value = ''; }} />
+      <div className="row">
+        <button className="primary" disabled={busy} onClick={() => input.current?.click()}>
+          {busy ? t('Importando…') : t('Importar logos (.zip)')}
+        </button>
+        {count > 0 && (
+          <>
+            <span className="muted">{t('{n} de 32 equipos con logo', { n: count })}</span>
+            <button onClick={() => { if (window.confirm(t('¿Quitar todos los logos de este dispositivo?'))) { void clearLogos(); setResult(null); } }}>
+              {t('Quitar logos')}
+            </button>
+          </>
+        )}
+      </div>
+      {result && (
+        <p className={result.error ? 'error' : 'muted'}>
+          {result.error
+            ? t('Error al importar: {msg}', { msg: result.error })
+            : <>✓ {t('{n} logos importados.', { n: result.imported })}{result.skipped.length > 0 && ' ' + t('{n} archivos ignorados (no se reconoce el equipo): {list}', { n: result.skipped.length, list: result.skipped.slice(0, 5).join(', ') + (result.skipped.length > 5 ? '…' : '') })}</>}
+        </p>
+      )}
+      <p className="muted small-print">{t('Nombra cada imagen con el equipo, por ejemplo:')}</p>
+      <ul className="muted small-print logo-names">
+        <li>new-york-rangers.png</li>
+        <li>rangers.png</li>
+        <li>NYR.png</li>
+      </ul>
+      {count > 0 && (
+        <div className="logo-strip">
+          {Object.entries(logos).sort().map(([abbr, src]) => <img key={abbr} src={src} alt={abbr} title={abbr} />)}
+        </div>
+      )}
+    </section>
+  );
+}

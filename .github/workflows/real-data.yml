@@ -1,0 +1,43 @@
+name: Build real data
+
+# Reads the real schedule with its results, the rosters, the moves and the draft from Wikipedia and
+# publishes them when they changed. Runs every day through the season (September to July), and by hand
+# from Actions → Build real data → Run workflow.
+on:
+  schedule:
+    - cron: '17 10 * 9-12,1-7 *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  actions: write
+
+concurrency:
+  group: real-data
+
+jobs:
+  data:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node scripts/build-schedule.mjs
+      - run: node scripts/build-rosters.mjs
+      - run: node scripts/build-moves.mjs
+      - name: Commit and publish the data if it changed
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          # The build date changes every day: only the data itself counts
+          if git diff --quiet --exit-code -I '"built"' -- src/data public/data; then
+            echo "No changes"; exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898099+github-actions[bot]@users.noreply.github.com"
+          git add src/data public/data
+          git commit -m "Datos reales 2026-27 actualizados"
+          git push
+          # A push made by a workflow doesn't start the Pages one
+          if [ "$GITHUB_REF_NAME" = main ]; then gh workflow run pages.yml --ref main; fi

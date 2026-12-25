@@ -1,0 +1,208 @@
+import { ArrowLeftRight, CalendarDays, GraduationCap, PenLine, UserMinus, UserPlus, Users, type LucideIcon } from 'lucide-react';
+import { useEffect, useMemo, useState } from 'react';
+import type { Franchise, Player } from '../types';
+import Teams from './Teams';
+import ImportExport from './ImportExport';
+import PlayerForm from './PlayerForm';
+import PhotoImport from './PhotoImport';
+import { FreeAgents } from './Market';
+import { Draft, Retirements, Signings, Trades, type MovesView } from './RealMoves';
+import { SeasonDraft, SeasonRetirements, SeasonSignings, SeasonTrades } from './LaterSeasons';
+import { isFirstSeason } from '../season';
+import { useNewRumors } from '../hooks/useNewRumors';
+import { hasLiveRumors } from '../rumors';
+import { inRealSeason, indexMoves, loadMoves, type MovesFile, type MovesSection } from '../moves';
+import { OPENING_DAY, loadSchedule, type Schedule } from '../schedule';
+import { newResults, useRealSeen } from '../realNews';
+import { navBadges, pendingMoves, type NavBadge } from '../badges';
+import { notify } from '../notices';
+import Badge from './Badge';
+import News from './News';
+import Notices from './Notices';
+import { leagueStars, pendingStarMoves } from '../stars';
+import { rivalTeams, teamColors } from '../league';
+import Disclaimer from './Disclaimer';
+import Agenda from './Agenda';
+import AgendaResizer from './AgendaResizer';
+import GameSetup from './GameSetup';
+import { GameDayPage } from './GameDay';
+import RealRosters from './RealRosters';
+import LogoImporter from './LogoImporter';
+import Standings, { showStandings } from './Standings';
+import Header, { type Section, type Tab } from './Header';
+import MoveLog from './MoveLog';
+import { logChange } from '../log';
+import { t, tx } from '../i18n';
+import { teamTheme } from '../teamTheme';
+import NextUp from './NextUp';
+import { compareWithReal, realRosters } from '../reality';
+import { loadRosters, type RosterFile } from '../rosters';
+import { RealityGapsButton, RealityGapsSheet, RealityStripMeter } from './RealityMeter';
+import { WIDE_QUERY, useMediaQuery } from '../hooks/useMediaQuery';
+
+interface Props { franchise: Franchise; onChange: (f: Franchise) => void; saves: Franchise[]; onOpenSave: (id: string) => void; onBack: () => void; onDelete: () => void }
+
+export default function FranchiseView({ franchise, onChange, saves, onOpenSave, onBack, onDelete }: Props) {
+  // PC and landscape tablet show the agenda as a side column, so they open on Traspasos instead, as in the basketball app.
+  const wide = useMediaQuery(WIDE_QUERY);
+  const [tab, setTab] = useState<Tab>(() => (window.matchMedia?.(WIDE_QUERY).matches ? 'trades' : 'agenda'));
+  useEffect(() => { if (wide && tab === 'agenda') setTab('trades'); }, [wide, tab]);
+  const go = (x: Tab) => { setTab(wide && x === 'agenda' ? 'trades' : x); setRequest((r) => (r.view === 'done' && !r.search ? r : { view: 'done', n: r.n + 1 })); window.scrollTo(0, 0); };
+  const first = isFirstSeason(franchise);
+  const [calSignal, setCalSignal] = useState(0);
+  const [editing, setEditing] = useState<Player | 'new' | null>(null);
+  const [newTeam, setNewTeam] = useState<string | undefined>(undefined);
+
+  const addPlayer = (team?: string) => { setNewTeam(team); setEditing('new'); };
+  const savePlayer = (edited: Player) => {
+    const p = { ...edited, seen: franchise.season };
+    const exists = franchise.players.some((x) => x.id === p.id);
+    onChange(logChange(franchise, { ...franchise, players: exists ? franchise.players.map((x) => (x.id === p.id ? p : x)) : [...franchise.players, p] }, 'edit'));
+    setEditing(null);
+  };
+  const deletePlayer = (id: string) => {
+    onChange({ ...franchise, players: franchise.players.filter((x) => x.id !== id) });
+    notify(t('Jugador borrado.'));
+    setEditing(null);
+  };
+
+  // Badges and news, as in the basketball app: real moves due by the day of the save and what is new in the real league
+  const day = franchise.currentDate ?? OPENING_DAY;
+  const [real, setReal] = useState<{ moves: MovesFile | null; schedule: Schedule } | null>(null);
+  useEffect(() => {
+    let on = true;
+    Promise.all([loadMoves(), loadSchedule(franchise.season)]).then(([moves, schedule]) => on && setReal({ moves, schedule }));
+    return () => { on = false; };
+  }, [franchise.season]);
+  // From the second season on everything is new: no real moves to copy, so no tasks, badges or notices about them.
+  const follows = inRealSeason(franchise);
+  const moves = useMemo(() => (follows && real?.moves?.moves) || [], [real, follows]);
+  const index = useMemo(() => indexMoves(franchise, moves), [franchise, moves]);
+  const pending = useMemo(() => pendingMoves(franchise, moves, index, day), [franchise, moves, index, day]);
+  const seen = useRealSeen(franchise.id);
+  const results = useMemo(() => (real ? newResults(real.schedule, day, seen) : 0), [real, day, seen]);
+  const rumors = useNewRumors(hasLiveRumors(franchise));
+  // Opens Traspasos or Fichajes on what a notice is about (n remounts it there); any other way in starts it as usual.
+  const [request, setRequest] = useState<{ view: MovesView; n: number; search?: string }>({ view: 'done', n: 0 });
+  const openMoves = (section: MovesSection, view: MovesView, search?: string) => { go(section); setRequest((r) => ({ view, n: r.n + 1, search })); };
+  // How close your league is to the real one: only while there is a real one to follow.
+  const [rosters, setRosters] = useState<RosterFile | null>(null);
+  useEffect(() => { let on = true; if (follows) loadRosters().then((x) => on && setRosters(x)); else setRosters(null); return () => { on = false; }; }, [follows]);
+  const realTeams = useMemo(() => (rosters && moves.length ? realRosters(rosters, moves, day) : null), [rosters, moves, day]);
+  const reality = useMemo(() => (realTeams ? compareWithReal(franchise, realTeams, moves, index, day) : null), [franchise, realTeams, moves, index, day]);
+  const [gapsOpen, setGapsOpen] = useState(false);
+  const starMoves = useMemo(() => pendingStarMoves(franchise, leagueStars(franchise), moves, index, day), [franchise, moves, index, day]);
+  const badges = useMemo(() => navBadges(franchise, pending, starMoves.some((c) => c.due), { rumors, results }), [franchise, pending, starMoves, rumors, results]);
+
+  // Agenda and Game Day take your team's colours (on :root, so the sheets opened over the page get them too).
+  const tc = teamColors(franchise);
+  useEffect(() => {
+    if (!tc) return;
+    const vars = teamTheme(tc.color, tc.color2);
+    const root = document.documentElement.style;
+    for (const [k, v] of Object.entries(vars)) root.setProperty(k, v);
+    return () => { for (const k of Object.keys(vars)) root.removeProperty(k); };
+  }, [tc?.color, tc?.color2]);
+
+  // The agenda already lists the moves to copy: where it is on screen, the news leave them out.
+  const listed = wide || tab === 'agenda';
+  const agendaEl = <Agenda franchise={franchise} onChange={onChange} goTo={go} pending={follows && real?.moves ? pending : null} file={follows ? real?.moves ?? null : null} moveIndex={index} onOpenMoves={(section, pendingOnly) => openMoves(section, pendingOnly ? 'pending' : 'done')} onEvaluateTrade={() => openMoves('trades', 'trade')} onOpenAdvisor={() => openMoves('trades', 'advisor')} onOpenGameDay={() => go('gameday')} calendarSignal={calSignal} />;
+
+  const navBtn = ({ id, short, icon }: (typeof BOTTOM)[number]) => (
+    <NavBtn key={id} icon={icon!} label={short()} on={tab === id} onClick={() => go(id)} badge={badges[id]} />
+  );
+
+  return (
+    <div className={`page hw hwbg ${wide ? 'layout-wide' : 'layout-narrow'}`}>
+      <Header franchise={franchise} onChange={onChange} saves={saves} onOpenSave={onOpenSave} onBack={onBack} onDelete={onDelete} wide={wide} tab={tab} go={go} sections={SECTIONS} badges={badges}
+        strip={reality ? <RealityStripMeter r={reality} /> : !follows && <span className="muted">{t('Desde la segunda temporada, tu liga sigue su propio camino.')}</span>}
+        stripSide={reality && <RealityGapsButton r={reality} onOpen={() => setGapsOpen(true)} />} />
+      <div className="shell">
+        <main className={`content ${wide ? '' : 'withnav'}`}>
+          <News saveId={franchise.id} trades={listed ? 0 : pending.trades} signings={listed ? 0 : pending.signings} retirements={listed ? 0 : pending.retirements} rumors={rumors} results={tab === 'standings' ? 0 : results}
+            onOpen={(what) => {
+              if (what === 'results') { showStandings('real', 'results'); go('standings'); }
+              else if (what === 'rumors') openMoves('trades', what);
+              else openMoves(what, 'pending');
+            }} />
+          {tab === 'agenda' && !wide && <div className="agenda hw">{agendaEl}</div>}
+          {tab === 'roster' && <Teams franchise={franchise} changes={starMoves} onChange={onChange} onOpenMove={(c) => openMoves(c.move.k === 't' ? 'trades' : c.move.k === 'x' ? 'retirements' : 'signings', 'pending')} onSelect={setEditing} onAdd={addPlayer} onPhoto={() => go('photo')}
+            file={follows ? rosters : null} real={realTeams} reality={reality} onOpenGaps={() => setGapsOpen(true)} wide={wide} />}
+          {tab === 'trades' && (first ? <Trades key={request.n} initialView={request.view} initialSearch={request.search} franchise={franchise} onChange={onChange} onSelect={setEditing} onAdd={addPlayer} />
+            : <SeasonTrades key={request.n} open={request.view === 'trade' ? 'trade' : undefined} franchise={franchise} onChange={onChange} onSelect={setEditing} onAdd={addPlayer} />)}
+          {tab === 'signings' && (first ? <Signings key={request.n} initialView={request.view} initialSearch={request.search} franchise={franchise} onChange={onChange} />
+            : <SeasonSignings franchise={franchise} onOpenFree={() => go('freeAgents')} />)}
+          {tab === 'retirements' && (first ? <Retirements key={request.n} initialView={request.view} initialSearch={request.search} franchise={franchise} onChange={onChange} /> : <SeasonRetirements franchise={franchise} />)}
+          {tab === 'freeAgents' && <FreeAgents franchise={franchise} onChange={onChange} onSelect={setEditing} onAdd={addPlayer} />}
+          {tab === 'draft' && (first ? <Draft franchise={franchise} onChange={onChange} /> : <SeasonDraft franchise={franchise} onSelect={setEditing} />)}
+          {tab === 'photo' && <PhotoImport franchise={franchise} onChange={onChange} onDone={() => go('roster')} />}
+          {tab === 'data' && (
+            <>
+              <RealRosters franchise={franchise} onChange={onChange} />
+              <LogoImporter />
+              <ImportExport franchise={franchise} onChange={onChange} />
+            </>
+          )}
+          {tab === 'setup' && <GameSetup />}
+          {tab === 'log' && <MoveLog franchise={franchise} onChange={onChange} onOpenMoves={() => go('trades')} />}
+          {tab === 'standings' && <Standings franchise={franchise} onChange={onChange} />}
+          {tab === 'gameday' && <GameDayPage franchise={franchise} onChange={onChange} onBack={() => go('agenda')} showBack={!wide} />}
+          <Disclaimer />
+        </main>
+        {/* PC and landscape tablet: the whole agenda, fixed beside every section; its left edge can be dragged */}
+        {wide && (
+          <aside className="agendacol" aria-label={t('Agenda de la temporada')}>
+            <AgendaResizer />
+            <div className="agendascroll"><div className="agenda hw">{agendaEl}</div></div>
+          </aside>
+        )}
+      </div>
+      {!wide && (
+        <>
+          {tab !== 'agenda' && tab !== 'gameday' && tab !== 'standings' && <NextUp franchise={franchise} onChange={onChange} due={pending.all} index={index} onOpen={() => go('agenda')} />}
+          <nav className="bottomnav" aria-label={t('Secciones')}>
+            {BOTTOM.slice(0, 3).map(navBtn)}
+            <button className={`navcenter ${tab === 'agenda' || tab === 'gameday' ? 'on' : ''}`} onClick={() => (tab === 'agenda' ? setCalSignal((n) => n + 1) : go('agenda'))} aria-current={tab === 'agenda' ? 'page' : undefined} ><span className="sr-only">{t('Agenda y calendario')}</span>
+              <span className="navcircle" aria-hidden><CalendarDays size={24} strokeWidth={2} /></span>
+              <Badge badge={badges.agenda} />
+            </button>
+            {BOTTOM.slice(3).map(navBtn)}
+          </nav>
+        </>
+      )}
+      {gapsOpen && reality && <RealityGapsSheet r={reality} franchise={franchise} onChange={onChange} onOpenMoves={(s, player) => openMoves(s, 'pending', player)} onClose={() => setGapsOpen(false)} />}
+      <Notices franchise={franchise} onChange={onChange} />
+      {editing && (
+        <PlayerForm
+          player={editing === 'new' ? null : editing}
+          defaultTeam={newTeam}
+          teams={rivalTeams(franchise)}
+          onSave={savePlayer}
+          onDelete={editing === 'new' ? undefined : () => deletePlayer(editing.id)}
+          onClose={() => setEditing(null)}
+        />
+      )}
+    </div>
+  );
+}
+
+/** Same sections, names and order as the basketball app. */
+const SECTIONS: (Section & { icon?: LucideIcon })[] = [
+  { id: 'trades', label: () => tx('Traspasos', 'Trades'), short: () => tx('Traspasos', 'Trades'), icon: ArrowLeftRight },
+  { id: 'signings', label: () => t('Fichajes'), short: () => t('Fichajes'), icon: PenLine },
+  { id: 'retirements', label: () => t('Retiradas'), short: () => tx('Retiradas', 'Retire'), icon: UserMinus },
+  { id: 'roster', label: () => t('Plantillas'), short: () => t('Plantillas'), icon: Users },
+  { id: 'freeAgents', label: () => t('Agentes libres'), short: () => t('Libres'), icon: UserPlus },
+  { id: 'draft', label: () => t('Draft'), short: () => t('Draft'), icon: GraduationCap },
+  { id: 'standings', label: () => t('Liga'), short: () => t('Liga') },
+];
+/** The bottom bar has the agenda in the middle; the standings are behind the cup of the header. */
+const BOTTOM = SECTIONS.filter((x) => x.icon);
+
+function NavBtn({ icon: Icon, label, on, onClick, badge }: { icon: LucideIcon; label: string; on: boolean; onClick: () => void; badge?: NavBadge }) {
+  return (
+    <button className={on ? 'on' : ''} onClick={onClick} aria-current={on ? 'page' : undefined}>
+      <Icon size={20} strokeWidth={on ? 2.25 : 1.75} aria-hidden /><small>{label}</small><Badge badge={badge} />
+    </button>
+  );
+}
