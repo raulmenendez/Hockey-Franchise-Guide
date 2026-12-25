@@ -4,7 +4,7 @@ import { myTeam, teamByAbbr, type LeagueTeam } from './league';
 import { norm, playerOf } from './players';
 import { streakText } from './realLeague';
 import { addDays, gameKey, played, pointsPct, realResult, record, seasonName, wlo, won, type Game, type Record3, type Schedule } from './schedule';
-import { isMine, type Franchise, type Player, type Position, type Score } from './types';
+import { isMine, ovrText, type Franchise, type Player, type Position, type Score } from './types';
 import { t } from './i18n';
 
 /** Spots compared one by one: the first two lines and the first two pairs. */
@@ -115,7 +115,7 @@ export function gameKeys(f: Franchise, s: Schedule, game: Game, duels: Duel[], g
   }
   if (goalies.mine?.overall && goalies.theirs?.overall) {
     const d = goalies.mine.overall - goalies.theirs.overall;
-    const names = { a: goalies.mine.name, x: goalies.mine.overall, b: goalies.theirs.name, y: goalies.theirs.overall };
+    const names = { a: goalies.mine.name, x: ovrText(goalies.mine), b: goalies.theirs.name, y: ovrText(goalies.theirs) };
     if (Math.abs(d) >= 3) keys.push({ tone: d > 0 ? 'good' : 'bad', text: d > 0
       ? t('Ventaja en la portería: {a} ({x}) frente a {b} ({y}).', names)
       : t('Su portero es mejor: {b} ({y}) frente a {a} ({x}). Busca rebotes y tráfico delante de la portería.', names) });
@@ -125,8 +125,8 @@ export function gameKeys(f: Franchise, s: Schedule, game: Game, duels: Duel[], g
     const gap = (d: Duel) => d.mine!.overall - d.theirs!.overall;
     const order = [...both].sort((a, b) => gap(b) - gap(a));
     const [best, worst] = [order[0], order[order.length - 1]];
-    if (gap(best) >= 4) keys.push({ tone: 'good', text: t('Tu mayor ventaja está en {pos}: {name} ({x}) frente a {other} ({y}).', { pos: best.slot, name: best.mine!.name, x: best.mine!.overall, other: best.theirs!.name, y: best.theirs!.overall }) });
-    if (gap(worst) <= -4) keys.push({ tone: 'bad', text: t('Cuidado con {name} en {pos} ({y}): te supera en {n} puntos.', { name: worst.theirs!.name, pos: worst.slot, y: worst.theirs!.overall, n: -gap(worst) }) });
+    if (gap(best) >= 4) keys.push({ tone: 'good', text: t('Tu mayor ventaja está en {pos}: {name} ({x}) frente a {other} ({y}).', { pos: best.slot, name: best.mine!.name, x: ovrText(best.mine), other: best.theirs!.name, y: ovrText(best.theirs) }) });
+    if (gap(worst) <= -4) keys.push({ tone: 'bad', text: t('Cuidado con {name} en {pos} ({y}): te supera en {n} puntos.', { name: worst.theirs!.name, pos: worst.slot, y: ovrText(worst.theirs), n: -gap(worst) }) });
   } else if (!both.length && !rivalPlayers(f, rival).length) {
     keys.push({ tone: 'info', text: t('Haz una foto a la plantilla de {team} para comparar las líneas puesto por puesto.', { team: name }) });
   }

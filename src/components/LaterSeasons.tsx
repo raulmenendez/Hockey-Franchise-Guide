@@ -4,7 +4,7 @@ import { thinPositions } from '../advisor';
 import { inSeason } from '../history';
 import { nickname, teamByAbbr } from '../league';
 import { shortDate, seasonName } from '../schedule';
-import { FREE_AGENT, RETIRED, type Franchise, type LogEntry, type Player } from '../types';
+import { FREE_AGENT, RETIRED, ovrText, type Franchise, type LogEntry, type Player } from '../types';
 import { t, tx } from '../i18n';
 import { AdvisorTab } from './Market';
 import PageHead from './PageHead';
@@ -59,7 +59,7 @@ export function SeasonDraft({ franchise, onSelect }: { franchise: Franchise; onS
         {thin.map(({ position, best }) => (
           <li key={position}>
             <span className="pos">{position}</span>
-            {best ? <button className="linkish" onClick={() => onSelect(best)}>{t('Tu mejor joven: {name} ({ovr}, {age} años)', { name: best.name, ovr: best.overall, age: best.age })}</button> : <span>{t('No tienes a nadie de 25 años o menos')}</span>}
+            {best ? <button className="linkish" onClick={() => onSelect(best)}>{t('Tu mejor joven: {name} ({ovr}, {age} años)', { name: best.name, ovr: ovrText(best), age: best.age })}</button> : <span>{t('No tienes a nadie de 25 años o menos')}</span>}
           </li>
         ))}
       </ol>

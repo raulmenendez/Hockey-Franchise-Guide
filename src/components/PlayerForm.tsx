@@ -49,7 +49,7 @@ export default function PlayerForm({ player, defaultTeam, teams, onSave, onDelet
               {LEVELS.map((x) => <option key={x} value={x}>{levelLabel(x)}</option>)}
             </select>
           </label>
-          <label>OVR<input type="number" min={0} max={99} value={p.overall} onChange={(e) => set('overall', Number(e.target.value))} /></label>
+          <label>OVR<input type="number" min={0} max={99} value={p.overall} onChange={(e) => setP((x) => ({ ...x, overall: Number(e.target.value), estimated: undefined }))} /></label>
           <label>{t('Potencial')}<input value={p.potential ?? ''} maxLength={2} onChange={(e) => set('potential', e.target.value.toUpperCase() || undefined)} placeholder="A/B/C/D" /></label>
           <label>{t('Edad')}<input type="number" min={15} max={50} value={p.age} onChange={(e) => set('age', Number(e.target.value))} /></label>
           <label>{isGoalie(p.primaryPosition) ? t('Atrapa') : t('Tira')}
@@ -58,6 +58,7 @@ export default function PlayerForm({ player, defaultTeam, teams, onSave, onDelet
             </select>
           </label>
         </div>
+        {p.estimated && <p className="small-print muted">{t('La media es estimada: escribe la del juego.')} <button type="button" className="linkish" onClick={() => set('estimated', undefined)}>{t('Es la misma que en el juego')}</button></p>}
         <fieldset>
           <legend>{t('Posiciones secundarias')}</legend>
           <div className="chips">

@@ -186,7 +186,7 @@ function SyncSheet({ franchise, schedule, onChange, files, onClose }: {
         const old = matchPlayer(x.name, own, players);
         if (old) {
           // Keep what you already had (position, ratings) and what the photo does not show.
-          const upd: Player = { ...old, seen: f.season, potential: x.potential ?? old.potential, contract: contractOf(x, old, team), overall: x.ovr ?? old.overall, age: x.age ?? old.age, shoots: x.shoots ?? old.shoots, team };
+          const upd: Player = { ...old, seen: f.season, potential: x.potential ?? old.potential, contract: contractOf(x, old, team), overall: x.ovr ?? old.overall, estimated: x.ovr ? undefined : old.estimated, age: x.age ?? old.age, shoots: x.shoots ?? old.shoots, team };
           players = players.map((p) => (p.id === old.id ? upd : p));
         } else {
           const p: Player = {

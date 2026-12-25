@@ -36,7 +36,7 @@ export async function page(title) {
       if (file) { mkdirSync(cache, { recursive: true }); writeFileSync(file, text); }
       return text;
     }
-    if (i >= 5) throw new Error(`${title}: HTTP ${res.status}`);
+    if (res.status === 404 || i >= 5) throw new Error(`${title}: HTTP ${res.status}`);
     await wait(5000 * (i + 1));
   }
 }
@@ -62,3 +62,11 @@ export const norm = (s) =>
 export const today = () => new Date().toISOString().slice(0, 10);
 /** One item per line, so the changes of an update can be read. */
 export const lines = (head, key, list) => `{${JSON.stringify(head).slice(1, -1)},"${key}":[\n${list.map((x) => JSON.stringify(x)).join(',\n')}\n]}\n`;
+/** Players of a roster template: its fields, the title of the player's article and where they are in the text. */
+export const rosterEntries = (text) =>
+  [...text.matchAll(/\{\{Ice hockey team player([\s\S]*?)\}\}/gi)].flatMap((m) => {
+    const body = plain(m[1].replace(/\[\[(?:[^\]|]*\|)?([^\]]*)\]\]/g, '$1'));
+    const v = Object.fromEntries(body.split('|').map((x) => x.split('=')).filter((x) => x.length > 1).map(([k, ...x]) => [k.trim(), x.join('=').trim()]));
+    const name = `${v.first ?? ''} ${v.last}`.trim();
+    return v.last ? [{ ...v, name, article: v.dab || name, index: m.index }] : [];
+  });

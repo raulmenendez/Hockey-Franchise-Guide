@@ -82,7 +82,7 @@ export default function PhotoImport({ franchise, onChange, onDone }: Props) {
       const old = existing.get(p.name.trim().toLowerCase());
       if (!old) return p;
       const r = chosen.find((x) => x.name === p.name)!;
-      return { ...p, overall: r.ovr ?? old.overall, age: r.age ?? old.age, shoots: r.shoots ?? old.shoots, seen: franchise.season, team: p.team, contract: { ...(r.salary !== undefined || dest === 'FA' ? p.contract : old.contract), ...(r.years !== undefined && dest !== 'FA' ? { yearsLeft: r.years } : r.salary !== undefined && dest !== 'FA' ? { yearsLeft: old.contract.yearsLeft } : {}) }, potential: r.potential ?? old.potential, secondaryPositions: old.secondaryPositions };
+      return { ...p, overall: r.ovr ?? old.overall, estimated: r.ovr ? undefined : old.estimated, age: r.age ?? old.age, shoots: r.shoots ?? old.shoots, seen: franchise.season, team: p.team, contract: { ...(r.salary !== undefined || dest === 'FA' ? p.contract : old.contract), ...(r.years !== undefined && dest !== 'FA' ? { yearsLeft: r.years } : r.salary !== undefined && dest !== 'FA' ? { yearsLeft: old.contract.yearsLeft } : {}) }, potential: r.potential ?? old.potential, secondaryPositions: old.secondaryPositions };
     });
     onChange({ ...franchise, players: mergeByName(franchise.players, merged) });
     notify(t('Importados {n} jugadores.', { n: merged.length }));

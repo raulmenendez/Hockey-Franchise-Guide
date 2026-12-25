@@ -4,7 +4,8 @@ import { advise, type Advice, type Need, type Option } from '../advisor';
 import { nickname, type LeagueTeam } from '../league';
 import { loadSchedule, type Schedule } from '../schedule';
 import { isFirstSeason, knowsContract } from '../season';
-import { areRated, isMine, type Franchise, type Player } from '../types';
+import EstimatedNote from './EstimatedNote';
+import { areRated, isMine, type Franchise, type Player, ovrText } from '../types';
 import { getLang, t } from '../i18n';
 import { Ic } from './Icon';
 import SyncPhotos from './SyncPhotos';
@@ -52,6 +53,7 @@ export default function Advisor({ franchise, onChange, onSelect, onSign, onTrade
   return (
     <div className="advisor">
       {!first && <Freshness franchise={franchise} onChange={onChange} a={a} />}
+      <EstimatedNote players={mine} />
       <h2><Ic as={Target} />{t('Qué reforzar primero')}</h2>
       {!areRated(mine) && <p className="card adv-norate">{t('El asesor necesita las medias (OVR) de los jugadores, y las plantillas reales vienen sin ellas. Haz fotos a las plantillas de tu partida, pega una tabla en Datos y liga o ponlas a mano aquí abajo.')}</p>}
       {areRated(mine) && !a.needs.length && <p className="muted">{t('Ninguna posición por debajo de la liga y nadie al alcance que te mejore. Prueba otra estrategia.')}</p>}
@@ -147,7 +149,7 @@ function OptionRow({ o, onSelect, onSign, onTrade }: { o: Option } & Pick<Props,
       {o.kind === 'trade' && (
         <div className="adv-offer">
           <small>{t('Ofrece')}</small>
-          {o.offer.map((p) => <button key={p.id} onClick={() => onSelect(p)}><b>{p.overall}</b> {p.name} <span>{p.primaryPosition}{p.age ? ` · ${p.age}${t('a')}` : ''}{p.level !== 'NHL' ? ` · ${p.level}` : ''}</span></button>)}
+          {o.offer.map((p) => <button key={p.id} onClick={() => onSelect(p)}><b>{ovrText(p)}</b> {p.name} <span>{p.primaryPosition}{p.age ? ` · ${p.age}${t('a')}` : ''}{p.level !== 'NHL' ? ` · ${p.level}` : ''}</span></button>)}
           {[...o.offer, o.player].every(knowsContract) && <p>{t('Salarios: das {a} M$, recibes {b} M$', { a: money(payroll(o.offer)), b: money(o.player.contract.salary) })}</p>}
         </div>
       )}
@@ -167,7 +169,7 @@ function OptionRow({ o, onSelect, onSign, onTrade }: { o: Option } & Pick<Props,
 }
 
 const PlayerLine = ({ p, onSelect }: { p: Player; onSelect: (p: Player) => void }) => (
-  <button className="adv-player" onClick={() => onSelect(p)}><span className="ovr">{p.overall}</span><span><b>{p.name}</b><small>{line(p)}</small></span><Pencil size={14} aria-hidden /></button>
+  <button className="adv-player" onClick={() => onSelect(p)}><span className="ovr">{ovrText(p)}</span><span><b>{p.name}</b><small>{line(p)}</small></span><Pencil size={14} aria-hidden /></button>
 );
 
 const Teams = ({ teams }: { teams: LeagueTeam[] }) => <span className="adv-teams">{teams.map((x) => <span key={x.id}><TeamBadge team={x} size="sm" />{nickname(x)}</span>)}</span>;
@@ -215,7 +217,7 @@ export function AdvisorCard({ franchise, onOpen }: { franchise: Franchise; onOpe
           return (
             <li key={n.position}>
               <span className="pos">{n.position}</span>
-              <span><b>{o.player.name} · {o.player.overall}</b><small>{o.kind === 'free' ? t('Agente libre') : t('Traspaso con {team}', { team: nickname(o.team) })}</small></span>
+              <span><b>{o.player.name} · {ovrText(o.player)}</b><small>{o.kind === 'free' ? t('Agente libre') : t('Traspaso con {team}', { team: nickname(o.team) })}</small></span>
               {o.kind === 'trade' && <TeamBadge team={o.team} size="sm" />}
               <em title={t('Lo que gana tu equipo')}>+{Math.max(1, Math.round(o.gain))}</em>
             </li>

@@ -9,7 +9,7 @@ import { notify } from '../notices';
 import { norm } from '../players';
 import { GAMES, SEASON, loadSchedule, seasonName, type Schedule } from '../schedule';
 import { endingContracts, isFirstSeason, startNextSeason, type Renewal } from '../season';
-import type { Award, ClosedSeason, Franchise, SeasonResult } from '../types';
+import { ovrText, type Award, type ClosedSeason, type Franchise, type SeasonResult } from '../types';
 import { t } from '../i18n';
 import { Ic } from './Icon';
 import Overlay, { CloseButton } from './Overlay';
@@ -183,7 +183,7 @@ function Form({ franchise: f, season, onChange, onClose, schedule, moves }: Prop
           <ul className="chiplist">
             {ending.map((p) => (
               <li key={p.id}>
-                <span className="ovr">{p.overall}</span>
+                <span className="ovr">{ovrText(p)}</span>
                 <span className="muted"><b className="ns-name">{p.name}</b>{p.primaryPosition} · {p.age}{t('a')} · {t('vale unos {n} M$', { n: fairSalary(p.overall).toFixed(0) })}</span>
                 <select style={{ width: 'auto' }} aria-label={p.name} value={String(renewals[p.id])} onChange={(e) => setRenewals({ ...renewals, [p.id]: e.target.value === 'out' ? 'out' : Number(e.target.value) })}>
                   <option value="out">{t('Se va')}</option>

@@ -43,6 +43,8 @@ export interface Player {
   secondaryPositions: Position[];
   age: number;
   overall: number;
+  /** The overall is this app's estimate, from real numbers: the game's replaces it */
+  estimated?: true;
   potential?: string; // A, B, C, D, or a number
   shoots: Hand;
   level: Level;
@@ -204,8 +206,10 @@ export const FREE_AGENT = 'FA';
 export const RETIRED = 'RET';
 export const isRetired = (p: Player) => p.team === RETIRED;
 export const isMine = (p: Player) => !p.team;
-/** Whether enough of these players have an overall to compare them. The real rosters come without any. */
+/** Whether enough of these players have an overall to compare them. Players read without one have 0. */
 export const areRated = (players: Player[]) => players.filter((p) => p.overall > 0).length >= 12;
+/** An overall as it is written everywhere: "~" in front when it is estimated, "—" when there is none. */
+export const ovrText = (p?: { overall: number; estimated?: boolean }) => (p?.overall ? `${p.estimated ? '~' : ''}${p.overall}` : '—');
 export const isFreeAgent = (p: Player) => p.team === FREE_AGENT;
 export const teamLabel = (p: Player) => (!p.team ? t('Mi equipo') : p.team === FREE_AGENT ? t('Agente libre') : p.team === RETIRED ? t('Retirado') : p.team);
 

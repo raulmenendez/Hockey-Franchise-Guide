@@ -5,7 +5,8 @@ import { teamDepth, teamSummary } from '../analysis';
 import { byDivision, myTeam, nickname, teamsOf, type LeagueTeam } from '../league';
 import { headline, leagueStars, type StarMove } from '../stars';
 import { norm } from '../players';
-import { isFreeAgent, isRetired, levelLabel, teamLabel, type Franchise, type Player } from '../types';
+import EstimatedNote from './EstimatedNote';
+import { isFreeAgent, isRetired, levelLabel, teamLabel, type Franchise, type Player, ovrText } from '../types';
 import { t } from '../i18n';
 import type { Reality, RealPlayer } from '../reality';
 import { rosterPlayers, type RosterFile } from '../rosters';
@@ -105,6 +106,7 @@ export default function Teams({ franchise, changes, onChange, onOpenMove, onSele
         </div>
       </SectionTabs>
 
+      {layout === 'team' && <EstimatedNote players={players} />}
       {layout === 'all' ? (
         <AllTeams groups={groups} mine={me?.id} dueIn={dueIn} stars={mode === 'live' ? stars : []} playersOf={(x) => byTeam.get(x.name) ?? NONE} onOpen={(id) => { setTeamId(id); setLayout('team'); window.scrollTo(0, 0); }} />
       ) : (
@@ -162,7 +164,7 @@ function ReadOnly({ franchise, players, real }: { franchise: Franchise; players:
         const away = real && mine && (mine.team ?? me?.name) !== (p.team ?? me?.name) ? teamLabel(mine) : null;
         return (
           <li key={p.id} className={real ? (away ? 'away' : mine ? 'same' : '') : ''}>
-            <span className="ovr">{p.overall || '—'}</span>
+            <span className="ovr">{ovrText(p)}</span>
             <span><b>{p.name}</b><small>{[p.primaryPosition, ...p.secondaryPositions.slice(0, 2)].join('/')}{p.age ? ` · ${t('{n} años', { n: p.age })}` : ''}{p.level !== 'NHL' ? ` · ${levelLabel(p.level)}` : ''}</small></span>
             {away && <em>{t('en tu liga: {team}', { team: away })}</em>}
           </li>
@@ -194,7 +196,7 @@ function AllTeams({ groups, mine, dueIn, stars, playersOf, onOpen }: {
               return (
                 <button key={x.id} className={`tmcard ${x.id === mine ? 'mine' : ''}`} style={{ borderTopColor: x.color }} onClick={() => onOpen(x.id)}>
                   <span className="tm-top"><TeamBadge team={x} size="sm" /><b>{nickname(x)}</b>{avg > 0 && <span className="tm-avg">{avg.toFixed(0)}</span>}</span>
-                  {star && <span className="tm-star">{star.name} <small>{star.primaryPosition} · {star.overall}</small></span>}
+                  {star && <span className="tm-star">{star.name} <small>{star.primaryPosition} · {ovrText(star)}</small></span>}
                   <span className="tm-foot">
                     {players.length ? (weak === 0 ? t('Sin huecos claros') : weak === 1 ? t('1 a reforzar') : t('{n} a reforzar', { n: weak })) : t('Sin jugadores')}
                     {due > 0 && <em> · {changesText(due)}</em>}

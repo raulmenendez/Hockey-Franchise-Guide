@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { LEVELS, levelLabel, POSITIONS, type Franchise, type Player } from '../types';
+import { LEVELS, levelLabel, POSITIONS, type Franchise, type Player, ovrText } from '../types';
 import { Camera, Star } from 'lucide-react';
 import { t } from '../i18n';
 import { MAX_FRANCHISE, toggleFranchise, type TeamStars } from '../stars';
@@ -60,9 +60,9 @@ export default function Roster({ franchise, players, stars, onChange, onSelect, 
         <tbody>
           {list.map((p) => (
             <tr key={p.id} onClick={() => onSelect(p)}>
-              <td className="ovr">{p.overall || '—'}</td>
+              <td className="ovr">{ovrText(p)}</td>
               <td>{stars && p.overall > 0 && <StarToggle on={stars.franchise.includes(p)} full={stars.franchise.length >= MAX_FRANCHISE} name={p.name} onClick={() => onChange(toggleFranchise(franchise, stars, p))} />}{p.name}{p.level !== 'NHL' && <span className="muted"> · {p.level}</span>}</td>
-              <td>{p.primaryPosition}{p.secondaryPositions.length ? <span className="muted">/{p.secondaryPositions.join('/')}</span> : null}</td>
+              <td style={{ whiteSpace: 'nowrap' }}>{p.primaryPosition}{p.secondaryPositions.length ? <span className="muted">/{p.secondaryPositions.join('/')}</span> : null}</td>
               <td>{p.age}</td>
               <td>{p.potential ?? '–'}</td>
               <td>{p.contract.salary.toFixed(1)}</td>

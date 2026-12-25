@@ -1,5 +1,6 @@
 import type { Franchise, Player, Position, Ratings } from './types';
 import { newId } from './storage';
+import { norm } from './players';
 import { myTeam, teamByAbbr } from './league';
 
 /** Real rosters of the 32 teams on `activeDate`, built by scripts/build-rosters.mjs. */
@@ -7,7 +8,7 @@ export interface RosterFile {
   season: number;
   built: string;
   activeDate: string;
-  /** false when they come without the game's ratings: names, teams and positions only */
+  /** false when they come without overalls. The ones estimated from real numbers have est = 1. */
   ratings?: boolean;
   fields: string[];
   teams: Record<string, (string | number | null)[][]>;
@@ -39,6 +40,7 @@ function toPlayer(file: RosterFile, row: (string | number | null)[], team: strin
     secondaryPositions: String(v('sec') ?? '').split(',').filter(Boolean) as Position[],
     age: Number(v('age') ?? 0),
     overall: Number(v('ovr') ?? 0),
+    ...(v('est') ? { estimated: true as const } : {}),
     shoots: (v('shoots') as Player['shoots'] | null) ?? 'L',
     // Off the NHL roster on the reference day: with the farm team.
     level: v('nhl') === 0 ? 'AHL' : 'NHL',
@@ -61,6 +63,20 @@ export function rosterPlayers(f: Franchise, file: RosterFile): Player[] {
   }
   for (const r of file.freeAgents) out.push(toPlayer(file, r, 'FA'));
   return out;
+}
+
+/** Gives the players without an overall the one of the file: saves made when the rosters came without them. */
+export function fillOveralls(f: Franchise, file: RosterFile): Franchise {
+  const at = (k: string) => file.fields.indexOf(k);
+  const known = new Map(Object.values(file.teams).flat().filter((r) => r[at('ovr')]).map((r) => [norm(String(r[at('name')])), r]));
+  let n = 0;
+  const players = f.players.map((p) => {
+    const r = p.overall ? undefined : known.get(norm(p.name));
+    if (!r) return p;
+    n++;
+    return { ...p, overall: Number(r[at('ovr')]), ...(r[at('est')] ? { estimated: true as const } : {}) };
+  });
+  return n ? { ...f, players } : f;
 }
 
 /** How many players each part of the league has in the file. */

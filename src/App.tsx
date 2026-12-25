@@ -10,7 +10,7 @@ import SaveInfo from './components/SaveInfo';
 import TeamBadge from './components/TeamBadge';
 import Disclaimer from './components/Disclaimer';
 import { OPENING_DAY, SEASON, seasonName } from './schedule';
-import { loadRosters, rosterPlayers } from './rosters';
+import { fillOveralls, loadRosters, rosterPlayers } from './rosters';
 import { t, usePrefs } from './i18n';
 import { QuickPrefs } from './components/Preferences';
 import { ChooseSaveDialog, CloudConflictDialog, CloudSyncPanel } from './components/CloudSync';
@@ -68,6 +68,15 @@ export default function App() {
       setFranchises((l) => l.map((x) => (x.id === emptyId && !x.players.length ? { ...x, players: rosterPlayers(x, file), rosterDay: file.activeDate, updatedAt: new Date().toISOString() } : x)));
     });
   }, [emptyId]);
+
+  // Players without an overall take the estimated one.
+  const currentId = open?.id;
+  useEffect(() => {
+    if (!currentId) return;
+    loadRosters().then((file) => {
+      if (file) setFranchises((l) => (l.some((x) => x.id === currentId && x.players.some((p) => !p.overall)) ? l.map((x) => (x.id === currentId ? fillOveralls(x, file) : x)) : l));
+    });
+  }, [currentId]);
 
   if (open) return (
     <>

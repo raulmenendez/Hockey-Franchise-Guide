@@ -24,6 +24,7 @@ jobs:
         with:
           node-version: 22
       - run: node scripts/build-schedule.mjs
+      - run: node scripts/build-stats.mjs
       - run: node scripts/build-rosters.mjs
       - run: node scripts/build-moves.mjs
       - name: Commit and publish the data if it changed
@@ -31,12 +32,12 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           # The build date changes every day: only the data itself counts
-          if git diff --quiet --exit-code -I '"built"' -- src/data public/data; then
+          if git diff --quiet --exit-code -I '"built"' -- src/data public/data scripts/stats-2026.json; then
             echo "No changes"; exit 0
           fi
           git config user.name "github-actions[bot]"
           git config user.email "41898099+github-actions[bot]@users.noreply.github.com"
-          git add src/data public/data
+          git add src/data public/data scripts/stats-2026.json
           git commit -m "Datos reales 2026-27 actualizados"
           git push
           # A push made by a workflow doesn't start the Pages one

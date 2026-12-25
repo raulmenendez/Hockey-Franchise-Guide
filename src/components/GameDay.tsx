@@ -1,7 +1,8 @@
 import { Ic, Puck } from './Icon';
 import { CalendarDays, ListOrdered, PenLine, RotateCcw, Star } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { areRated, type Franchise, type Player, type Rec } from '../types';
+import EstimatedNote from './EstimatedNote';
+import { areRated, type Franchise, type Player, type Rec, ovrText } from '../types';
 import { playsPosition, type Line, type Slot } from '../analysis';
 import { myTeam, nickname, teamByAbbr, teamsOf, type LeagueTeam } from '../league';
 import { MIN_GAMES, gameHeadline, type Standing } from '../headline';
@@ -171,7 +172,7 @@ function GameStars({ m, ids, ca, cb }: { m: Matchup; ids: Set<string>; ca: strin
             <span className="gst-team"><TeamBadge team={team} size="sm" />{team ? nickname(team) : m.game!.rival}</span>
             <ul>
               {list.map((p) => (
-                <li key={p.id}><b style={{ background: color }}>{p.overall}</b><span>{short(p.name)}</span>{ids.has(p.id) && <FranchiseBadge short />}<small>{p.primaryPosition}</small></li>
+                <li key={p.id}><b style={{ background: color }}>{ovrText(p)}</b><span>{short(p.name)}</span>{ids.has(p.id) && <FranchiseBadge short />}<small>{p.primaryPosition}</small></li>
               ))}
             </ul>
             {!list.length && <p className="muted small-print">{t('Sin jugadores con media en tu partida.')}</p>}
@@ -198,11 +199,11 @@ function DuelRow({ label, a, b, ca, cb, stars }: { stars: Set<string>; label: st
     <li className={`duel ${open ? 'open' : ''}`}>
       <button className="duel-top" onClick={() => setOpen(!open)} disabled={!rows.length} aria-expanded={open}>
         <span className={`dn left ${win === 'a' ? 'won' : ''}`}>
-          {a ? <><b className="o" style={win === 'a' ? { background: ca } : undefined}>{a.overall || '—'}</b> {short(a.name)}{stars.has(a.id) && <FranchiseBadge short />}</> : <span className="muted">—</span>}
+          {a ? <><b className="o" style={win === 'a' ? { background: ca } : undefined}>{ovrText(a)}</b> {short(a.name)}{stars.has(a.id) && <FranchiseBadge short />}</> : <span className="muted">—</span>}
         </span>
         <span className="dpos">{label}</span>
         <span className={`dn right ${win === 'b' ? 'won' : ''}`}>
-          {b ? <>{short(b.name)}{stars.has(b.id) && <FranchiseBadge short />} <b className="o" style={win === 'b' ? { background: cb } : undefined}>{b.overall || '—'}</b></> : <span className="muted">—</span>}
+          {b ? <>{short(b.name)}{stars.has(b.id) && <FranchiseBadge short />} <b className="o" style={win === 'b' ? { background: cb } : undefined}>{ovrText(b)}</b></> : <span className="muted">—</span>}
         </span>
       </button>
       <TugBar a={a?.overall || undefined} b={b?.overall || undefined} ca={ca} cb={cb} />
@@ -259,7 +260,7 @@ function LinesCard({ franchise, m, ca, cb, onChange }: { franchise: Franchise; m
               <span className="ln-n" style={{ background: color }}>{l.n}</span>
               <div className="ln-spots">
                 {l.spots.map((x) => {
-                  const body = <><small>{x.position}{x.picked ? ' •' : ''}</small><span>{x.player ? short(x.player.name) : '—'}</span><b>{x.player?.overall || '—'}</b></>;
+                  const body = <><small>{x.position}{x.picked ? ' •' : ''}</small><span>{x.player ? short(x.player.name) : '—'}</span><b>{ovrText(x.player)}</b></>;
                   return mine
                     ? <button key={x.slot} className="ln-spot" onClick={() => setEditing(x.slot)} aria-label={t('Cambiar {slot}: {name}', { slot: x.slot, name: x.player?.name ?? '—' })}>{body}</button>
                     : <span key={x.slot} className="ln-spot">{body}</span>;
@@ -387,6 +388,7 @@ export function GameDayCard({ franchise, schedule, onChange, onOpen, onOpenCalen
       )}
       {shown.length >= 3 && <MatchupStrip duels={m.duels!} ca={ca} cb={cb} onOpen={onOpen} />}
       {!areRated(franchise.players) && franchise.players.length > 0 && <p className="small-print muted gd-norate">{NO_RATINGS()}</p>}
+      <EstimatedNote players={franchise.players} className="gd-norate" />
       <button className="gd-lineup" onClick={onOpen}><Ic as={ListOrdered} />{t('Las líneas de los dos equipos')} ›</button>
       {m.keys![0] && <div className="gd-key"><KeyLine k={m.keys![0]} /></div>}
       {m.upcoming!.length > 0 && (

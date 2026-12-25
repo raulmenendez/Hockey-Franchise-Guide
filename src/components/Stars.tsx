@@ -4,7 +4,7 @@ import { nickname, teamByAbbr } from '../league';
 import { shortDate } from '../schedule';
 import { headline, mainSkills, MAX_FRANCHISE, resetFranchise, type StarMove, type TeamStars } from '../stars';
 import { teamTheme } from '../teamTheme';
-import { FREE_AGENT, RETIRED, type Franchise, type Player } from '../types';
+import { FREE_AGENT, RETIRED, type Franchise, type Player, ovrText } from '../types';
 import { t } from '../i18n';
 import { Ic } from './Icon';
 
@@ -26,7 +26,7 @@ function Hero({ s, star, onSelect }: { s: TeamStars; star: Player; onSelect: (p:
   return (
     <button className="str-hero" onClick={() => onSelect(star)}>
       <span className="str-main">
-        <span className="str-ovr">{star.overall}</span>
+        <span className="str-ovr">{ovrText(star)}</span>
         <span className="str-who">
           {s.franchise.includes(star) && <FranchiseBadge />}
           <b>{star.name}</b>
@@ -59,7 +59,7 @@ export function TeamStarsCard({ s, franchise, changes, onChange, onSelect, onOpe
             <span className="pos">{p.primaryPosition}</span>
             <span className="nm">{p.name}</span>
             {s.franchise.includes(p) && <FranchiseBadge short />}
-            <b>{p.overall}</b>
+            <b>{ovrText(p)}</b>
           </button>
         ))}
       </div>

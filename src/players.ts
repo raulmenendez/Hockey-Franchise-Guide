@@ -10,7 +10,7 @@ export function mergeByName(current: Player[], incoming: Player[]): Player[] {
   const map = new Map(current.map((p) => [key(p), p]));
   for (const p of incoming) {
     const old = map.get(key(p));
-    map.set(key(p), old ? { ...old, ...p, id: old.id, ratings: { ...old.ratings, ...p.ratings }, notes: p.notes ?? old.notes } : p);
+    map.set(key(p), old ? { ...old, ...p, id: old.id, estimated: p.estimated, ratings: { ...old.ratings, ...p.ratings }, notes: p.notes ?? old.notes } : p);
   }
   return [...map.values()];
 }

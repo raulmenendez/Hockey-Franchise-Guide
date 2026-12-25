@@ -1,7 +1,7 @@
 import { Ic } from './Icon';
 import { Camera } from 'lucide-react';
 import { useState } from 'react';
-import { isMine, isRetired, type Franchise, type Player, type Position } from '../types';
+import { isMine, isRetired, type Franchise, type Player, type Position, ovrText } from '../types';
 import { DEFAULT_PREP, loadImage, preprocess, recognize } from '../ocr';
 import { parseRosterText } from '../rosterOcr';
 import { closestPlayer } from '../players';
@@ -66,7 +66,7 @@ export default function TradeFromPhoto({ franchise, onRead }: { franchise: Franc
                 <select value={r.side} style={{ width: 'auto' }} onChange={(e) => setRows(rows.map((x, k) => (k === i ? { ...x, side: e.target.value as Row['side'] } : x)))}>
                   <option value="give">{t('Das')}</option><option value="get">{t('Recibes')}</option><option value="skip">{t('Ignorar')}</option>
                 </select>
-                <span className="ovr">{r.player.overall}</span> {r.player.name}
+                <span className="ovr">{ovrText(r.player)}</span> {r.player.name}
                 <span className="muted">{r.player.primaryPosition}{r.known ? '' : ` · ${t('nuevo, revisa sus datos')}`}</span>
               </li>
             ))}

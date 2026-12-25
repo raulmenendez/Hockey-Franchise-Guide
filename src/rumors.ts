@@ -8,7 +8,7 @@ import { norm } from './players';
  * Only the headline, its link, date and source are shown; the article opens on the source's site.
  * The last list read is kept on this device so it also shows offline.
  */
-export const RUMORS_URL = 'https://raw.githubusercontent.com/raulmenendez/hockey-franchise-guide/data-rumors/rumors.json';
+export const RUMORS_URL = 'https://raw.githubusercontent.com/raulmenendez/Hockey-Franchise-Guide/data-rumors/rumors.json';
 const STORAGE_KEY = 'hfg-rumors-v1';
 /** Do not ask again within this time (the list is rebuilt once an hour). */
 const MIN_INTERVAL_MS = 10 * 60 * 1000;

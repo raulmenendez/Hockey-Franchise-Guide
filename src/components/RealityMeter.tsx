@@ -4,7 +4,7 @@ import { logChange } from '../log';
 import { sectionOf, type MovesSection } from '../moves';
 import { notify } from '../notices';
 import type { Gap, Reality } from '../reality';
-import { FREE_AGENT, RETIRED, levelLabel, type Franchise } from '../types';
+import { FREE_AGENT, RETIRED, levelLabel, ovrText, type Franchise } from '../types';
 import { t } from '../i18n';
 import Overlay, { CloseButton } from './Overlay';
 import TeamBadge from './TeamBadge';
@@ -63,7 +63,7 @@ export function RealityGapsSheet({ r, franchise, onChange, onOpenMoves, onClose 
             {list.slice(0, MAX).map((g) => (
               <li key={g.player.id}>
                 <TeamBadge team={teamByAbbr(franchise, g.real)} size="sm" />
-                <span><b>{g.name}</b><small>{g.pos} · {g.ovr}{g.player.level !== 'NHL' ? ` · ${levelLabel(g.player.level)}` : ''} · {t('ahora en {team}', { team: name(g.now) })}</small></span>
+                <span><b>{g.name}</b><small>{g.pos} · {ovrText({ overall: g.ovr, estimated: g.player.estimated })}{g.player.level !== 'NHL' ? ` · ${levelLabel(g.player.level)}` : ''} · {t('ahora en {team}', { team: name(g.now) })}</small></span>
                 {g.move
                   ? <button className="rl-fix move" onClick={() => { onClose(); onOpenMoves(sectionOf(g.move!), g.name); }}>{g.move.k === 't' ? <><ArrowLeftRight size={14} aria-hidden />{t('Ir al traspaso')}</> : <><PenLine size={14} aria-hidden />{t('Ir al fichaje')}</>}</button>
                   : <button className="rl-fix" onClick={() => bring(g)}><UserPlus size={14} aria-hidden />{t('Llevar a {team}', { team: name(g.real) })}</button>}

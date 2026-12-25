@@ -8,7 +8,7 @@ import {
 import { notify } from '../notices';
 import { norm } from '../players';
 import { OPENING_DAY, monthName, shortDate } from '../schedule';
-import { FREE_AGENT, isRetired, type Franchise, type Player } from '../types';
+import { FREE_AGENT, isRetired, ovrText, type Franchise, type Player } from '../types';
 import { getLang, t, tx } from '../i18n';
 import { AdvisorTab } from './Market';
 import BackToTop from './BackToTop';
@@ -219,7 +219,7 @@ function MoveCard({ move: m, franchise, index, status, later, onDone, onSkip, on
   // Edge in the colour of the team that gets the best player.
   const edge = teamByAbbr(franchise, m.k === 'r' ? m.from! : m.k === 'x' ? m.from ?? '' : starTo)?.color;
   const team = teamByAbbr(franchise, starTo);
-  const facts = (name: string, pos: string) => { const ovr = index.player(name)?.overall; return `${pos}${ovr ? ` · ${ovr}` : ''}`; };
+  const facts = (name: string, pos: string) => { const p = index.player(name); return `${pos}${p?.overall ? ` · ${ovrText(p)}` : ''}`; };
   const mark = franchise.moves?.[m.id];
   const open = status === 'pending' || status === 'absent';
   return (

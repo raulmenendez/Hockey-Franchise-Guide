@@ -5,7 +5,7 @@ Guía no oficial para llevar el modo Franquicia de **NHL 27** al día con la tem
 - **Agenda y día de partido**: el calendario real de 84 partidos, con resultados, porteros probables, líneas y claves de cada partido.
 - **Liga**: clasificación (G-P-OTL y puntos), resultados, power ranking y cuadro de playoffs, de tu partida y de la liga real.
 - **Traspasos, fichajes, retiradas y draft de 2026**: los reales, para copiarlos en tu partida, y un asesor para los tuyos.
-- **Plantillas** de los 32 equipos. Vienen sin medias (OVR): se ponen con fotos de la pantalla, con un CSV o a mano.
+- **Plantillas** de los 32 equipos. Las medias (OVR) son estimadas a partir de estadísticas reales y llevan `~` delante; las del juego las sustituyen al ponerlas con fotos de la pantalla, con un CSV o a mano.
 - **Fotos**: lee pantallas del juego en el propio dispositivo, sin subir nada. No está probado todavía con capturas de NHL 27.
 - Español e inglés, tema claro y oscuro. Los datos se guardan en el dispositivo.
 
@@ -23,11 +23,14 @@ Todo sale de Wikipedia y se rehace con:
 
 ```bash
 node scripts/build-schedule.mjs   # calendario y resultados
+node scripts/build-stats.mjs      # últimas temporadas de cada jugador (solo los que faltan)
 node scripts/build-rosters.mjs    # plantillas de los 32 equipos
 node scripts/build-moves.mjs      # traspasos, fichajes, retiradas y draft
 ```
 
 `.github/workflows/real-data.yml` lo hace cada día durante la temporada, `rumors.yml` recoge titulares de mercado cada hora (Pro Hockey Rumors y ESPN) y `pages.yml` publica la app en GitHub Pages con cada cambio en `main`.
+
+Las medias estimadas salen de `scripts/estimate.mjs`: ordena a delanteros, defensas y porteros por lo que han producido y jugado en las tres últimas temporadas. No ve el trabajo defensivo, así que un defensa que no anota queda bajo. No usa datos de EA. Los datos de Wikipedia se publican con licencia CC BY-SA 4.0.
 
 El cuadro real de playoffs es una proyección de la clasificación: los resultados reales de abril habrá que añadirlos entonces.
 

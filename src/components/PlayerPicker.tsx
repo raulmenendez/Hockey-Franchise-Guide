@@ -2,7 +2,7 @@ import { Check, Search } from 'lucide-react';
 import { useMemo, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { guestId, norm } from '../players';
-import { FREE_AGENT, RETIRED, type Player } from '../types';
+import { FREE_AGENT, RETIRED, type Player, ovrText } from '../types';
 import Overlay, { CloseButton } from './Overlay';
 import { t } from '../i18n';
 
@@ -29,7 +29,7 @@ export default function PlayerPicker({ title, options, players, selected, myTeam
   const row = (p: Player, note?: string) => (
     <li key={p.id}>
       <button className={p.id === selected ? 'on' : ''} aria-pressed={p.id === selected} onClick={() => onPick(p.id)}>
-        <b>{p.overall || '—'}</b><span>{p.name}{note && <small>{note}</small>}</span><i>{p.primaryPosition}</i>{p.id === selected && <Check size={16} aria-hidden />}
+        <b>{ovrText(p)}</b><span>{p.name}{note && <small>{note}</small>}</span><i>{p.primaryPosition}</i>{p.id === selected && <Check size={16} aria-hidden />}
       </button>
     </li>
   );

@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { levelLabel, type Franchise, type Player } from '../types';
+import { levelLabel, type Franchise, type Player, ovrText } from '../types';
 import { parseRosterCsv, CSV_TEMPLATE, type CsvResult } from '../csv';
 import { mergeByName } from '../players';
 import LeagueEditor from './LeagueEditor';
@@ -48,7 +48,7 @@ export default function ImportExport({ franchise, onChange }: Props) {
               <>
                 <p>{t('{n} jugadores listos:', { n: preview.players.length })}</p>
                 <ul className="compact">
-                  {preview.players.slice(0, 40).map((p) => <li key={p.id}>{p.overall} · {p.name} · {p.primaryPosition} · {p.age}{t('a')} · {levelLabel(p.level)}</li>)}
+                  {preview.players.slice(0, 40).map((p) => <li key={p.id}>{ovrText(p)} · {p.name} · {p.primaryPosition} · {p.age}{t('a')} · {levelLabel(p.level)}</li>)}
                 </ul>
                 <div className="row">
                   <label><input type="radio" checked={mode === 'add'} onChange={() => setMode('add')} /> {t('Añadir / actualizar por nombre')}</label>

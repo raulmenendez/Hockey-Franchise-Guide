@@ -1,6 +1,6 @@
 import { ArrowLeftRight, Search, UserPlus } from 'lucide-react';
 import { useMemo, useState } from 'react';
-import { FREE_AGENT, POSITIONS, STRATEGIES, isFreeAgent, isMine, isRetired, levelLabel, teamLabel, type Franchise, type Player, type Position } from '../types';
+import { FREE_AGENT, POSITIONS, STRATEGIES, isFreeAgent, isMine, isRetired, levelLabel, teamLabel, type Franchise, type Player, type Position, ovrText } from '../types';
 import { evaluateTrade, playerValue, rankCandidates, type Fit } from '../market';
 import { depthChart, teamSummary } from '../analysis';
 import { newId } from '../storage';
@@ -143,7 +143,7 @@ function FitList({ fits, empty, action, onSelect }: { fits: Fit[]; empty: string
         <li key={f.player.id} className={`card fit ${f.gain > 0 ? 'helps' : ''}`}>
           <div className="fithead" onClick={() => onSelect(f.player)}>
             <span className="rank">{i + 1}</span>
-            <span className="ovr big">{f.player.overall || '—'}</span>
+            <span className="ovr big">{ovrText(f.player)}</span>
             <div>
               <strong>{f.player.name}</strong>
               <div className="muted">{f.player.primaryPosition}{f.player.secondaryPositions.length ? `/${f.player.secondaryPositions.join('/')}` : ''} · {t('{n} años', { n: f.player.age })} · pot {f.player.potential ?? '–'} · {teamLabel(f.player)}</div>
@@ -219,7 +219,7 @@ function TradeBuilder({ franchise, onChange, give, setGive, get, setGet, partner
           <h2 style={{ marginTop: 0 }}>{t('Das')}</h2>
           <select value="" onChange={(e) => e.target.value && setGive([...give, e.target.value])}>
             <option value="">+ {t('Añadir jugador tuyo…')}</option>
-            {mine.filter((p) => !give.includes(p.id)).map((p) => <option key={p.id} value={p.id}>{p.overall} · {p.name} · {p.primaryPosition}{p.level !== 'NHL' ? ` · ${levelLabel(p.level)}` : ''}</option>)}
+            {mine.filter((p) => !give.includes(p.id)).map((p) => <option key={p.id} value={p.id}>{ovrText(p)} · {p.name} · {p.primaryPosition}{p.level !== 'NHL' ? ` · ${levelLabel(p.level)}` : ''}</option>)}
           </select>
           <PlayerChips players={givePlayers} strategy={franchise.strategy} onRemove={(id) => setGive(give.filter((x) => x !== id))} />
         </section>
@@ -227,7 +227,7 @@ function TradeBuilder({ franchise, onChange, give, setGive, get, setGet, partner
           <h2 style={{ marginTop: 0 }}>{t('Recibes')}</h2>
           <select value="" onChange={(e) => { const p = others.find((x) => x.id === e.target.value); if (p) setGet([...get, p]); }}>
             <option value="">+ {t('Añadir jugador…')}</option>
-            {others.map((p) => <option key={p.id} value={p.id}>{p.overall} · {p.name} · {p.primaryPosition} · {teamLabel(p)}</option>)}
+            {others.map((p) => <option key={p.id} value={p.id}>{ovrText(p)} · {p.name} · {p.primaryPosition} · {teamLabel(p)}</option>)}
           </select>
           <details>
             <summary className="muted">{t('O añade uno rápido')}</summary>
@@ -277,7 +277,7 @@ function PlayerChips({ players, strategy, onRemove }: { players: Player[]; strat
     <ul className="chiplist">
       {players.map((p) => (
         <li key={p.id}>
-          <span className="ovr">{p.overall || '—'}</span> {p.name} <span className="muted">{p.primaryPosition} · {p.age}{t('a')} · {p.contract.salary.toFixed(1)} M$ · {t('valor')} {playerValue(p, strategy).toFixed(0)}</span>
+          <span className="ovr">{ovrText(p)}</span> {p.name} <span className="muted">{p.primaryPosition} · {p.age}{t('a')} · {p.contract.salary.toFixed(1)} M$ · {t('valor')} {playerValue(p, strategy).toFixed(0)}</span>
           <button className="ghost-dark" aria-label={t('Quitar a {name}', { name: p.name })} onClick={() => onRemove(p.id)}>✕</button>
         </li>
       ))}

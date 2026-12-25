@@ -1,4 +1,4 @@
-import { levelLabel, type Player } from '../types';
+import { levelLabel, type Player, ovrText } from '../types';
 import { teamDepth, teamSummary, SLOTS, type PositionDepth } from '../analysis';
 import { t } from '../i18n';
 
@@ -49,7 +49,7 @@ export function TeamPositions({ depth, onSelect }: { depth: PositionDepth[]; onS
             <ol>
               {d.players.slice(0, SLOTS[d.position] + 2).map((p) => (
                 <li key={p.id} className={d.starters.includes(p) ? '' : 'bench'} onClick={() => onSelect(p)}>
-                  <span className="ovr">{p.overall || '—'}</span> {p.name}
+                  <span className="ovr">{ovrText(p)}</span> {p.name}
                   <span className="muted"> · {p.age}{t('a')}{p.level !== 'NHL' ? ` · ${levelLabel(p.level)}` : ''}{p.primaryPosition !== d.position ? ` · (${p.primaryPosition})` : ''}</span>
                 </li>
               ))}
