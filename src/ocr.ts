@@ -1,4 +1,4 @@
-import { createWorker, type Worker } from 'tesseract.js';
+import { PSM, createWorker, type Worker } from 'tesseract.js';
 
 let workerPromise: Promise<Worker> | null = null;
 let progressCb: ((p: number) => void) | null = null;
@@ -26,8 +26,10 @@ function getWorker(): Promise<Worker> {
 export interface OcrWord { text: string; x0: number; y0: number; x1: number; y1: number }
 export interface OcrResult { text: string; confidence: number; words: OcrWord[] }
 
-export async function recognize(image: HTMLCanvasElement, onProgress?: (p: number) => void): Promise<OcrResult> {
+/** `sparse`: loose texts here and there, as in the lines of a team, instead of a table in rows. */
+export async function recognize(image: HTMLCanvasElement, onProgress?: (p: number) => void, sparse = false): Promise<OcrResult> {
   const w = await getWorker();
+  await w.setParameters({ tessedit_pageseg_mode: sparse ? PSM.SPARSE_TEXT : PSM.SINGLE_BLOCK });
   progressCb = onProgress ?? null;
   const { data } = await w.recognize(image, {}, { text: true, blocks: true });
   progressCb = null;

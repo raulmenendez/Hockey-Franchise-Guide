@@ -9,10 +9,13 @@ import { MIN_GAMES, gameHeadline, type Standing } from '../headline';
 import { byPts, toRecord } from '../realLeague';
 import { GAMES, OPENING_DAY, gameKey, loadSchedule, played, realResult, record, seasonName, shortDate, weekday, wlo, won, type Game, type Record3, type Schedule } from '../schedule';
 import { bothLines, gameKeys, goalieNamed, lineDuels, probableGoalies, realForm, rivalPlayers, savedResult, scoreText, sideOvr, type Duel, type Key } from '../gameday';
+import LinesPhoto from './LinesPhoto';
+import { mergePicks } from '../linesOcr';
 import PlayerPicker, { type PickerOption } from './PlayerPicker';
 import TeamBadge from './TeamBadge';
 import { FranchiseBadge } from './Stars';
 import { leagueStars } from '../stars';
+import { notify } from '../notices';
 import { saveRows } from '../saveStandings';
 import ScoreSheet from './ScoreSheet';
 import SeasonCalendar from './SeasonCalendar';
@@ -218,17 +221,35 @@ function DuelRow({ label, a, b, ca, cb, stars }: { stars: Set<string>; label: st
   );
 }
 
-/** Lines of a side that the app proposes from the overalls; yours can be set spot by spot. */
+/** Lines of a side: the ones the app proposes from the overalls, set spot by spot or from a photo. */
 function LinesCard({ franchise, m, ca, cb, onChange }: { franchise: Franchise; m: Matchup; ca: string; cb: string; onChange: (f: Franchise) => void }) {
   const [side, setSide] = useState<'mine' | 'theirs'>('mine');
   const [editing, setEditing] = useState<Slot | null>(null);
   const mine = side === 'mine';
   const lines = m.lines![side];
   const color = mine ? ca : cb;
-  const team = mine ? franchise.players.filter((p) => !p.team) : rivalPlayers(franchise, m.rival);
-  const picks = franchise.myLines ?? {};
+  const teams = { mine: franchise.players.filter((p) => !p.team), theirs: rivalPlayers(franchise, m.rival) };
+  const team = teams[side];
+  const names = { mine: m.me ? nickname(m.me) : t('Tu equipo'), theirs: m.rival ? nickname(m.rival) : m.game!.rival };
+  const rival = m.rival?.abbr;
+  const picks = (mine ? franchise.myLines : rival && franchise.rivalLines?.[rival]) || {};
   const spots = lines.flatMap((l) => l.spots);
-  const write = (next: Record<string, string>) => { onChange({ ...franchise, myLines: next }); setEditing(null); };
+  const withLines = (f: Franchise, s: typeof side, next: Record<string, string>): Franchise =>
+    (s === 'mine' ? { ...f, myLines: next } : rival ? { ...f, rivalLines: { ...f.rivalLines, [rival]: next } } : f);
+  const write = (next: Record<string, string>) => { onChange(withLines(franchise, side, next)); setEditing(null); };
+  const savePhoto = (read: Record<typeof side, Record<string, string>>) => {
+    let f = franchise;
+    const key = gameKey(m.game!);
+    for (const s of ['mine', 'theirs'] as const) {
+      if (!Object.keys(read[s]).length) continue;
+      f = withLines(f, s, mergePicks((s === 'mine' ? f.myLines : rival && f.rivalLines?.[rival]) || {}, read[s]));
+      // The first goalie of the photo is the one who plays this game
+      if (read[s].G1) f = { ...f, goalies: { ...f.goalies, [key]: { ...f.goalies?.[key], [s]: read[s].G1 } } };
+    }
+    onChange(f);
+    if (!Object.keys(read[side]).length) setSide(mine ? 'theirs' : 'mine');
+    notify(t('Líneas guardadas.'));
+  };
   const pick = (id: string) => {
     const next = { ...picks };
     // Already in a line: they swap places.
@@ -246,10 +267,11 @@ function LinesCard({ franchise, m, ca, cb, onChange }: { franchise: Franchise; m
       <div className="sectionhead">
         <h3 className="sectiontitle">{t('Líneas')}</h3>
         <div className="segmented small ln-seg" role="tablist">
-          <button className={mine ? 'on' : ''} onClick={() => setSide('mine')} role="tab" aria-selected={mine}>{m.me ? nickname(m.me) : t('Tu equipo')}</button>
-          <button className={mine ? '' : 'on'} onClick={() => setSide('theirs')} role="tab" aria-selected={!mine}>{m.rival ? nickname(m.rival) : m.game!.rival}</button>
+          <button className={mine ? 'on' : ''} onClick={() => setSide('mine')} role="tab" aria-selected={mine}>{names.mine}</button>
+          <button className={mine ? '' : 'on'} onClick={() => setSide('theirs')} role="tab" aria-selected={!mine}>{names.theirs}</button>
         </div>
       </div>
+      {(teams.mine.length > 0 || teams.theirs.length > 0) && <LinesPhoto side={side} names={names} teams={teams} lines={m.lines!} onSave={savePhoto} />}
       {!spots.some((x) => x.player) ? (
         <p className="muted">{mine ? t('Añade tu plantilla para ver tus líneas.') : t('Haz una foto a la plantilla de {team} en tu partida para ver sus líneas.', { team: m.rival?.name ?? m.game!.rival })}</p>
       ) : (['forward', 'defense', 'goalie'] as const).map((kind) => (
@@ -261,9 +283,7 @@ function LinesCard({ franchise, m, ca, cb, onChange }: { franchise: Franchise; m
               <div className="ln-spots">
                 {l.spots.map((x) => {
                   const body = <><small>{x.position}{x.picked ? ' •' : ''}</small><span>{x.player ? short(x.player.name) : '—'}</span><b>{ovrText(x.player)}</b></>;
-                  return mine
-                    ? <button key={x.slot} className="ln-spot" onClick={() => setEditing(x.slot)} aria-label={t('Cambiar {slot}: {name}', { slot: x.slot, name: x.player?.name ?? '—' })}>{body}</button>
-                    : <span key={x.slot} className="ln-spot">{body}</span>;
+                  return <button key={x.slot} className="ln-spot" onClick={() => setEditing(x.slot)} aria-label={t('Cambiar {slot}: {name}', { slot: x.slot, name: x.player?.name ?? '—' })}>{body}</button>;
                 })}
               </div>
               {kind !== 'goalie' && <span className="ln-avg" title={t('Media de la línea')}>{l.ovr ?? '—'}</span>}
@@ -272,9 +292,9 @@ function LinesCard({ franchise, m, ca, cb, onChange }: { franchise: Franchise; m
         </div>
       ))}
       <p className="small-print muted">
-        {!areRated(team) && team.length > 0 ? `${NO_RATINGS()} ` : ''}{mine ? t('La app propone las líneas por OVR y posición. Toca un puesto para poner a quien juega en tu partida; los que eliges llevan un punto.') : t('Propuesta por OVR y posición: el juego puede alinear otras líneas.')}
+        {!areRated(team) && team.length > 0 ? `${NO_RATINGS()} ` : ''}{t('La app propone las líneas por OVR y posición. Haz una foto a las del juego o toca un puesto para cambiarlo; los que eliges llevan un punto.')}
       </p>
-      {mine && Object.keys(picks).length > 0 && <button className="linkish" onClick={() => write({})}><Ic as={RotateCcw} />{t('Volver a las líneas propuestas')}</button>}
+      {Object.keys(picks).length > 0 && <button className="linkish" onClick={() => write({})}><Ic as={RotateCcw} />{t('Volver a las líneas propuestas')}</button>}
       {editing && (
         <PlayerPicker title={t('Puesto {slot}', { slot: editing })} players={team} selected={spots.find((x) => x.slot === editing)?.player?.id} myTeam={m.me?.name ?? ''} teamOnly
           options={team.filter((p) => playsPosition(p, editPos)).sort((a, b) => Number(b.level === 'NHL') - Number(a.level === 'NHL') || b.overall - a.overall)

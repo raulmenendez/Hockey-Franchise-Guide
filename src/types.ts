@@ -166,6 +166,8 @@ export interface Franchise {
   goalies?: Record<string, { mine?: string; theirs?: string }>;
   /** Your lines as you set them, by slot (LW1, C1… RD3, G1): player ids. An empty slot follows the app's proposal. */
   myLines?: Record<string, string>;
+  /** Lines of the rivals, read from a photo or set by hand, by team abbreviation: as `myLines`. */
+  rivalLines?: Record<string, Record<string, string>>;
   /** Day of the rosters loaded in the save: real moves up to then are already in it */
   rosterDay?: string;
   /** Real moves of the season you decided on, by move id. `prev`: where each player it took was before (null = your team). `to`: team he signed with in your save, when it was another. */

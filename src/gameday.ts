@@ -48,10 +48,10 @@ export function goalieNamed(team: Player[], surname: string) {
   return all.length === 1 ? all[0] : undefined;
 }
 
-/** Lines of both sides: yours as you set them, the rival's by overall. */
+/** Lines of both sides: yours as you set them, the rival's too, or by overall. */
 export const bothLines = (f: Franchise, rival?: LeagueTeam): { mine: Line[]; theirs: Line[] } => ({
   mine: teamLines(f.players.filter(isMine), f.myLines),
-  theirs: teamLines(rivalPlayers(f, rival)),
+  theirs: teamLines(rivalPlayers(f, rival), rival && f.rivalLines?.[rival.abbr]),
 });
 
 const spotOf = (lines: Line[], slot: Slot) => lines.flatMap((l) => l.spots).find((x) => x.slot === slot)?.player;

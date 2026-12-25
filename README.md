@@ -6,6 +6,7 @@ Guía no oficial para llevar el modo Franquicia de **NHL 27** al día con la tem
 - **Liga**: clasificación (G-P-OTL y puntos), resultados, power ranking y cuadro de playoffs, de tu partida y de la liga real.
 - **Traspasos, fichajes, retiradas y draft de 2026**: los reales, para copiarlos en tu partida, y un asesor para los tuyos.
 - **Plantillas** de los 32 equipos. Las medias (OVR) son estimadas a partir de estadísticas reales y llevan `~` delante; las del juego las sustituyen al ponerlas con fotos de la pantalla, con un CSV o a mano.
+- **Líneas con una foto**: en Día de partido, las de tu equipo y las del rival se rellenan desde la cámara o la galería, con revisión antes de guardar.
 - **Fotos**: lee pantallas del juego en el propio dispositivo, sin subir nada. No está probado todavía con capturas de NHL 27.
 - Español e inglés, tema claro y oscuro. Los datos se guardan en el dispositivo.
 
