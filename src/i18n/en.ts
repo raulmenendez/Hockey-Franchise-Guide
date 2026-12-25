@@ -1148,8 +1148,8 @@ export const EN: Record<string, string> = {
   'Es la misma que en el juego': "It's the same as in the game",
   'Las medias con ~ son estimadas a partir de las estadísticas reales de cada jugador, no las del juego. Se sustituyen al leer una foto de la plantilla o al escribirlas en su ficha.':
     "Overalls with ~ are estimated from each player's real stats, not the game's. They are replaced when you read a photo of the roster or type them in his card.",
-  'Las medias son estimadas a partir de estadísticas reales de Wikipedia, no las del juego: llevan ~ delante.':
-    "Overalls are estimated from real stats on Wikipedia, not the game's: they have a ~ in front.",
+  'Las medias son estimadas a partir de estadísticas reales de Wikipedia y SportsDataverse (CC BY 4.0), no las del juego: llevan ~ delante.':
+    "Overalls are estimated from real stats from Wikipedia and SportsDataverse (CC BY 4.0), not the game's: they have a ~ in front.",
   'Las plantillas reales vienen sin medias: hasta que las pongas con fotos o a mano, el orden de las líneas no dice quién es mejor.':
     'The real rosters come without overalls: until you add them with photos or by hand, the order of the lines does not say who is better.',
   'El asesor necesita las medias (OVR) de los jugadores, y las plantillas reales vienen sin ellas. Haz fotos a las plantillas de tu partida, pega una tabla en Datos y liga o ponlas a mano aquí abajo.':

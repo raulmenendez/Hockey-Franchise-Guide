@@ -69,12 +69,12 @@ export default function App() {
     });
   }, [emptyId]);
 
-  // Players without an overall take the estimated one.
+  // Estimated overalls follow the ones of the file.
   const currentId = open?.id;
   useEffect(() => {
     if (!currentId) return;
     loadRosters().then((file) => {
-      if (file) setFranchises((l) => (l.some((x) => x.id === currentId && x.players.some((p) => !p.overall)) ? l.map((x) => (x.id === currentId ? fillOveralls(x, file) : x)) : l));
+      if (file) setFranchises((l) => l.map((x) => (x.id === currentId ? fillOveralls(x, file) : x)));
     });
   }, [currentId]);
 

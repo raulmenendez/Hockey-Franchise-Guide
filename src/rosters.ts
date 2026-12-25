@@ -65,14 +65,14 @@ export function rosterPlayers(f: Franchise, file: RosterFile): Player[] {
   return out;
 }
 
-/** Gives the players without an overall the one of the file: saves made when the rosters came without them. */
+/** Brings the estimated overalls up to date with the file, and gives one to the players without any. The game's stay. */
 export function fillOveralls(f: Franchise, file: RosterFile): Franchise {
   const at = (k: string) => file.fields.indexOf(k);
-  const known = new Map(Object.values(file.teams).flat().filter((r) => r[at('ovr')]).map((r) => [norm(String(r[at('name')])), r]));
+  const known = new Map(Object.values(file.teams).flat().filter((r) => r[at('ovr')]).map((r) => [`${norm(String(r[at('name')]))}|${r[at('pos')]}`, r]));
   let n = 0;
   const players = f.players.map((p) => {
-    const r = p.overall ? undefined : known.get(norm(p.name));
-    if (!r) return p;
+    const r = p.overall && !p.estimated ? undefined : known.get(`${norm(p.name)}|${p.primaryPosition}`);
+    if (!r || r[at('ovr')] === p.overall) return p;
     n++;
     return { ...p, overall: Number(r[at('ovr')]), ...(r[at('est')] ? { estimated: true as const } : {}) };
   });

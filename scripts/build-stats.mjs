@@ -63,8 +63,9 @@ for (const team of Object.keys(TEAMS)) {
     let text = '';
     try {
       text = await page(title);
-      const to = text.match(/^#REDIRECT\s*\[\[([^\]#|]+)/i);
-      if (to) text = await page(to[1].trim());
+      const to = text.match(/^#REDIRECT\s*\[\[([^\]#|]+)(#)?/i);
+      // To a section: a brother's article or a list, not his own
+      if (to) text = to[2] ? '' : await page(to[1].trim());
       // Several people with that name, and the template does not say which article is his
       if (/\{\{\s*(hndis|human name disambiguation|disambig)/i.test(text)) text = await page(`${title} (ice hockey)`);
     } catch (err) { if (!/HTTP 404/.test(err.message)) throw err; }

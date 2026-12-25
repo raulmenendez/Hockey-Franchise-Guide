@@ -24,7 +24,7 @@ export default function RealRosters({ franchise, onChange }: { franchise: Franch
     <section className="card">
       <h2>{t('Plantillas reales de la NHL')}</h2>
       {!file.ratings && <p className="muted"><Ic as={TriangleAlert} />{t('Esta versión aún no trae las medias: se rellenan al leer fotos de las plantillas.')}</p>}
-      {file.fields.includes('est') && <p className="muted"><Ic as={Calculator} />{t('Las medias son estimadas a partir de estadísticas reales de Wikipedia, no las del juego: llevan ~ delante.')}</p>}
+      {file.fields.includes('est') && <p className="muted"><Ic as={Calculator} />{t('Las medias son estimadas a partir de estadísticas reales de Wikipedia y SportsDataverse (CC BY 4.0), no las del juego: llevan ~ delante.')}</p>}
       <p className="muted">
         {t('Los 32 equipos con los jugadores que tienen hoy ({n} jugadores, actualizado el {date}). Los contratos no vienen: añádelos con una foto de la pantalla de contratos.', { n: rosterCount(file), date: file.built })}
       </p>

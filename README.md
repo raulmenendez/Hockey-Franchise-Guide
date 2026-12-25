@@ -24,13 +24,16 @@ Todo sale de Wikipedia y se rehace con:
 ```bash
 node scripts/build-schedule.mjs   # calendario y resultados
 node scripts/build-stats.mjs      # últimas temporadas de cada jugador (solo los que faltan)
+node scripts/build-defense.mjs    # minutos y datos defensivos (una vez al año)
 node scripts/build-rosters.mjs    # plantillas de los 32 equipos
 node scripts/build-moves.mjs      # traspasos, fichajes, retiradas y draft
 ```
 
 `.github/workflows/real-data.yml` lo hace cada día durante la temporada, `rumors.yml` recoge titulares de mercado cada hora (Pro Hockey Rumors y ESPN) y `pages.yml` publica la app en GitHub Pages con cada cambio en `main`.
 
-Las medias estimadas salen de `scripts/estimate.mjs`: ordena a delanteros, defensas y porteros por lo que han producido y jugado en las tres últimas temporadas. No ve el trabajo defensivo, así que un defensa que no anota queda bajo. No usa datos de EA. Los datos de Wikipedia se publican con licencia CC BY-SA 4.0.
+Las medias estimadas salen de `scripts/estimate.mjs`: ordena a delanteros, defensas y porteros por lo que han producido y jugado en las tres últimas temporadas. A los defensas les cuentan además los minutos en pista, el +/- frente a sus compañeros, los tiros bloqueados y los discos ganados y perdidos. No ve el trabajo defensivo de los delanteros. No usa datos de EA.
+
+Los datos de Wikipedia tienen licencia CC BY-SA 4.0. Los defensivos salen de [SportsDataverse](https://github.com/sportsdataverse/sportsdataverse-data), con licencia [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), resumidos por temporada.
 
 El cuadro real de playoffs es una proyección de la clasificación: los resultados reales de abril habrá que añadirlos entonces.
 

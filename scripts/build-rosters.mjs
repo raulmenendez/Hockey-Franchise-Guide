@@ -2,7 +2,7 @@
 /**
  * Real rosters of the 32 teams, from Wikipedia's roster templates (updated almost daily during the
  * season): the players on the team, and those of its AHL affiliate, which the templates keep hidden.
- * Wikipedia has no overalls: they are estimated from the players' numbers (build-stats.mjs + estimate.mjs), marked with est = 1. If somebody adds scripts/ratings-2027.json, with ratings they have the right to use, they go in too:
+ * Wikipedia has no overalls: they are estimated from the players' numbers (build-stats.mjs + build-defense.mjs + estimate.mjs), marked with est = 1. If somebody adds scripts/ratings-2027.json, with ratings they have the right to use, they go in too:
  *   { source, players: [{ name, team, pos, ovr, acceleration, speed, deking, passing, slapShot, wristShot }] }
  *
  *   node scripts/build-rosters.mjs [out]
@@ -16,10 +16,14 @@ import { TEAMS, norm, page, rosterEntries, today } from './wiki.mjs';
 const out = process.argv[2] ?? 'public/data/rosters-2026.json';
 const RATINGS = 'scripts/ratings-2027.json';
 const STATS = 'scripts/stats-2026.json';
+const DEFENSE = 'scripts/defense-2026.json';
 /** Skater and goalie ratings, in the order of `fields` */
 const SKILLS = ['acceleration', 'speed', 'deking', 'passing', 'slapShot', 'wristShot'];
 const fields = ['name', 'pos', 'sec', 'age', 'ovr', 'shoots', 'nhl', 'num', 'inj', 'est', ...SKILLS];
 const stats = existsSync(STATS) ? JSON.parse(readFileSync(STATS, 'utf8')).players : {};
+/** Seasons of each defenseman by name. Known in the box scores by another first name: → */
+const ALIAS = { 'alexander petrovic': 'alex petrovic', 'chris tanev': 'christopher tanev', 'dmitri simashev': 'dmitriy simashev', 'joshua mahura': 'josh mahura', 'samuel girard': 'sam girard' };
+const defense = new Map((existsSync(DEFENSE) ? JSON.parse(readFileSync(DEFENSE, 'utf8')).players : []).map(([n, ...seasons]) => [ALIAS[norm(n)] ?? norm(n), seasons]));
 const rated = existsSync(RATINGS) ? JSON.parse(readFileSync(RATINGS, 'utf8')) : null;
 const ratingOf = new Map((rated?.players ?? []).map((p) => [`${norm(p.name)}|${p.team}`, p]));
 const byName = new Map((rated?.players ?? []).map((p) => [norm(p.name), p]));
@@ -67,7 +71,7 @@ for (const [team, [abbr]] of Object.entries(TEAMS)) {
 if (Object.values(teams).some((t) => t.length < 20)) throw new Error('A team has too few players');
 const all = Object.values(teams).flat();
 const [OVR, EST] = [fields.indexOf('ovr'), fields.indexOf('est')];
-const guess = estimates(all.map((r) => ({ key: articleOf.get(r), pos: r[1], age: r[3], stats: stats[articleOf.get(r)] })));
+const guess = estimates(all.map((r) => ({ key: articleOf.get(r), pos: r[1], age: r[3], stats: stats[articleOf.get(r)], defense: defense.get(norm(r[0].replace(/ \([LR]D\)$/, ''))) })));
 for (const r of all) if (r[OVR] === null && guess.has(articleOf.get(r))) { r[OVR] = guess.get(articleOf.get(r)); r[EST] = 1; }
 for (const l of Object.values(teams)) l.sort((a, b) => b[6] - a[6] || (b[OVR] ?? 0) - (a[OVR] ?? 0));
 const head = { season: 2026, source: `Wikipedia (rosters and player statistics)${rated ? ` + ${rated.source}` : ''}`, ratings: !!rated || guess.size > 0, built: day, activeDate: day, fields, freeAgents: [] };
