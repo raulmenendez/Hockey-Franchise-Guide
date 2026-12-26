@@ -2,7 +2,10 @@
  * «Sincroniza con fotos»: reads photos of your save on the device (Tesseract OCR, free, nothing
  * is uploaded) and tells which screen each one is: standings, results of your games, the playoff bracket or a roster.
  */
-import { DEFAULT_PREP, loadImage, readCharacters, recognizeNames, recognizeTable, type OcrWord } from './ocr';
+import { DEFAULT_PREP, loadImage, readCharacters, readLines, recognizeNames, recognizeTable, type OcrWord } from './ocr';
+import { SCORE_CHARACTERS, findGrids, looksLikeCalendar, parseScore, scoreBoxes } from './calendarOcr';
+import { readFigures } from './gameDigits';
+import { looksLikeBoxScores, looksLikeHub, readBoxScores, readStandingsList, recordsUnderNames, saveDate, type Reader, type TeamRecord } from './nhlScreens';
 import { parseBracket, settle, type BracketReading } from './bracketOcr';
 import { playoffsOf, saveSeeds } from './playoffs';
 import { saveRows } from './saveStandings';
@@ -12,7 +15,8 @@ import { teamsOf, myTeam, nickname, type LeagueTeam } from './league';
 import { GAMES, OPENING_DAY, addDays, gameKey, type Game } from './schedule';
 import { FREE_AGENT, type Franchise } from './types';
 
-export type PhotoKind = 'standings' | 'results' | 'calendar' | 'playoffs' | 'roster';
+/** scores: Box Scores, with the games of the whole league · hub: the main screen, with the next game. */
+export type PhotoKind = 'standings' | 'results' | 'calendar' | 'scores' | 'hub' | 'playoffs' | 'roster';
 
 /** ok: the W-L-OTL agrees with the points or the games read beside it · unchecked: neither of them, but the games played look right · check: something doesn't add up. */
 export type ReadStatus = 'ok' | 'unchecked' | 'check';
@@ -28,6 +32,10 @@ export interface PhotoRead {
   /** Team whose roster it seems to be (a team name in the photo), if any */
   rosterTeam?: string;
   bracket?: BracketReading;
+  /** Day the save is on, when the screen says so */
+  date?: string;
+  /** Teams of a table of the standings, from top to bottom */
+  table?: string[];
 }
 
 const letters = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9 ]/g, ' ');
@@ -323,6 +331,57 @@ function mergeStandings(a: StandRow[], b: StandRow[]): StandRow[] {
 /** A table of teams, not a calendar: its title says so, or it has teams whose numbers add up, which a grid of days never has. */
 const isStandings = (rows: StandRow[], text: string) => /\bstandings\b|\bclasificaci/i.test(text) || rows.filter((r) => r.status === 'ok').length >= 4;
 
+/** Results with their exact day, matched to your games. The ones before the first game are the preseason, which does not count. */
+function datedResults(found: { date: string; mine: number; theirs: number; ot: boolean; away?: boolean; rival?: string; raw: string }[], games: Game[]): ResultRow[] {
+  return found.filter((r) => !games.length || r.date >= games[0].date).map((r) => {
+    const game = games.find((g) => g.date === r.date);
+    const fits = !!game && (r.away === undefined || r.away === game.away) && (!r.rival || r.rival === game.rival);
+    return {
+      key: fits ? gameKey(game) : `day-${r.date}`, game: fits ? game : undefined, date: r.date, rival: fits ? game.rival : r.rival ?? '?',
+      mine: r.mine, theirs: r.theirs, ...(r.ot ? { ot: true } : {}), include: fits, raw: `${r.date} ${r.raw}`,
+    };
+  });
+}
+
+const rowOf = ({ abbr, w, l, otl, sure }: TeamRecord): StandRow => ({ abbr, w, l, otl, include: true, status: sure ? 'ok' : 'check' });
+
+/** The screens of NHL 27 with small or scattered texts, read piece by piece. Null when the photo is none of them. */
+async function readGameScreen(img: HTMLImageElement, passes: OcrWord[][], texts: string[], f: Franchise, games: Game[]): Promise<PhotoRead | null> {
+  const teams = teamsOf(f), me = myTeam(f)?.abbr;
+  const season = f.season || 2026;
+  const reader: Reader = { lines: (boxes, characters) => readLines(img, boxes, characters), figures: (boxes, lettering) => readFigures(img, boxes, lettering) };
+  const nothing = { text: texts[0], standings: [], results: [], roster: [] };
+  const date = saveDate(texts, season);
+  if (looksLikeBoxScores(texts)) {
+    const box = await readBoxScores(passes, teams, season, me, reader);
+    if (!box.records.length) return null;
+    const results = datedResults(box.games.map((g) => {
+      const away = g.away === me;
+      return { date: g.date, mine: away ? g.awayGoals : g.homeGoals, theirs: away ? g.homeGoals : g.awayGoals, ot: g.ot, away, rival: away ? g.home : g.away, raw: `${g.away} ${g.awayGoals}-${g.homeGoals} ${g.home}` };
+    }), games);
+    return { ...nothing, kind: 'scores', standings: box.records.map(rowOf), results, date };
+  }
+  const calendar = looksLikeCalendar(texts);
+  if (!calendar && !looksLikeHub(texts)) return null;
+  const own = recordsUnderNames(passes, teams, reader);
+  if (!calendar) return own.length || date ? { ...nothing, kind: 'hub', standings: own.map(rowOf), date } : null;
+  const list = readStandingsList(passes, teams, reader);
+  const standings = [...list, ...own.filter((r) => !list.some((x) => x.abbr === r.abbr))].map(rowOf);
+  const months: ResultRow[][] = [];
+  for (const grid of findGrids(passes, season)) {
+    const boxes = scoreBoxes(grid);
+    const reads = await readLines(img, boxes, SCORE_CHARACTERS);
+    months.push(datedResults(boxes.flatMap((b, i) => parseScore(b.date, reads[i]) ?? []), games));
+  }
+  // The month whose days are the ones of your games.
+  const fits = (rows: ResultRow[]) => rows.reduce((n, r) => n + (r.game ? 1 : -1), 0);
+  months.sort((a, b) => fits(b) - fits(a));
+  const grid = months.length === 1 || (months.length > 1 && fits(months[0]) > fits(months[1]));
+  const results = grid ? months[0] : [];
+  if (!grid && !standings.length) return null;
+  return { ...nothing, kind: grid ? 'calendar' : 'standings', standings, results, date, table: list.map((r) => r.abbr) };
+}
+
 /** Reads one photo and guesses which screen it is. */
 export async function readSyncPhoto(file: File, f: Franchise, games: Game[], onProgress?: (p: number) => void): Promise<PhotoRead> {
   const img = await loadImage(file);
@@ -332,8 +391,19 @@ export async function readSyncPhoto(file: File, f: Franchise, games: Game[], onP
   // The bracket: a conference on each side of the screen. Loose words, so it is read again word by word.
   const seeds = saveSeeds(playoffsOf(f), saveRows(f, games), teams);
   const words = reads.map((r) => r.words);
+  let loose: OcrWord[][] | undefined;
+  const names = async () => (loose ??= await recognizeNames(img, onProgress));
+  const gameScreen = async () => {
+    const passes = [...words, ...(await names())];
+    return readGameScreen(img, passes, [...reads.map((r) => r.text), ...passes.map((p) => p.map((w) => w.text).join(' '))], f, games);
+  };
+  const texts = reads.map((r) => r.text);
+  if (looksLikeCalendar(texts) || looksLikeBoxScores(texts) || looksLikeHub(texts)) {
+    const screen = await gameScreen();
+    if (screen) return screen;
+  }
   const readBracket = async (): Promise<PhotoRead | null> => {
-    const bracket = parseBracket([...words, ...(await recognizeNames(img, onProgress))], teams, seeds);
+    const bracket = parseBracket([...words, ...(await names())], teams, seeds);
     if (!bracket) return null;
     const missing = await readCharacters(img, bracket.gaps, '01234');
     bracket.gaps.forEach((g, i) => { if (missing[i] !== null) bracket.rounds[g.abbr][g.round] = Number(missing[i]); });
@@ -350,7 +420,7 @@ export async function readSyncPhoto(file: File, f: Franchise, games: Game[], onP
   const { rows, text } = readRoster([reads[0].text, reads[1].text]);
   const roster = rows.filter((r) => r.name.length >= 3 && (r.pos || matchPlayer(r.name, [], f.players))).map((r) => ({ ...r, include: true }));
   // A month grid with scores in its squares is the calendar: its results go to the days.
-  if (!isStandings(standings, reads.map((r) => r.text).join('\n')) && cal.labels >= 5 && cal.games.length >= 1) {
+  if (!isStandings(standings, texts.join('\n')) && cal.labels >= 5 && cal.games.length >= 1) {
     return { kind: 'calendar', text, standings: [], results: calendarResults(cal.games, games), roster: [] };
   }
   const [resA, resB] = reads.map((r) => parseResults(r.text, f, games));
@@ -359,8 +429,8 @@ export async function readSyncPhoto(file: File, f: Franchise, games: Game[], onP
   if (standings.length >= 4 && standings.length >= roster.length) kind = 'standings';
   else if (results.length >= 2 || (results.length === 1 && roster.length < 3)) kind = 'results';
   else if (roster.length >= 3) kind = 'roster';
-  // Nothing yet: a bracket whose names are only read one by one.
-  if (!kind) return (await readBracket()) ?? { kind, text, standings, results, roster };
+  // Nothing yet: a screen whose texts, or a bracket whose names, are only read one by one.
+  if (!kind) return (await gameScreen()) ?? (await readBracket()) ?? { kind, text, standings, results, roster };
   // A roster screen usually names its team in the header
   const header = text.split(/\r?\n/).slice(0, 6).join(' ');
   // or belongs to the free agents; if not, the names tell.
