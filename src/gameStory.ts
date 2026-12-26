@@ -26,7 +26,7 @@ export interface GameStory { lead: string; me: TeamStory; rival: TeamStory; /** 
 const ENOUGH = 3;
 
 /** The last games in a row with a result, oldest first. */
-function tail(games: Game[], resultOf: (g: Game) => Score | null | undefined): Played[] {
+export function lastOnes(games: Game[], resultOf: (g: Game) => Score | null | undefined): Played[] {
   const out: Played[] = [];
   for (let i = games.length - 1; i >= 0; i--) {
     const result = resultOf(games[i]);
@@ -41,7 +41,7 @@ export function teamForms(f: Franchise, s: Schedule, game: Game, me: string, bef
   const day = f.currentDate ?? OPENING_DAY;
   // Looking at a game further ahead, the ones in between are still to be played.
   const own = before.filter((g) => g.date < day || resultOf(g));
-  const mine = tail(own, resultOf);
+  const mine = lastOnes(own, resultOf);
   const flip = (r?: Score | null): Score | undefined => r ? [r[1], r[0], r[2]] : undefined;
   const saved = (g: Game): Score | undefined => {
     if (g.rival === me) { const x = before.find((y) => y.date === g.date); return flip(x && resultOf(x)); }
@@ -50,15 +50,15 @@ export function teamForms(f: Franchise, s: Schedule, game: Game, me: string, bef
   };
   const its = (s[game.rival] ?? []).filter((g) => g.date < game.date);
   const past = its.filter((g) => g.date < day || saved(g));
-  const theirs = tail(past, saved);
+  const theirs = lastOnes(past, saved);
   if (theirs.length >= Math.min(ENOUGH, past.length)) return { mine: { games: mine, real: false, whole: mine.length === own.length }, theirs: { games: theirs, real: false, whole: theirs.length === past.length } };
   const done = its.filter(realResult);
-  return { mine: { games: mine, real: false, whole: mine.length === own.length }, theirs: { games: tail(done, realResult), real: true, whole: true } };
+  return { mine: { games: mine, real: false, whole: mine.length === own.length }, theirs: { games: lastOnes(done, realResult), real: true, whole: true } };
 }
 
 interface Run { won: boolean; n: number }
 /** The results in a row at the end, and the ones just before them. */
-function runs(list: Played[]): [Run, Run] {
+export function runs(list: Played[]): [Run, Run] {
   const count = (end: number): Run => {
     let n = 0;
     while (end - n >= 0 && won(list[end - n].result) === won(list[end].result)) n++;
@@ -95,16 +95,16 @@ const WORDS = {
   es: ['cero', 'una', 'dos', 'tres', 'cuatro', 'cinco', 'seis', 'siete', 'ocho', 'nueve', 'diez'],
   en: ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten'],
 };
-const word = (n: number) => WORDS[getLang()][n] ?? String(n);
-const cap = (s: string) => s[0].toUpperCase() + s.slice(1);
+export const word = (n: number) => WORDS[getLang()][n] ?? String(n);
+export const cap = (s: string) => s[0].toUpperCase() + s.slice(1);
 const PLACES = {
   es: ['', 'líderes', 'segundos', 'terceros', 'cuartos', 'quintos', 'sextos', 'séptimos', 'octavos'],
   en: ['', 'first', 'second', 'third', 'fourth', 'fifth', 'sixth', 'seventh', 'eighth'],
 };
 /** A score that never breaks in two lines. */
-const score = (r: Score) => `${r[0]}\u2011${r[1]}${r[2] ? tx(', prór.', ', OT') : ''}`;
+export const score = (r: Score) => `${r[0]}\u2011${r[1]}${r[2] ? tx(', prór.', ', OT') : ''}`;
 const CITIES_ES: Record<string, string> = { 'New York': 'Nueva York', 'New Jersey': 'Nueva Jersey', Philadelphia: 'Filadelfia' };
-const cityOf = (team: LeagueTeam | undefined, abbr: string) => {
+export const cityOf = (team: LeagueTeam | undefined, abbr: string) => {
   const city = team?.city === 'Vegas' ? 'Las Vegas' : team?.city ?? team?.name ?? abbr;
   return tx(CITIES_ES[city] ?? city, city);
 };
@@ -149,14 +149,14 @@ function lastGame(f: Franchise, form: TeamForm, schedule: Game[], day: string): 
 
 interface Place { rank: number; size: number; division: string; pts: number }
 /** Place in its division, once every team of it has played enough. */
-function placeOf(teams: LeagueTeam[], team: LeagueTeam | undefined, rows: (Record3 & { abbr: string; rw?: number })[]): Place | undefined {
+export function placeOf(teams: LeagueTeam[], team: LeagueTeam | undefined, rows: (Record3 & { abbr: string; rw?: number })[]): Place | undefined {
   if (!team) return undefined;
   const own = teams.filter((x) => x.league === team.league && x.division === team.division);
   const list = rows.filter((r) => own.some((x) => x.abbr === r.abbr) && played(r) >= MIN_GAMES).sort(byPts);
   const at = list.findIndex((r) => r.abbr === team.abbr);
   return list.length < own.length || at < 0 ? undefined : { rank: at + 1, size: own.length, division: team.division, pts: points(list[at]) };
 }
-function placeLine(p: Place, real: boolean): string {
+export function placeLine(p: Place, real: boolean): string {
   const last = p.rank === p.size;
   const div = tx(p.division, ({ Atlántico: 'Atlantic', Metropolitana: 'Metropolitan', Pacífico: 'Pacific' } as Record<string, string>)[p.division] ?? p.division);
   const text = tx(`${real ? 'en la vida real ' : ''}son ${last ? 'últimos' : PLACES.es[p.rank] ?? `${p.rank}.º`} de la División ${div}, con ${p.pts} puntos.`,

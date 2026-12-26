@@ -1411,6 +1411,8 @@ export const EN: Record<string, string> = {
   'Con {n} partidos apuntados': 'With {n} games noted',
   '{n} con estadísticas': '{n} with stats',
   'La previa': 'The preview',
+  'La crónica': 'The report',
+  'Leer la crónica': 'Read the report',
   'Últimos {n}': 'Last {n}',
   'Últimos {n} en la vida real': 'Last {n} in real life',
   'Derrota en la prórroga': 'Overtime loss',
