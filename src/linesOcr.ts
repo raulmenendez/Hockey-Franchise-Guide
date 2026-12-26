@@ -8,9 +8,9 @@ export type Picks = Record<string, string>;
 
 /** Letters that NFD does not take apart, which the photo reader gives as plain ones. */
 const plain = (s: string) => s.replace(/[øØ]/g, 'o').replace(/[æÆ]/g, 'ae').replace(/[łŁ]/g, 'l').replace(/[đĐ]/g, 'd').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
-const pieces = (s: string) => plain(s).replace(/['’]/g, '').split(/[^a-z]+/).filter(Boolean);
+export const pieces = (s: string) => plain(s).replace(/['’]/g, '').split(/[^a-z]+/).filter(Boolean);
 
-function distance(a: string, b: string) {
+export function distance(a: string, b: string) {
   let prev = Array.from({ length: b.length + 1 }, (_, j) => j);
   for (let i = 1; i <= a.length; i++) {
     const cur = [i];
@@ -26,7 +26,7 @@ const rank = (p: Player) => (p.level === 'NHL' ? 100 : 0) + p.overall;
 interface Found { p: Player; x: number; y: number; h: number; score: number }
 interface Token { s: string; x: number; y: number; h: number }
 
-const tokensOf = (words: OcrWord[]): Token[] =>
+export const tokensOf = (words: OcrWord[]): Token[] =>
   words.flatMap((w) => pieces(w.text).map((s) => ({ s, x: (w.x0 + w.x1) / 2, y: (w.y0 + w.y1) / 2, h: w.y1 - w.y0 })));
 
 /**
@@ -43,7 +43,7 @@ const under = (f: { x: number; y: number; h: number }, c: Token) => c.y - f.y > 
  * Players of a team whose name is somewhere in the photo ("McDavid", "C. McDavid", "Connor McDavid",
  * also with the first name on the line above), each one once and where he appears first.
  */
-function findPlayers(tokens: Token[], team: Player[], cards: Token[]): Found[] {
+export function findPlayers(tokens: Token[], team: Player[], cards: Token[]): Found[] {
   const seen: Found[] = [];
   const names = team.map((p) => { const [first = '', ...last] = pieces(p.name.replace(/\(.*\)/, '')); return { p, first, last: last.join(''), n: last.length }; }).filter((x) => x.last.length >= 2);
   for (let i = 0; i < tokens.length; i++) {

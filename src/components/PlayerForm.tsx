@@ -3,6 +3,7 @@ import { RETIRED, CONTRACT_STATUSES, LEVELS, levelLabel, POSITIONS, RATING_GROUP
 import { newId } from '../storage';
 import type { LeagueTeam } from '../league';
 import TeamSelect from './TeamSelect';
+import { XFactorFields } from './XFactors';
 import { t } from '../i18n';
 
 interface Props { player: Player | null; defaultTeam?: string; teams: LeagueTeam[]; onSave: (p: Player) => void; onDelete?: () => void; onClose: () => void }
@@ -66,6 +67,11 @@ export default function PlayerForm({ player, defaultTeam, teams, onSave, onDelet
               <button type="button" key={x} className={p.secondaryPositions.includes(x) ? 'chip on' : 'chip'} onClick={() => toggleSecondary(x)}>{x}</button>
             ))}
           </div>
+        </fieldset>
+        <label className="pf-check"><input type="checkbox" checked={!!p.injured} onChange={(e) => set('injured', e.target.checked ? {} : undefined)} />{t('Lesionado')}</label>
+        <fieldset>
+          <legend>X-Factors <span className="muted">({t('opcional')})</span></legend>
+          <XFactorFields value={p.xFactors ?? []} onChange={(x) => set('xFactors', x.length ? x : undefined)} goalie={isGoalie(p.primaryPosition)} />
         </fieldset>
         <fieldset>
           <legend>{t('Contrato')}</legend>

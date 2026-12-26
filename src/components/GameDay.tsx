@@ -1,5 +1,5 @@
 import { Ic, Puck } from './Icon';
-import { CalendarDays, ChevronLeft, ChevronRight, ListOrdered, PenLine, RotateCcw, Star } from 'lucide-react';
+import { CalendarDays, ChevronLeft, ChevronRight, Cross, ListOrdered, PenLine, RotateCcw, Star } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import EstimatedNote from './EstimatedNote';
 import { areRated, type Franchise, type Player, type Rec, ovrText } from '../types';
@@ -10,6 +10,7 @@ import { byPts, toRecord } from '../realLeague';
 import { GAMES, OPENING_DAY, gameKey, loadSchedule, played, realResult, record, seasonName, shortDate, weekday, wlo, won, type Game, type Record3, type Schedule } from '../schedule';
 import { bothLines, gameKeys, goalieNamed, lineDuels, probableGoalies, realForm, rivalPlayers, savedResult, scoreText, sideOvr, type Duel, type Key } from '../gameday';
 import LinesPhoto from './LinesPhoto';
+import XFactorsCard from './XFactors';
 import { mergePicks } from '../linesOcr';
 import PlayerPicker, { type PickerOption } from './PlayerPicker';
 import NextGame from './NextGame';
@@ -304,6 +305,7 @@ function LinesCard({ franchise, m, ca, cb, onChange }: { franchise: Franchise; m
   const color = mine ? ca : cb;
   const teams = { mine: franchise.players.filter((p) => !p.team), theirs: rivalPlayers(franchise, m.rival) };
   const team = teams[side];
+  const hurt = team.filter((p) => p.injured);
   const names = { mine: m.me ? nickname(m.me) : t('Tu equipo'), theirs: m.rival ? nickname(m.rival) : m.game!.rival };
   const rival = m.rival?.abbr;
   const picks = (mine ? franchise.myLines : rival && franchise.rivalLines?.[rival]) || {};
@@ -313,6 +315,9 @@ function LinesCard({ franchise, m, ca, cb, onChange }: { franchise: Franchise; m
   const write = (next: Record<string, string>) => { onChange(withLines(franchise, side, next)); setEditing(null); };
   const savePhoto = (read: Record<typeof side, Record<string, string>>, overalls: Record<string, number>) => {
     let f = franchise;
+    // Whoever is in the lines of the game is not injured.
+    const playing = new Set([...Object.values(read.mine), ...Object.values(read.theirs)]);
+    if (f.players.some((p) => p.injured && playing.has(p.id))) f = { ...f, players: f.players.map((p) => (p.injured && playing.has(p.id) ? { ...p, injured: undefined } : p)) };
     if (Object.keys(overalls).length) f = { ...f, players: f.players.map((p) => (overalls[p.id] ? { ...p, overall: overalls[p.id], estimated: undefined } : p)) };
     const key = gameKey(m.game!);
     for (const s of ['mine', 'theirs'] as const) {
@@ -357,7 +362,7 @@ function LinesCard({ franchise, m, ca, cb, onChange }: { franchise: Franchise; m
               <span className="ln-n" style={{ background: color }}>{l.n}</span>
               <div className="ln-spots">
                 {l.spots.map((x) => {
-                  const body = <><small>{x.position}{x.picked ? ' •' : ''}</small><span>{x.player ? short(x.player.name) : '—'}</span><b>{ovrText(x.player)}</b></>;
+                  const body = <><small>{x.position}{x.picked ? ' •' : ''}</small><span>{x.player ? short(x.player.name) : '—'}</span>{x.replaces && <em>{t('por {name}', { name: last(x.replaces.name) })}</em>}<b>{ovrText(x.player)}</b></>;
                   return <button key={x.slot} className="ln-spot" onClick={() => setEditing(x.slot)} aria-label={t('Cambiar {slot}: {name}', { slot: x.slot, name: x.player?.name ?? '—' })}>{body}</button>;
                 })}
               </div>
@@ -366,13 +371,14 @@ function LinesCard({ franchise, m, ca, cb, onChange }: { franchise: Franchise; m
           ))}
         </div>
       ))}
+      {hurt.length > 0 && <p className="small-print ln-out"><Ic as={Cross} />{t('De baja: {names}.', { names: hurt.map((p) => short(p.name)).join(', ') })}</p>}
       <p className="small-print muted">
         {!areRated(team) && team.length > 0 ? `${NO_RATINGS()} ` : ''}{t('La app propone las líneas por OVR y posición. Haz una foto a las del juego o toca un puesto para cambiarlo; los que eliges llevan un punto.')}
       </p>
       {Object.keys(picks).length > 0 && <button className="linkish" onClick={() => write({})}><Ic as={RotateCcw} />{t('Volver a las líneas propuestas')}</button>}
       {editing && (
-        <PlayerPicker title={t('Puesto {slot}', { slot: editing })} players={team} selected={spots.find((x) => x.slot === editing)?.player?.id} myTeam={m.me?.name ?? ''} teamOnly
-          options={team.filter((p) => playsPosition(p, editPos)).sort((a, b) => Number(b.level === 'NHL') - Number(a.level === 'NHL') || b.overall - a.overall)
+        <PlayerPicker title={t('Puesto {slot}', { slot: editing })} players={team.filter((p) => !p.injured)} selected={spots.find((x) => x.slot === editing)?.player?.id} myTeam={m.me?.name ?? ''} teamOnly
+          options={team.filter((p) => !p.injured && playsPosition(p, editPos)).sort((a, b) => Number(b.level === 'NHL') - Number(a.level === 'NHL') || b.overall - a.overall)
             .map((player) => ({ player, tag: spots.find((x) => x.player?.id === player.id)?.slot }))}
           onPick={pick} onReset={picks[editing] ? () => reset(editing) : undefined} resetLabel={t('Volver al propuesto')} onClose={() => setEditing(null)} />
       )}
@@ -392,7 +398,7 @@ function Goalies({ franchise, m, ca, cb, stars, onChange, children }: { franchis
   const team = side === 'mine' ? franchise.players.filter((p) => !p.team) : rivalPlayers(franchise, rival);
   const realHere = real[side] ? goalieNamed(team, real[side]!) : undefined;
   const tagOf = (p: Player) => [p.id === auto[side]?.id ? t('Probable') : '', p.id === realHere?.id ? t('En la real') : ''].filter(Boolean).join(' · ');
-  const options: PickerOption[] = team.filter((p) => p.primaryPosition === 'G').map((player) => ({ player, tag: tagOf(player) }))
+  const options: PickerOption[] = team.filter((p) => p.primaryPosition === 'G' && !p.injured).map((player) => ({ player, tag: tagOf(player) }))
     .sort((a, b) => Number(!!b.tag) - Number(!!a.tag) || b.player.overall - a.player.overall);
   const write = (id?: string) => {
     const { [key]: _, ...rest } = franchise.goalies ?? {};
@@ -651,6 +657,9 @@ export function GameDayPage({ franchise, onChange, onBack, showBack, onOpenBrack
       </section>
 
       <GameStars m={m} ids={stars} ca={ca} cb={cb} />
+
+      <XFactorsCard franchise={franchise} onChange={onChange} photo={<SyncPhotos franchise={franchise} schedule={schedule} onChange={onChange} compact />}
+        sides={[{ team: m.me, name: nickname(m.me), players: franchise.players.filter((p) => !p.team) }, { team: m.rival, name: m.rival ? nickname(m.rival) : m.game.rival, players: rivalPlayers(franchise, m.rival) }]} />
 
       <LinesCard franchise={franchise} m={m} ca={ca} cb={cb} onChange={onChange} />
 

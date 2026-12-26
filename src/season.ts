@@ -20,14 +20,14 @@ export type Renewal = number | 'out';
 
 /**
  * The save moves on to the next season: everybody is a year older and has a year less of contract, and
- * the results, standings, playoffs and lineups start again (the old ones are kept in `past`). Overalls stay as
+ * the results, standings, playoffs and injuries start again (the old ones are kept in `past`). Overalls stay as
  * they were: only the game knows how each player changed, and the photos bring it.
  */
 export function startNextSeason(f: Franchise, renewals: Record<string, Renewal>, closed?: ClosedSeason): Franchise {
   const season = f.season + 1;
   const players = f.players.map((p): Player => {
     if (isRetired(p)) return p;
-    const aged = { ...p, age: p.age ? p.age + 1 : p.age };
+    const aged = { ...p, age: p.age ? p.age + 1 : p.age, injured: undefined };
     if (!knowsContract(p) || p.team === FREE_AGENT) return aged;
     const r = renewals[p.id];
     if (isMine(p) && r === 'out') return { ...aged, team: FREE_AGENT, contract: { salary: 0, yearsLeft: 0, status: 'Agente libre' } };

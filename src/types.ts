@@ -36,6 +36,10 @@ export interface Contract {
   status: ContractStatus;
 }
 
+/** From the lowest to the highest: Specialist, All-Star and Elite, as the game writes them. */
+export type XFactorTier = 'Specialist' | 'All-Star' | 'Elite';
+export interface XFactor { name: string; /** Missing when the photo does not let it be read */ tier?: XFactorTier }
+
 export interface Player {
   id: string;
   name: string;
@@ -51,6 +55,10 @@ export interface Player {
   contract: Contract;
   ratings: Ratings;
   notes?: string;
+  /** Injured in your save: out of the lines until you mark him as healthy. `sub`: who takes his spot (player id) */
+  injured?: { sub?: string };
+  /** He has X-Factors in the game. Empty: we know that he does, but not which ones */
+  xFactors?: XFactor[];
   /** Season of the save when you last read or typed him; without it, he is as the first season began */
   seen?: number;
   /** Where the player is: undefined = your team, 'FA' = free agent, 'RET' = retired, otherwise another team's name */
