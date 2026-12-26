@@ -104,13 +104,14 @@ function splitOf(nums: number[]): { split: Split; status: ReadStatus; suggestion
     if (!best || score > best.score) best = { split, score };
   }
   if (!best) return null;
-  if (best.score) return { split: best.split, status: 'ok' };
+  // With games and points on the row, both must agree: one alone may be a misread number that happens to fit.
+  if (best.score === 2 || (best.score && near.length < 5)) return { split: best.split, status: 'ok' };
   // GP W L OTL PTS with one misread column: the other two give it.
   if (near.length >= 5) {
     const [gp, w, l, otl, pts] = near;
     const fixes = [{ w: (pts - otl) / 2, l, otl }, { w, l, otl: pts - 2 * w }, { w, l: gp - w - otl, otl }]
       .filter((x) => [x.w, x.l, x.otl].every((n) => Number.isInteger(n) && n >= 0) && x.w + x.l + x.otl === gp && 2 * x.w + x.otl === pts);
-    return { split: { w, l, otl }, status: 'check', suggestion: fixes[0] };
+    if (!best.score || fixes.length) return { split: { w, l, otl }, status: 'check', suggestion: fixes[0] };
   }
   return { split: best.split, status: 'unchecked' };
 }
@@ -133,6 +134,8 @@ export function parseStandings(text: string, teams: LeagueTeam[]): StandRow[] {
   const count = (r: Split) => r.w + r.l + r.otl;
   const games = median(out.filter((r) => r.status === 'ok').map(count)) ?? median(out.map(count));
   for (const r of out) if (r.status === 'unchecked' && games !== undefined && Math.abs(count(r) - games) > 6) r.status = 'check';
+  // A row that does not add up is not applied until you look at it.
+  for (const r of out) r.include = r.status !== 'check';
   return out;
 }
 
@@ -343,10 +346,10 @@ function datedResults(found: { date: string; mine: number; theirs: number; ot: b
   });
 }
 
-const rowOf = ({ abbr, w, l, otl, sure }: TeamRecord): StandRow => ({ abbr, w, l, otl, include: true, status: sure ? 'ok' : 'check' });
+const rowOf = ({ abbr, w, l, otl, sure }: TeamRecord): StandRow => ({ abbr, w, l, otl, include: sure, status: sure ? 'ok' : 'check' });
 
 /** The screens of NHL 27 with small or scattered texts, read piece by piece. Null when the photo is none of them. */
-async function readGameScreen(img: HTMLImageElement, passes: OcrWord[][], texts: string[], f: Franchise, games: Game[], isCalendar = false): Promise<PhotoRead | null> {
+async function readGameScreen(img: HTMLImageElement, passes: OcrWord[][], texts: string[], f: Franchise, games: Game[], known?: 'calendar' | 'standings'): Promise<PhotoRead | null> {
   const teams = teamsOf(f), me = myTeam(f)?.abbr;
   const season = f.season || 2026;
   const reader: Reader = { lines: (boxes, characters) => readLines(img, boxes, characters), figures: (boxes, lettering) => readFigures(img, boxes, lettering) };
@@ -361,14 +364,14 @@ async function readGameScreen(img: HTMLImageElement, passes: OcrWord[][], texts:
     }), games);
     return { ...nothing, kind: 'scores', standings: box.records.map(rowOf), results, date };
   }
-  const calendar = isCalendar || looksLikeCalendar(texts);
-  const panel = !calendar && looksLikeStandingsList(texts);
+  const calendar = known === 'calendar' || looksLikeCalendar(texts);
+  const panel = !calendar && (known === 'standings' || looksLikeStandingsList(texts));
   if (!calendar && !panel && !looksLikeHub(texts)) return null;
   const own = recordsUnderNames(passes, teams, reader);
-  if (!calendar && !panel) return own.length || date ? { ...nothing, kind: 'hub', standings: own.map(rowOf), date } : null;
-  const list = readStandingsList(passes, teams, reader);
+  const list = calendar || panel ? readStandingsList(passes, teams, reader) : [];
   const standings = [...list, ...own.filter((r) => !list.some((x) => x.abbr === r.abbr))].map(rowOf);
-  if (panel) return list.length >= 4 ? { ...nothing, kind: 'standings', standings, date, table: list.map((r) => r.abbr) } : null;
+  if (panel && list.length >= 4) return { ...nothing, kind: 'standings', standings, date, table: list.map((r) => r.abbr) };
+  if (!calendar) return looksLikeHub(texts) && (own.length || date) ? { ...nothing, kind: 'hub', standings: own.map(rowOf), date } : null;
   const months: ResultRow[][] = [];
   for (const grid of findGrids(passes, season)) {
     months.push(datedResults(await readScores(grid, (boxes) => readLines(img, boxes, SCORE_CHARACTERS)), games));
@@ -393,13 +396,14 @@ export async function readSyncPhoto(file: File, f: Franchise, games: Game[], onP
   const words = reads.map((r) => r.words);
   let loose: OcrWord[][] | undefined;
   const names = async () => (loose ??= await recognizeNames(img, onProgress));
-  const gameScreen = async (isCalendar = false) => {
+  const gameScreen = async (known?: 'calendar' | 'standings') => {
     const passes = [...words, ...(await names())];
-    return readGameScreen(img, passes, [...reads.map((r) => r.text), ...passes.map((p) => p.map((w) => w.text).join(' '))], f, games, isCalendar);
+    return readGameScreen(img, passes, [...reads.map((r) => r.text), ...passes.map((p) => p.map((w) => w.text).join(' '))], f, games, known);
   };
   const texts = reads.map((r) => r.text);
-  if (looksLikeCalendar(texts) || looksLikeBoxScores(texts) || looksLikeStandingsList(texts) || looksLikeHub(texts)) {
-    const screen = await gameScreen();
+  const listed = looksLikeStandingsList(texts) || standings.length >= 4;
+  if (looksLikeCalendar(texts) || looksLikeBoxScores(texts) || looksLikeHub(texts) || listed) {
+    const screen = await gameScreen(listed ? 'standings' : undefined);
     // A plain table of standings may read better all at once than number by number.
     const sure = (rows: StandRow[]) => rows.filter((r) => r.status === 'ok').length;
     if (screen && !(screen.kind === 'standings' && sure(standings) > sure(screen.standings))) return screen;
@@ -423,7 +427,7 @@ export async function readSyncPhoto(file: File, f: Franchise, games: Game[], onP
   const roster = rows.filter((r) => r.name.length >= 3 && (r.pos || matchPlayer(r.name, [], f.players))).map((r) => ({ ...r, include: true }));
   // A month grid with scores in its squares is the calendar: its results go to the days.
   if (!isStandings(standings, texts.join('\n')) && cal.labels >= 5 && cal.games.length >= 1) {
-    const screen = await gameScreen(true);
+    const screen = await gameScreen('calendar');
     if (screen?.results.length) return screen;
     // The winner's goals go first there, so a score without its W or L does not say who won.
     const told = cal.games.filter((g) => g.won !== undefined);

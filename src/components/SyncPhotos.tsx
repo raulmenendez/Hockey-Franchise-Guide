@@ -308,14 +308,14 @@ function SyncSheet({ franchise, schedule, onChange, files, onClose }: {
                     <li key={r.abbr} className={`${r.include ? '' : 'off'} ${r.status === 'check' ? 'check' : ''}`}>
                       <input type="checkbox" checked={r.include} onChange={(e) => setRow(r.abbr, { include: e.target.checked })} aria-label={tm?.name ?? r.abbr} />
                       <span className="sy-team">{tm ? nickname(tm) : r.abbr}{b && <small>{t('antes')} {b[0]}-{b[1]}-{b[2]}</small>}</span>
-                      <input type="number" inputMode="numeric" value={r.w} onChange={(e) => setRow(r.abbr, { w: Number(e.target.value), status: 'unchecked', suggestion: undefined })} aria-label={t('Ganados')} />
+                      <input type="number" inputMode="numeric" value={r.w} onChange={(e) => setRow(r.abbr, { w: Number(e.target.value), status: 'unchecked', include: true, suggestion: undefined })} aria-label={t('Ganados')} />
                       <span className="sy-dash">-</span>
-                      <input type="number" inputMode="numeric" value={r.l} onChange={(e) => setRow(r.abbr, { l: Number(e.target.value), status: 'unchecked', suggestion: undefined })} aria-label={t('Perdidos')} />
+                      <input type="number" inputMode="numeric" value={r.l} onChange={(e) => setRow(r.abbr, { l: Number(e.target.value), status: 'unchecked', include: true, suggestion: undefined })} aria-label={t('Perdidos')} />
                       <span className="sy-dash">-</span>
-                      <input type="number" inputMode="numeric" value={r.otl} onChange={(e) => setRow(r.abbr, { otl: Number(e.target.value), status: 'unchecked', suggestion: undefined })} aria-label={t('Derrotas en la prórroga')} />
+                      <input type="number" inputMode="numeric" value={r.otl} onChange={(e) => setRow(r.abbr, { otl: Number(e.target.value), status: 'unchecked', include: true, suggestion: undefined })} aria-label={t('Derrotas en la prórroga')} />
                       {r.status === 'check' && (
                         r.suggestion
-                          ? <button className="sy-fix" onClick={() => setRow(r.abbr, { ...r.suggestion!, status: 'ok', suggestion: undefined })}>{`¿${r.suggestion.w}-${r.suggestion.l}-${r.suggestion.otl}?`}</button>
+                          ? <button className="sy-fix" onClick={() => setRow(r.abbr, { ...r.suggestion!, status: 'ok', include: true, suggestion: undefined })}>{`¿${r.suggestion.w}-${r.suggestion.l}-${r.suggestion.otl}?`}</button>
                           : <span className="sy-warn" title={t('No cuadra con los puntos o los partidos: revísalo')}><TriangleAlert size={15} aria-hidden /></span>
                       )}
                     </li>

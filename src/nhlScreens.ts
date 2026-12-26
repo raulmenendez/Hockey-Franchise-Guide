@@ -142,9 +142,16 @@ export function readStandingsList(passes: OcrWord[][], teams: LeagueTeam[], read
   if (cells.length < rows.length) return [];
   // The five columns are evenly spaced. The one of a single figure is often missed, so its place comes from the others;
   // a photo that leans moves them a little row by row.
-  const seen = groups(cells, (d) => d.x, h * 0.7).filter((g) => new Set(g.map((d) => d.row.abbr)).size >= 2).map((g) => ({ n: g.length, x: median(g.map((d) => d.x)) }));
-  const drift = median(groups(cells, (d) => d.x, h * 0.7).filter((g) => g.length >= 4).map((g) => { const f = line(g.map((d) => [d.row.y, d.x])); return f(1) - f(0); })) ?? 0;
   const middle = median(rows.map((r) => r.y));
+  let drift = 0, together = -1;
+  for (let i = -24; i <= 24; i++) {
+    const k = i * 0.005, xs = cells.map((d) => d.x - k * (d.row.y - middle));
+    let close = 0;
+    for (let p = 0; p < xs.length; p++) for (let q = p + 1; q < xs.length; q++) close += Math.max(0, 1 - Math.abs(xs[p] - xs[q]) / (h * 0.5));
+    if (close * (1 - Math.abs(k)) > together) { together = close * (1 - Math.abs(k)); drift = k; }
+  }
+  const upright = (d: { x: number; row: { y: number } }) => d.x - drift * (d.row.y - middle);
+  const seen = groups(cells, upright, h * 0.5).filter((g) => new Set(g.map((d) => d.row.abbr)).size >= 2).map((g) => ({ n: g.length, x: median(g.map(upright)) }));
   const layouts: { x0: number; step: number; n: number }[] = [];
   for (const a of seen) for (const b of seen) for (let i = 0; i < 4; i++) for (let j = i + 1; j < 5; j++) {
     const step = (b.x - a.x) / (j - i), x0 = a.x - i * step;
@@ -170,19 +177,20 @@ export function readStandingsList(passes: OcrWord[][], teams: LeagueTeam[], read
     }));
     const solve = (v: Map<number, number>[]) => {
       const all = v.map((x) => [...x.values()].reduce((s, n) => s + n, 0));
-      let best = { w: 0, l: 0, otl: 0, support: 0, columns: 0 };
+      let best = { w: 0, l: 0, otl: 0, support: 0, columns: 0 }, second = 0;
       for (let w = 0; w <= 84; w++) for (let l = 0; w + l <= 84; l++) for (let otl = 0; otl <= 30 && w + l + otl <= 84; otl++) {
         const got = [w + l + otl, w, l, otl, 2 * w + otl].map((n, k) => (v[k].get(n) ?? 0) / (all[k] || 1));
         const support = got.reduce((s, x) => s + x, 0);
-        if (support > best.support) best = { w, l, otl, support, columns: got.filter((x) => x > 0.5).length };
+        if (support > best.support) { second = best.support; best = { w, l, otl, support, columns: got.filter((x) => x > 0.5).length }; } else if (support > second) second = support;
       }
-      return best;
+      return { ...best, margin: best.support - second };
     };
     const found = rows.map((r, i) => ({ abbr: r.abbr, ...solve(votes[i]) }));
     return { found, support: found.reduce((s, r) => s + r.support, 0) };
   });
   const best = tried.sort((a, b) => b.support - a.support)[0];
-  return (best?.found ?? []).flatMap((s) => (s.columns < 3 ? [] : [{ abbr: s.abbr, w: s.w, l: s.l, otl: s.otl, sure: s.columns >= 4 }]));
+  // Sure when nearly every column says so and no other record comes close.
+  return (best?.found ?? []).flatMap((s) => (s.columns < 3 ? [] : [{ abbr: s.abbr, w: s.w, l: s.l, otl: s.otl, sure: s.columns >= 4 && s.margin >= 0.25 }]));
 }
 
 /** Does it look like that list, on its own or beside something else? Its title, or the headings of its columns. */
