@@ -17,6 +17,7 @@ import { Pills } from './FilterBar';
 import PageHead from './PageHead';
 import Seasons from './Seasons';
 import FranchiseTotals from './FranchiseTotals';
+import TeamPlay from './TeamPlay';
 import { byPts, toRecord } from '../realLeague';
 import { saveRows } from '../saveStandings';
 import { AdvisorCard } from './Advisor';
@@ -50,7 +51,7 @@ export default function Agenda({ franchise, onChange, goTo, pending, file, moveI
   const playoffs = useMemo(() => myPlayoffs(franchise, rows), [franchise, rows]);
   // Days with real moves for your save, for the arrows of the day.
   const moveDays = useMemo(() => [...new Set((file?.moves ?? []).filter((m) => isKeyMove(m, moveIndex, me?.abbr)).map((m) => m.d))].sort(), [file, moveIndex, me?.abbr]);
-  const [mode, setMode] = useState<'date' | 'seasons' | 'franchise'>('date');
+  const [mode, setMode] = useState<'date' | 'play' | 'seasons' | 'franchise'>('date');
   const [showDone, setShowDone] = useState(false);
 
   if (!me) return <p className="muted">{t('Elige tu equipo en el menú para ver tu agenda.')}</p>;
@@ -83,7 +84,8 @@ export default function Agenda({ franchise, onChange, goTo, pending, file, moveI
   // What you have already decided, latest first, to take it back if needed
   const decided = (file?.moves ?? []).filter((m) => franchise.moves?.[m.id]).reverse();
 
-  const tabs = <Pills className="big ag-tabs" label={t('Agenda de la temporada')} value={mode} onChange={setMode} options={[['date', t('Por fecha')], ['seasons', t('Temporadas')], ['franchise', t('Franquicia')]]} />;
+  const tabs = <Pills className="big ag-tabs" label={t('Agenda de la temporada')} value={mode} onChange={setMode} options={[['date', t('Por fecha')], ['play', t('Tu juego')], ['seasons', t('Temporadas')], ['franchise', t('Franquicia')]]} />;
+  if (mode === 'play') return <>{tabs}<TeamPlay franchise={franchise} games={games} row={saveTable[me.abbr]} onAdd={() => setMode('date')} /></>;
   if (mode === 'seasons') return <>{tabs}<Seasons franchise={franchise} onChange={onChange} moves={file?.moves ?? NO_MOVES} index={moveIndex} onOpenTrades={() => onOpenMoves('trades', false)} /></>;
   if (mode === 'franchise') return <>{tabs}<FranchiseTotals franchise={franchise} moves={file?.moves ?? NO_MOVES} index={moveIndex} onOpenSeasons={() => setMode('seasons')} /></>;
 
