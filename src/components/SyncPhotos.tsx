@@ -1,5 +1,5 @@
 import { Ic, Puck } from './Icon';
-import { CalendarDays, Camera, ChevronDown, Images, ListOrdered, Loader2, Network, TriangleAlert, Users, X } from 'lucide-react';
+import { CalendarDays, Camera, ChevronDown, Images, ListOrdered, Loader2, Sparkles, Network, TriangleAlert, Users, X } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState, type ChangeEvent, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { FREE_AGENT, type Franchise, type Rec, type Score, type Player, type Position } from '../types';
@@ -10,6 +10,7 @@ import { placed, saveRows, withRows } from '../saveStandings';
 import { matchPlayer } from '../players';
 import { scoreText } from '../gameday';
 import { newId } from '../storage';
+import { noteXFactors, type XFactorRow } from '../xfactors';
 import { BracketRows, useBracketReview } from './BracketPhoto';
 import TeamSelect from './TeamSelect';
 import { t } from '../i18n';
@@ -79,8 +80,10 @@ function SyncSheet({ franchise, schedule, onChange, files, onClose }: {
   const [day, setDay] = useState('');
   const [useDay, setUseDay] = useState(true);
   const [rosters, setRosters] = useState<{ team: string; rows: PhotoRead['roster'] }[]>([]);
-  const [use, setUse] = useState<Record<Kind, boolean>>({ standings: true, results: true, calendar: true, scores: true, hub: true, playoffs: true, roster: true });
-  const [open, setOpen] = useState<Record<Kind, boolean>>({ standings: false, results: true, calendar: true, scores: true, hub: true, playoffs: false, roster: false });
+  const [use, setUse] = useState<Record<Kind, boolean>>({ standings: true, results: true, calendar: true, scores: true, hub: true, playoffs: true, roster: true, xfactors: true });
+  const [open, setOpen] = useState<Record<Kind, boolean>>({ standings: false, results: true, calendar: true, scores: true, hub: true, playoffs: false, roster: false, xfactors: true });
+  /** Players with X-Factors that the photos show */
+  const [stars, setStars] = useState<(XFactorRow & { include: boolean })[]>([]);
   const [done, setDone] = useState('');
   /** The standings these photos leave: the bracket is checked against them. */
   const rowsNow = useMemo(() => {
@@ -121,6 +124,10 @@ function SyncSheet({ franchise, schedule, onChange, files, onClose }: {
     }
     if (read.date) setDay((prev) => (read.date! > prev ? read.date! : prev));
     if (read.results.length && (read.kind === 'results' || read.kind === 'calendar' || read.kind === 'scores')) setResults((prev) => [...prev, ...read.results.filter((r) => !prev.some((x) => x.key === r.key))]);
+    if (read.xfactors) setStars((prev) => {
+      const got = read.xfactors!.players;
+      return [...prev.map((x) => ({ ...x, abilities: got.find((r) => r.id === x.id)?.abilities ?? x.abilities })), ...got.filter((r) => !prev.some((x) => x.id === r.id)).map((r) => ({ ...r, include: true }))];
+    });
     if (read.bracket) bracket.add(read.bracket);
     if (read.kind === 'roster') {
       const { franchise: f, games: gs } = latest.current;
@@ -140,7 +147,7 @@ function SyncSheet({ franchise, schedule, onChange, files, onClose }: {
         const { franchise: f, games: gs } = latest.current;
         const read = await readSyncPhoto(file, f, gs, (pr) => alive.current && patch(index, { progress: pr }));
         if (!alive.current) break;
-        const found = read.kind === 'standings' || read.kind === 'scores' || read.kind === 'hub' ? read.standings.length : read.kind === 'results' || read.kind === 'calendar' ? read.results.length : read.kind === 'roster' ? read.roster.length : read.bracket?.found ?? 0;
+        const found = read.kind === 'standings' || read.kind === 'scores' || read.kind === 'hub' ? read.standings.length : read.kind === 'results' || read.kind === 'calendar' ? read.results.length : read.kind === 'roster' ? read.roster.length : read.kind === 'xfactors' ? read.xfactors?.players.length ?? 0 : read.bracket?.found ?? 0;
         patch(index, { status: 'done', progress: 1, read, found });
         take(read);
       } catch {
@@ -184,10 +191,12 @@ function SyncSheet({ franchise, schedule, onChange, files, onClose }: {
   const resultsToSave = results.filter((r) => r.include && r.game);
   const rosterRows = rosters.reduce((n, r) => n + r.rows.filter((x) => x.include).length, 0);
 
+  const starsToSave = stars.filter((x) => x.include);
+
   const reading = photos.some((p) => p.status === 'waiting' || p.status === 'reading');
   const standToSave = stand.filter((r) => r.include);
   const newDay = day && day !== franchise.currentDate ? day : '';
-  const willApply = (useDay && !!newDay) || (use.standings && standToSave.length > 0) || (use.results && resultsToSave.length > 0) || (use.playoffs && bracket.has) || (use.roster && rosterRows > 0);
+  const willApply = (useDay && !!newDay) || (use.standings && standToSave.length > 0) || (use.results && resultsToSave.length > 0) || (use.playoffs && bracket.has) || (use.roster && rosterRows > 0) || (use.xfactors && starsToSave.length > 0);
   const bracketOk = !use.playoffs || !bracket.has || bracket.valid;
 
   const apply = () => {
@@ -236,6 +245,7 @@ function SyncSheet({ franchise, schedule, onChange, files, onClose }: {
       f = { ...f, players };
       n += read;
     }
+    if (use.xfactors && starsToSave.length) { f = noteXFactors(f, starsToSave); n += starsToSave.length; }
     onChange(f);
     setDone(t('Listo: {n} datos actualizados.', { n }));
   };
@@ -243,7 +253,7 @@ function SyncSheet({ franchise, schedule, onChange, files, onClose }: {
   const foundLabel = (p: Photo) =>
     p.read?.kind === 'standings' || p.read?.kind === 'scores' || p.read?.kind === 'hub' || p.read?.kind === 'playoffs' ? t('{n} equipos leídos', { n: p.found })
       : p.read?.kind === 'results' || p.read?.kind === 'calendar' ? t('{n} resultados leídos', { n: p.found })
-        : p.read?.kind === 'roster' ? t('{n} jugadores leídos', { n: p.found })
+        : p.read?.kind === 'roster' || p.read?.kind === 'xfactors' ? t('{n} jugadores leídos', { n: p.found })
           : t('No reconocida');
 
   return createPortal(
@@ -359,6 +369,23 @@ function SyncSheet({ franchise, schedule, onChange, files, onClose }: {
             </Section>
           )}
 
+          {stars.length > 0 && (
+            <Section icon={<Sparkles size={16} aria-hidden />} title="X-Factors" badge={{ text: t('{n} jugadores', { n: starsToSave.length }), tone: 'ok' }}
+              on={use.xfactors} onToggle={(v) => setUse((u) => ({ ...u, xfactors: v }))}>
+              <ul className="syncresults">
+                {stars.map((x) => {
+                  const p = franchise.players.find((y) => y.id === x.id);
+                  return p && (
+                    <li key={x.id} className={x.include ? '' : 'off'}>
+                      <input type="checkbox" checked={x.include} aria-label={p.name} onChange={(e) => setStars(stars.map((y) => (y.id === x.id ? { ...y, include: e.target.checked } : y)))} />
+                      <span>{p.name} <small className="muted">{p.team ?? me?.name}{x.abilities ? ` · ${x.abilities.map((a) => [a.name, a.tier && `(${a.tier})`].filter(Boolean).join(' ')).join(', ')}` : ''}</small></span>
+                    </li>
+                  );
+                })}
+              </ul>
+            </Section>
+          )}
+
           {rosters.length > 0 && (
             <Section icon={<Users size={16} aria-hidden />} title={t('Plantillas')}
               badge={{ text: t('{n} jugadores', { n: rosterRows }), tone: 'ok' }}
@@ -388,7 +415,7 @@ function SyncSheet({ franchise, schedule, onChange, files, onClose }: {
             </Section>
           )}
 
-          {!reading && photos.length > 0 && !newDay && !stand.length && !results.length && !rosters.length && !bracket.has && (
+          {!reading && photos.length > 0 && !newDay && !stand.length && !results.length && !rosters.length && !stars.length && !bracket.has && (
             <p className="error">{t('No he reconocido ninguna pantalla. Prueba con una foto más recta y cercana, sin reflejos.')}</p>
           )}
           <p className="small-print muted sy-note">{t('Las fotos se leen en tu dispositivo, gratis, y no se guardan ni se envían. La primera vez se descarga el lector (unos 7 MB).')}</p>
@@ -454,4 +481,5 @@ const KIND_LABEL: Record<Kind, () => string> = {
   hub: () => t('Próximo partido'),
   playoffs: () => t('Playoffs'),
   roster: () => t('Plantilla'),
+  xfactors: () => 'X-Factors',
 };

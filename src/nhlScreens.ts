@@ -43,7 +43,7 @@ function alike(a: string, b: string) {
   return b.length >= 6 && a.length === b.length && [...a].filter((c, i) => c !== b[i]).length === 1;
 }
 /** Teams by the last word of their nickname («JACKETS», «LEAFS»): no two share it. */
-function nicknames(words: OcrWord[], teams: LeagueTeam[]) {
+export function nicknames(words: OcrWord[], teams: LeagueTeam[]) {
   const names = teams.map((t) => ({ abbr: t.abbr, name: upper(nickname(t).split(' ').pop()!) }));
   return words.flatMap((w) => {
     const text = upper(w.text);

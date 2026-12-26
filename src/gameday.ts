@@ -72,10 +72,12 @@ export function probableGoalies(f: Franchise, s: Schedule, game: Game, lines: { 
   };
   const auto = { mine: turn(lines.mine, me?.abbr), theirs: turn(lines.theirs, game.rival) };
   const chosen = f.goalies?.[gameKey(game)];
-  const picked = {
-    mine: chosen?.mine ? playerOf(f.players, chosen.mine, 'G') : undefined,
-    theirs: chosen?.theirs ? playerOf(f.players, chosen.theirs, 'G') : undefined,
+  const pickOf = (id?: string) => {
+    const p = id ? playerOf(f.players, id, 'G') : undefined;
+    // Injured since you chose him: somebody else plays the games still to come.
+    return p?.injured && !savedResult(f, game) ? undefined : p;
   };
+  const picked = { mine: pickOf(chosen?.mine), theirs: pickOf(chosen?.theirs) };
   const real = { mine: game.goalie, theirs: game.rivalGoalie };
   const realOf = (side: 'mine' | 'theirs') => (real[side] ? goalieNamed(side === 'mine' ? f.players.filter(isMine) : rivalPlayers(f, teamByAbbr(f, game.rival)), real[side]!) ?? namedOnly(real[side]!, 'G') : undefined);
   // Without overalls nobody knows who the first goalie is: the real one of that day is the best guess.

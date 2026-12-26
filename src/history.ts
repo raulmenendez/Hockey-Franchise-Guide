@@ -115,7 +115,7 @@ export function rostersOf(f: Franchise): Pick<ClosedSeason, 'starters' | 'roster
     const abbr = at(p);
     if (p.level === 'NHL' && abbr !== FREE_AGENT && abbr !== RETIRED) (rosters[abbr] ??= []).push(p.name);
   }
-  const starters = teamLines(f.players.filter(isMine), f.myLines).filter((x) => x.n === 1).flatMap((x) => x.spots).flatMap((x) => (x.player ? [`${x.position} ${x.player.name}`] : []));
+  const starters = teamLines(f.players.filter(isMine).map((p) => ({ ...p, injured: undefined })), f.myLines).filter((x) => x.n === 1).flatMap((x) => x.spots).flatMap((x) => (x.player ? [`${x.position} ${x.player.name}`] : []));
   return { rosters, starters };
 }
 

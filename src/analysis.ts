@@ -105,7 +105,7 @@ export function teamStrength(depth: PositionDepth[]): number {
 
 /** A spot of the lines: position and line number («LW1», «RD3», «G2»). */
 export type Slot = `${Position}${number}`;
-export interface LineSpot { slot: Slot; position: Position; player?: Player; /** You put him there */ picked: boolean }
+export interface LineSpot { slot: Slot; position: Position; player?: Player; /** You put him there */ picked: boolean; /** The injured player whose spot he takes */ replaces?: Player }
 export interface Line { kind: 'forward' | 'defense' | 'goalie'; n: number; spots: LineSpot[]; /** Average overall of the players who have one */ ovr: number | null }
 
 const SHAPE: { kind: Line['kind']; positions: Position[]; lines: number }[] = [
@@ -114,8 +114,29 @@ const SHAPE: { kind: Line['kind']; positions: Position[]; lines: number }[] = [
   { kind: 'goalie', positions: ['G'], lines: 2 },
 ];
 
-/** Lines of a team: the ones you set (`picks`: slot → player id), and the best by overall in the spots you left. */
+/**
+ * Lines of a team: the ones you set (`picks`: slot → player id), and the best by overall in the spots you left.
+ * The injured are out: whoever you chose instead takes their spot, or else the best one left.
+ */
 export function teamLines(roster: Player[], picks: Record<string, string> = {}): Line[] {
+  if (!roster.some((p) => p.injured)) return arrange(roster, picks);
+  const healthy = roster.filter((p) => !p.injured);
+  const spots = { ...picks };
+  const covers = new Map<string, Player>();
+  for (const { slot, player } of arrange(roster, picks).flatMap((l) => l.spots)) {
+    const sub = player?.injured?.sub;
+    if (!sub || covers.has(sub) || !healthy.some((p) => p.id === sub)) continue;
+    for (const s of Object.keys(spots)) if (spots[s] === sub) delete spots[s];
+    spots[slot] = sub;
+    covers.set(sub, player!);
+  }
+  return arrange(healthy, spots).map((l) => ({ ...l, spots: l.spots.map((x) => {
+    const replaces = x.player && covers.get(x.player.id);
+    return replaces ? { ...x, picked: false, replaces } : x;
+  }) }));
+}
+
+function arrange(roster: Player[], picks: Record<string, string>): Line[] {
   const byId = new Map(roster.map((p) => [p.id, p]));
   const placed = new Set(Object.values(picks).filter((id) => byId.has(id)));
   const depth = new Map(teamDepth(roster.filter((p) => !placed.has(p.id))).map((d) => [d.position, [...d.starters]]));

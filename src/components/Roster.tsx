@@ -4,6 +4,7 @@ import { Camera, Star } from 'lucide-react';
 import { t } from '../i18n';
 import { MAX_FRANCHISE, toggleFranchise, type TeamStars } from '../stars';
 import { Ic } from './Icon';
+import { InjuredTag, InjuryButton, useInjury } from './Injury';
 
 type SortKey = 'overall' | 'age' | 'name' | 'salary' | 'years';
 
@@ -12,6 +13,7 @@ export default function Roster({ franchise, players, stars, onChange, onSelect, 
   franchise: Franchise; players: Player[]; stars?: TeamStars; onChange: (f: Franchise) => void;
   onSelect: (p: Player) => void; onAdd: () => void; onPhoto: () => void;
 }) {
+  const injury = useInjury(franchise, onChange);
   const [level, setLevel] = useState<string>('NHL');
   const [pos, setPos] = useState<string>('');
   const [q, setQ] = useState('');
@@ -27,6 +29,8 @@ export default function Roster({ franchise, players, stars, onChange, onSelect, 
       sort === 'salary' ? p.contract.salary : sort === 'years' ? p.contract.yearsLeft : sort === 'name' ? 0 : p[sort];
     return r.sort((a, b) => (sort === 'name' ? a.name.localeCompare(b.name) : sort === 'age' ? val(a) - val(b) : val(b) - val(a)));
   }, [players, level, pos, q, sort]);
+
+  const subOf = (p: Player) => players.find((x) => x.id === p.injured?.sub && !x.injured)?.name;
 
   return (
     <>
@@ -55,22 +59,24 @@ export default function Roster({ franchise, players, stars, onChange, onSelect, 
       <p className="muted">{t('{n} jugador(es)', { n: list.length })}</p>
       <table className="roster">
         <thead>
-          <tr><th>OVR</th><th>{t('Nombre')}</th><th>Pos</th><th>{t('Edad')}</th><th>Pot</th><th>{t('Salario')}</th><th>{t('Años')}</th></tr>
+          <tr><th>OVR</th><th>{t('Nombre')}</th><th>Pos</th><th>{t('Edad')}</th><th>Pot</th><th>{t('Salario')}</th><th>{t('Años')}</th><th><span className="sr-only">{t('Lesión')}</span></th></tr>
         </thead>
         <tbody>
           {list.map((p) => (
             <tr key={p.id} onClick={() => onSelect(p)}>
               <td className="ovr">{ovrText(p)}</td>
-              <td>{stars && p.overall > 0 && <StarToggle on={stars.franchise.includes(p)} full={stars.franchise.length >= MAX_FRANCHISE} name={p.name} onClick={() => onChange(toggleFranchise(franchise, stars, p))} />}{p.name}{p.level !== 'NHL' && <span className="muted"> · {p.level}</span>}</td>
+              <td>{stars && p.overall > 0 && <StarToggle on={stars.franchise.includes(p)} full={stars.franchise.length >= MAX_FRANCHISE} name={p.name} onClick={() => onChange(toggleFranchise(franchise, stars, p))} />}{p.name}{p.level !== 'NHL' && <span className="muted"> · {p.level}</span>}{p.injured && <> <InjuredTag />{subOf(p) && <small className="inj-sub">{t('Sale {name}', { name: subOf(p)! })}</small>}</>}</td>
               <td style={{ whiteSpace: 'nowrap' }}>{p.primaryPosition}{p.secondaryPositions.length ? <span className="muted">/{p.secondaryPositions.join('/')}</span> : null}</td>
               <td>{p.age}</td>
               <td>{p.potential ?? '–'}</td>
               <td>{p.contract.salary.toFixed(1)}</td>
               <td>{p.contract.yearsLeft}</td>
+              <td><InjuryButton player={p} onClick={() => injury.toggle(p)} /></td>
             </tr>
           ))}
         </tbody>
       </table>
+      {injury.sheet}
     </>
   );
 }

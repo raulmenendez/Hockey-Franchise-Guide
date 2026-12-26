@@ -6,6 +6,7 @@ import { DEFAULT_PREP, loadImage, readCharacters, readLines, recognizeNames, rec
 import { SCORE_CHARACTERS, findGrids, looksLikeCalendar, readScores } from './calendarOcr';
 import { readFigures } from './gameDigits';
 import { looksLikeBoxScores, looksLikeHub, looksLikeStandingsList, readBoxScores, readStandingsList, recordsUnderNames, saveDate, type Reader, type TeamRecord } from './nhlScreens';
+import { looksLikeXFactors, readXFactors, type XFactorsRead } from './xfactorOcr';
 import { parseBracket, settle, type BracketReading } from './bracketOcr';
 import { playoffsOf, saveSeeds } from './playoffs';
 import { saveRows } from './saveStandings';
@@ -16,7 +17,7 @@ import { GAMES, OPENING_DAY, addDays, gameKey, type Game } from './schedule';
 import { FREE_AGENT, type Franchise } from './types';
 
 /** scores: Box Scores, with the games of the whole league · hub: the main screen, with the next game. */
-export type PhotoKind = 'standings' | 'results' | 'calendar' | 'scores' | 'hub' | 'playoffs' | 'roster';
+export type PhotoKind = 'standings' | 'results' | 'calendar' | 'scores' | 'hub' | 'playoffs' | 'roster' | 'xfactors';
 
 /** ok: the W-L-OTL agrees with the points or the games read beside it · unchecked: neither of them, but the games played look right · check: something doesn't add up. */
 export type ReadStatus = 'ok' | 'unchecked' | 'check';
@@ -32,6 +33,7 @@ export interface PhotoRead {
   /** Team whose roster it seems to be (a team name in the photo), if any */
   rosterTeam?: string;
   bracket?: BracketReading;
+  xfactors?: XFactorsRead;
   /** Day the save is on, when the screen says so */
   date?: string;
   /** Teams of a table of the standings, from top to bottom */
@@ -401,6 +403,10 @@ export async function readSyncPhoto(file: File, f: Franchise, games: Game[], onP
     return readGameScreen(img, passes, [...reads.map((r) => r.text), ...passes.map((p) => p.map((w) => w.text).join(' '))], f, games, known);
   };
   const texts = reads.map((r) => r.text);
+  if (looksLikeXFactors(texts)) {
+    const xfactors = await readXFactors([...words, ...(await names())], f, (boxes, characters) => readLines(img, boxes, characters));
+    if (xfactors) return { kind: 'xfactors', text: texts[0], standings: [], results: [], roster: [], xfactors };
+  }
   const listed = looksLikeStandingsList(texts) || standings.length >= 4;
   if (looksLikeCalendar(texts) || looksLikeBoxScores(texts) || looksLikeHub(texts) || listed) {
     const screen = await gameScreen(listed ? 'standings' : undefined);
