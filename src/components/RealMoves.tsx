@@ -22,8 +22,8 @@ import { useNewRumors } from '../hooks/useNewRumors';
 import { hasLiveRumors, readRumors } from '../rumors';
 
 interface Props { franchise: Franchise; onChange: (f: Franchise) => void }
-/** What Traspasos or Fichajes opens on: the whole list, only what is still to be done, the rumors, or the advisor (and what to show in it). */
-export type MovesView = 'done' | 'rumors' | 'pending' | 'advisor' | 'trade';
+/** What Traspasos or Fichajes opens on: the whole list, only what is still to be done, or the advisor (and what to show in it). */
+export type MovesView = 'done' | 'pending' | 'advisor' | 'trade';
 type StatusFilter = 'all' | 'pending' | 'done' | 'skipped';
 
 const PAGE = 40;
@@ -48,7 +48,7 @@ export function TradesTabs({ view, setView, done, rumors, fresh = 0 }: { view: T
     <SectionTabs active={view}>
       <Pills className="big" label={tx('Traspasos', 'Trades')} value={view} onChange={setView} options={[
         ['done', <>{t('Hechos')}{done > 0 && <small>{done}</small>}</>],
-        ...(rumors === undefined ? [] : [['rumors', <>{t('Rumores')}{view !== 'rumors' && fresh > 0 ? <small className="new">{fresh === 1 ? t('1 nuevo') : t('{n} nuevos', { n: fresh })}</small> : rumors > 0 && <small>{rumors}</small>}</>] as [TradesTab, ReactNode]]),
+        ...(rumors === undefined ? [] : [['rumors', <>{t('Rumores')}{view !== 'rumors' && fresh > 0 ? <small className="new"><span aria-hidden>{fresh}</span><span className="sr-only"> {fresh === 1 ? t('1 nuevo') : t('{n} nuevos', { n: fresh })}</span></small> : rumors > 0 && <small>{rumors}</small>}</>] as [TradesTab, ReactNode]]),
         ['advisor', t('Asesor')],
       ]} />
     </SectionTabs>
@@ -59,7 +59,7 @@ export function TradesTabs({ view, setView, done, rumors, fresh = 0 }: { view: T
 export function Trades({ franchise, onChange, onSelect, onAdd, initialView = 'done', initialSearch = '' }: Props & { onSelect: (p: Player) => void; onAdd: (team: string) => void; initialView?: MovesView; initialSearch?: string }) {
   // Rumors only exist for the season being played now.
   const hasRumors = hasLiveRumors(franchise);
-  const [view, setView] = useState<TradesTab>(initialView === 'advisor' || initialView === 'trade' ? 'advisor' : initialView === 'rumors' && hasRumors ? 'rumors' : 'done');
+  const [view, setView] = useState<TradesTab>(initialView === 'advisor' || initialView === 'trade' ? 'advisor' : 'done');
   const [team, setTeam] = useState('');
   const [search, setSearch] = useState(initialSearch); // player of a rumor that came true, or who is missing from his real team
   const newRumors = useNewRumors(hasRumors);

@@ -17,7 +17,6 @@ import { newResults, useRealSeen } from '../realNews';
 import { navBadges, pendingMoves, type NavBadge } from '../badges';
 import { notify } from '../notices';
 import Badge from './Badge';
-import News from './News';
 import Notices from './Notices';
 import { leagueStars, pendingStarMoves } from '../stars';
 import { rivalTeams, teamColors } from '../league';
@@ -28,7 +27,7 @@ import GameSetup from './GameSetup';
 import { GameDayPage } from './GameDay';
 import RealRosters from './RealRosters';
 import LogoImporter from './LogoImporter';
-import Standings, { showStandings } from './Standings';
+import Standings from './Standings';
 import Header, { type Section, type Tab } from './Header';
 import MoveLog from './MoveLog';
 import { logChange } from '../log';
@@ -66,7 +65,7 @@ export default function FranchiseView({ franchise, onChange, saves, onOpenSave, 
     setEditing(null);
   };
 
-  // Badges and news, as in the basketball app: real moves due by the day of the save and what is new in the real league
+  // Badges, as in the basketball app: real moves due by the day of the save and what is new in the real league
   const day = franchise.currentDate ?? OPENING_DAY;
   const [real, setReal] = useState<{ moves: MovesFile | null; schedule: Schedule } | null>(null);
   useEffect(() => {
@@ -104,8 +103,6 @@ export default function FranchiseView({ franchise, onChange, saves, onOpenSave, 
     return () => { for (const k of Object.keys(vars)) root.removeProperty(k); };
   }, [tc?.color, tc?.color2]);
 
-  // The agenda already lists the moves to copy: where it is on screen, the news leave them out.
-  const listed = wide || tab === 'agenda';
   const agendaEl = <Agenda franchise={franchise} onChange={onChange} goTo={go} pending={follows && real?.moves ? pending : null} file={follows ? real?.moves ?? null : null} moveIndex={index} onOpenMoves={(section, pendingOnly) => openMoves(section, pendingOnly ? 'pending' : 'done')} onEvaluateTrade={() => openMoves('trades', 'trade')} onOpenAdvisor={() => openMoves('trades', 'advisor')} onOpenGameDay={() => go('gameday')} calendarSignal={calSignal} />;
 
   const navBtn = ({ id, short, icon }: (typeof BOTTOM)[number]) => (
@@ -119,12 +116,6 @@ export default function FranchiseView({ franchise, onChange, saves, onOpenSave, 
         stripSide={reality && <RealityGapsButton r={reality} onOpen={() => setGapsOpen(true)} />} />
       <div className="shell">
         <main className={`content ${wide ? '' : 'withnav'}`}>
-          <News saveId={franchise.id} trades={listed ? 0 : pending.trades} signings={listed ? 0 : pending.signings} retirements={listed ? 0 : pending.retirements} rumors={rumors} results={tab === 'standings' ? 0 : results}
-            onOpen={(what) => {
-              if (what === 'results') { showStandings('real', 'results'); go('standings'); }
-              else if (what === 'rumors') openMoves('trades', what);
-              else openMoves(what, 'pending');
-            }} />
           {tab === 'agenda' && !wide && <div className="agenda hw">{agendaEl}</div>}
           {tab === 'roster' && <Teams franchise={franchise} changes={starMoves} onChange={onChange} onOpenMove={(c) => openMoves(c.move.k === 't' ? 'trades' : c.move.k === 'x' ? 'retirements' : 'signings', 'pending')} onSelect={setEditing} onAdd={addPlayer} onPhoto={() => go('photo')}
             file={follows ? rosters : null} real={realTeams} reality={reality} onOpenGaps={() => setGapsOpen(true)} wide={wide} />}
