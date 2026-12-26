@@ -29,6 +29,8 @@ import ScoreSheet from './ScoreSheet';
 import SeasonCalendar from './SeasonCalendar';
 import SyncPhotos from './SyncPhotos';
 import GameStatsCard from './GameStatsCard';
+import PreviewCard from './PreviewCard';
+import { previewKeys } from '../preview';
 import { contrast } from '../teamTheme';
 import { getLang, t } from '../i18n';
 
@@ -54,7 +56,7 @@ export function useMatchup(franchise: Franchise, schedule: Schedule | null, focu
     const before = games.filter((g) => gameKey(g) !== gameKey(game) && g.date < game.date);
     return {
       me, day, games, resultOf, playoffs, spot: playoffs?.spots[gameKey(game)], game, before, rival, lines, duels, goalies,
-      keys: gameKeys(franchise, playoffs ? NO_SCHEDULE : schedule, game, duels, goalies),
+      keys: [...(playoffs ? [] : previewKeys(franchise.previews?.[gameKey(game)])), ...gameKeys(franchise, playoffs ? NO_SCHEDULE : schedule, game, duels, goalies)],
       myRecord: record(before, resultOf),
       rivalForm: realForm(schedule, game.rival, game.date),
       series: { i: series.findIndex((g) => gameKey(g) === gameKey(game)) + 1, n: series.length, real: record(series, realResult), mine: record(series, resultOf) },
@@ -651,6 +653,9 @@ export function GameDayPage({ franchise, onChange, onBack, showBack, onOpenBrack
       </section>
 
       {!playoffs && franchise.gameStats?.[gameKey(m.game)] && <GameStatsCard stats={franchise.gameStats[gameKey(m.game)]} me={m.me} rival={m.rival} rivalAbbr={m.game.rival} ca={ca} cb={cb} />}
+
+      {!playoffs && (franchise.previews?.[gameKey(m.game)] || !m.resultOf(m.game)) && <PreviewCard preview={franchise.previews?.[gameKey(m.game)]} me={m.me} rival={m.rival} rivalAbbr={m.game.rival} ca={ca} cb={cb}
+        photo={<SyncPhotos franchise={franchise} schedule={schedule} onChange={onChange} compact />} />}
 
       <section className="card">
         <Goalies franchise={franchise} m={m} ca={ca} cb={cb} stars={stars} onChange={onChange}>

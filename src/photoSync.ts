@@ -9,6 +9,8 @@ import { readFigures } from './gameDigits';
 import { looksLikeBoxScores, looksLikeHub, looksLikeStandingsList, readBoxScores, readStandingsList, recordsUnderNames, saveDate, type BoxGame, type Opponent, type Reader, type TeamRecord } from './nhlScreens';
 import { looksLikeTrade } from './tradeOcr';
 import { looksLikeFinal, readFinal } from './finalOcr';
+import { looksLikeGrudge, looksLikeMatchup, maybeMatchup, readGrudge, readMatchup } from './matchupOcr';
+import { PREVIEW_STATS, mergeDrafts, swapSides, type PreviewDraft } from './preview';
 import { looksLikeXFactors, readXFactors, type XFactorsRead } from './xfactorOcr';
 import { parseBracket, settle, type BracketReading } from './bracketOcr';
 import { playoffsOf, saveSeeds } from './playoffs';
@@ -17,10 +19,10 @@ import { readRoster, type OcrRow } from './rosterOcr';
 import { matchPlayer, teamOfNames } from './players';
 import { teamsOf, myTeam, nickname, type LeagueTeam } from './league';
 import { GAMES, OPENING_DAY, addDays, gameKey, type Game } from './schedule';
-import { FREE_AGENT, type Franchise, type GameStats } from './types';
+import { FREE_AGENT, isFreeAgent, isRetired, type Franchise, type GameStats, type Player } from './types';
 
-/** final: the end of one of your games, with the stats of both teams · scores: Box Scores, with the games of the whole league · hub: the main screen, with the next game. */
-export type PhotoKind = 'standings' | 'results' | 'calendar' | 'scores' | 'hub' | 'playoffs' | 'roster' | 'xfactors' | 'final';
+/** final: the end of one of your games, with the stats of both teams · scores: Box Scores, with the games of the whole league · hub: the main screen, with the next game · matchup: one of its panels about that game. */
+export type PhotoKind = 'standings' | 'results' | 'calendar' | 'scores' | 'hub' | 'playoffs' | 'roster' | 'xfactors' | 'final' | 'matchup';
 
 /** ok: the W-L-OTL agrees with the points or the games read beside it · unchecked: neither of them, but the games played look right · check: something doesn't add up. */
 export type ReadStatus = 'ok' | 'unchecked' | 'check';
@@ -40,6 +42,8 @@ export interface PhotoRead {
   bracket?: BracketReading;
   xfactors?: XFactorsRead;
   final?: FinalStats;
+  /** What the game says before one of your games */
+  preview?: PreviewDraft;
   /** Games of the other teams, from Box Scores */
   league?: BoxGame[];
   /** Day the save is on, when the screen says so */
@@ -406,6 +410,85 @@ async function readFinalScreen(passes: OcrWord[][], texts: string[], f: Franchis
   return { ...base, results, final };
 }
 
+/** The game a panel of the hub is about: the next one, against that rival when a name says who it is. */
+const comingGame = (f: Franchise, games: Game[], date?: string, rival?: string) => games.find((g) => g.date >= (date ?? f.currentDate ?? OPENING_DAY) && (!rival || g.rival === rival));
+
+/** «Matchup» and «Grudge Match», with your team first, and the result of the last game between both if you had not noted it. */
+async function readPreview(passes: OcrWord[][], texts: string[], f: Franchise, games: Game[], reader: Reader, date?: string): Promise<{ preview?: PreviewDraft; results: ResultRow[] }> {
+  const me = myTeam(f)?.abbr;
+  const teams = teamsOf(f);
+  const players = f.players.filter((p) => !isFreeAgent(p) && !isRetired(p));
+  const teamOf = (p?: Player) => (!p ? undefined : p.team ? teams.find((x) => x.name === p.team)?.abbr : me);
+  // In both panels the visitor is on the left.
+  const byPlace = (game?: Game) => (game ? !game.away : false);
+  let preview: PreviewDraft | undefined;
+  const results: ResultRow[] = [];
+
+  const m = me && looksLikeMatchup(texts) ? await readMatchup(passes, players, reader) : null;
+  if (m) {
+    const [left, right] = m.leaders.map((l) => teamOf(l.player));
+    // The leaders say which side is yours. Two players of other teams: not one of your games.
+    const known = left === right ? undefined : left === me ? false : right === me ? true : left && right ? null : left ? true : false;
+    if (known !== null) {
+      const rival = known === undefined ? undefined : known ? left : right;
+      const game = comingGame(f, games, date, rival);
+      const draft: PreviewDraft = {
+        game, rival: game?.rival ?? rival ?? '?',
+        cells: {
+          ...Object.fromEntries(PREVIEW_STATS.flatMap(({ key }) => { const p = m.stats[key]; return p ? [[key, p.map((x) => x.value)], [`${key}-rank`, p.map((x) => String(x.rank ?? ''))]] : []; })),
+          points: [String(m.leaders[0].points ?? ''), String(m.leaders[1].points ?? '')],
+        },
+        leaders: [m.leaders[0].name, m.leaders[1].name],
+        doubts: m.doubts.map((d) => d.replace(/-([01])-rank$/, '-rank-$1')),
+      };
+      preview = (known ?? byPlace(game)) ? swapSides(draft) : draft;
+      if (known === undefined) preview.guess = true;
+    }
+  }
+
+  const g = me && looksLikeGrudge(texts) ? await readGrudge(passes, players, reader) : null;
+  if (g) {
+    const starTeam = teamOf(g.star?.player);
+    const meetings = (x: Game) => games.filter((y) => y.rival === x.rival && y.date < x.date);
+    const next = comingGame(f, games, date, starTeam !== me ? starTeam : undefined);
+    // The save of the app may lag behind: as many games between both as the record says.
+    const fits = !g.record || !next || meetings(next).length === g.record[0] + g.record[1];
+    const game = fits ? next : games.find((x) => x.date >= next.date && (!starTeam || starTeam === me || x.rival === starTeam) && meetings(x).length === g.record![0] + g.record![1]) ?? next;
+    const before = game ? meetings(game) : [];
+    const last = before[before.length - 1];
+    const saved = last && f.results?.[gameKey(last)];
+    // Whose goals are the ones on the left: the result you noted says it, and if not, that the first star plays for the winner.
+    const [a, b] = g.last ?? [0, 0];
+    const noted = saved && a !== b ? (saved[0] === a && saved[1] === b ? false : saved[0] === b && saved[1] === a ? true : undefined) : undefined;
+    const flip = noted ?? (starTeam && a !== b ? (starTeam === me) !== (a > b) : undefined);
+    const text = (p?: [number, number]): [string, string] | undefined => p && [String(p[0]), String(p[1])];
+    const [record, score] = [text(g.record), text(g.last)];
+    const draft: PreviewDraft = {
+      game, rival: game?.rival ?? (starTeam !== me ? starTeam : undefined) ?? '?',
+      cells: { ...(record ? { record } : {}), ...(score ? { last: score } : {}) },
+      ...(g.star ? { star: { name: g.star.name, ...(starTeam ? { team: starTeam } : {}), stats: g.star.stats } } : {}),
+      doubts: [
+        ...g.doubts.flatMap((d) => (d === 'record' || d === 'last' ? [`${d}-0`, `${d}-1`] : ['star'])),
+        ...(fits ? [] : ['record-0', 'record-1']),
+        // It is not the one you noted.
+        ...(saved && noted === undefined ? ['last-0', 'last-1'] : []),
+      ],
+    };
+    const own = (flip ?? byPlace(game)) ? swapSides(draft) : draft;
+    if (flip === undefined) own.guess = true;
+    preview = mergeDrafts(preview, own);
+    if (last && !saved && g.last && a !== b && flip !== undefined) {
+      const [mine, theirs] = own.cells.last!.map(Number);
+      results.push({
+        key: gameKey(last), game: last, date: last.date, rival: last.rival, mine, theirs, ...(Math.abs(a - b) === 1 ? { askOt: true } : {}),
+        // Only when it is surely that game: they have not met more times than your schedule says.
+        include: fits && !g.doubts.includes('last') && !!g.record && g.record[0] + g.record[1] === before.length, raw: `${a}-${b}`,
+      });
+    }
+  }
+  return { preview, results };
+}
+
 /** The screens of NHL 27 with small or scattered texts, read piece by piece. Null when the photo is none of them. */
 async function readGameScreen(img: HTMLImageElement, passes: OcrWord[][], texts: string[], f: Franchise, games: Game[], known?: 'calendar' | 'standings', opponent?: Opponent): Promise<PhotoRead | null> {
   const teams = teamsOf(f), me = myTeam(f)?.abbr;
@@ -429,12 +512,16 @@ async function readGameScreen(img: HTMLImageElement, passes: OcrWord[][], texts:
   }
   const calendar = known === 'calendar' || looksLikeCalendar(texts);
   const panel = !calendar && (known === 'standings' || looksLikeStandingsList(texts));
-  if (!calendar && !panel && !looksLikeHub(texts)) return null;
+  const about = !calendar && !panel && (looksLikeMatchup(texts) || looksLikeGrudge(texts)) ? await readPreview(passes, texts, f, games, reader, date) : undefined;
+  if (!calendar && !panel && !looksLikeHub(texts) && !about?.preview) return null;
   const own = recordsUnderNames(passes, teams, reader);
   const list = calendar || panel ? readStandingsList(passes, teams, reader) : [];
   const standings = [...list, ...own.filter((r) => !list.some((x) => x.abbr === r.abbr))].map(rowOf);
   if (panel && list.length >= 4) return { ...nothing, kind: 'standings', standings, date, table: list.map((r) => r.abbr) };
-  if (!calendar) return looksLikeHub(texts) && (own.length || date) ? { ...nothing, kind: 'hub', standings: own.map(rowOf), date } : null;
+  if (!calendar) {
+    const hub = looksLikeHub(texts) && (own.length > 0 || !!date);
+    return hub || about?.preview ? { ...nothing, kind: hub ? 'hub' : 'matchup', standings: own.map(rowOf), date, ...about } : null;
+  }
   const months: ResultRow[][] = [];
   for (const grid of findGrids(passes, season)) {
     months.push(datedResults(await readScores(grid, (boxes) => readLines(img, boxes, SCORE_CHARACTERS)), games));
@@ -470,7 +557,7 @@ export async function readSyncPhoto(file: File, f: Franchise, games: Game[], onP
     if (xfactors) return { kind: 'xfactors', text: texts[0], standings: [], results: [], roster: [], xfactors };
   }
   const listed = looksLikeStandingsList(texts) || standings.length >= 4;
-  if (looksLikeFinal(texts) || looksLikeCalendar(texts) || looksLikeBoxScores(texts) || looksLikeHub(texts) || listed) {
+  if (looksLikeFinal(texts) || looksLikeCalendar(texts) || looksLikeBoxScores(texts) || looksLikeHub(texts) || looksLikeGrudge(texts) || maybeMatchup(texts) || listed) {
     const screen = await gameScreen(listed ? 'standings' : undefined);
     // A plain table of standings may read better all at once than number by number.
     const sure = (rows: StandRow[]) => rows.filter((r) => r.status === 'ok').length;
