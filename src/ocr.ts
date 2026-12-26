@@ -211,8 +211,8 @@ function cleanEdges(grey: Uint8Array, w: number, h: number, light: number, dark:
   }
 }
 
-/** A piece of a photo with one line of text: its centre, size and slope, in pixels of the prepared image. `narrow`: letters so narrow that they read better widened. `dark`: dark text on a light label. */
-export interface LineBox { x: number; y: number; w: number; h: number; slope?: number; narrow?: boolean; dark?: boolean }
+/** A piece of a photo with one line of text: its centre, size and slope, in pixels of the prepared image. `narrow`: letters so narrow that they read better widened. `dark`: dark text on a light label. `coloured`: the text may be red, which in grey is as dark as the blue behind it. */
+export interface LineBox { x: number; y: number; w: number; h: number; slope?: number; narrow?: boolean; dark?: boolean; coloured?: boolean }
 
 const EDGE = 12;
 /** A line of light text cut out of the photo at its full size, `H` pixels high: how much ink (0–255) each pixel has. Null when nothing is written. */
@@ -232,7 +232,7 @@ export function cutLine(img: HTMLImageElement, b: LineBox, H: number): { ink: Ui
   const grey = new Uint8Array(c.width * c.height);
   const hist = new Uint32Array(256);
   for (let j = 0; j < grey.length; j++) {
-    grey[j] = Math.round(0.299 * px[j * 4] + 0.587 * px[j * 4 + 1] + 0.114 * px[j * 4 + 2]);
+    grey[j] = b.coloured ? Math.max(px[j * 4], px[j * 4 + 1], px[j * 4 + 2]) : Math.round(0.299 * px[j * 4] + 0.587 * px[j * 4 + 1] + 0.114 * px[j * 4 + 2]);
     if (b.dark) grey[j] = 255 - grey[j];
     hist[grey[j]]++;
   }

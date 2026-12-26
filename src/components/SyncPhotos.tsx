@@ -292,7 +292,7 @@ function SyncSheet({ franchise, schedule, onChange, files, onClose }: {
       : p.read?.kind === 'results' || p.read?.kind === 'calendar' ? t('{n} resultados leídos', { n: p.found })
         : p.read?.kind === 'roster' || p.read?.kind === 'xfactors' ? t('{n} jugadores leídos', { n: p.found })
           : p.read?.kind === 'final' ? p.read.results[0]?.raw ?? t('Estadísticas')
-            : t('No reconocida');
+            : p.read?.trade ? t('Traspaso') : t('No reconocida');
 
   return createPortal(
     <div className="modal top hw" onClick={onClose}>
@@ -334,7 +334,10 @@ function SyncSheet({ franchise, schedule, onChange, files, onClose }: {
             {touch && <button className="sy-add narrow" onClick={() => more.current?.click()}><Images size={16} aria-hidden />{t('Galería')}</button>}
           </div>
 
-          {photos.some((p) => p.status === 'done' && !p.read?.kind) && (
+          {photos.some((p) => p.read?.trade) && (
+            <p className="sy-hint">{t('Una foto es de un traspaso: léela en Traspasos → Asesor → «Evaluar un traspaso tuyo».')}</p>
+          )}
+          {photos.some((p) => p.status === 'done' && !p.read?.kind && !p.read?.trade) && (
             <p className="sy-hint">{t('Una foto no se ha reconocido. Hazla más recta y cerca de la tele: la clasificación, el calendario con tus resultados, el final del partido, el cuadro de playoffs o una plantilla.')}</p>
           )}
 
