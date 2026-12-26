@@ -32,6 +32,8 @@ import SyncPhotos from './SyncPhotos';
 import UploadSchedule from './UploadSchedule';
 import GameStatsCard from './GameStatsCard';
 import PreviewCard from './PreviewCard';
+import GameStoryCard from './GameStoryCard';
+import { gameStory, moodOf, teamForms } from '../gameStory';
 import { previewKeys } from '../preview';
 import { contrast } from '../teamTheme';
 import { getLang, t } from '../i18n';
@@ -59,6 +61,8 @@ export function useMatchup(franchise: Franchise, schedule: Schedule | null, focu
     return {
       me, day, games, resultOf, playoffs, spot: playoffs?.spots[gameKey(game)], game, before, rival, lines, duels, goalies,
       keys: [...(playoffs ? [] : previewKeys(franchise.previews?.[gameKey(game)])), ...gameKeys(franchise, playoffs ? NO_SCHEDULE : schedule, game, duels, goalies)],
+      // Of the regular season: in the playoffs the series tells it.
+      forms: playoffs ? undefined : teamForms(franchise, schedule, game, me.abbr, before, resultOf),
       myRecord: record(before, resultOf),
       rivalForm: realForm(schedule, game.rival, game.date),
       series: { i: series.findIndex((g) => gameKey(g) === gameKey(game)) + 1, n: series.length, real: record(series, realResult), mine: record(series, resultOf) },
@@ -108,6 +112,8 @@ function MatchHeader({ franchise, m, label, action, below, seriesScore, onScore 
     before: m.before!.map((x) => ({ game: x, result: m.resultOf(x) })),
     myGoalie: m.goalies!.mine, theirGoalie: m.goalies!.theirs,
     mine: standingOf(franchise, save, m.me.abbr), theirs: standingOf(franchise, save, g.rival),
+    // Real life's form is not the one of your save.
+    moods: m.forms && !m.forms.theirs.real ? [moodOf(m.forms.mine), moodOf(m.forms.theirs)] : undefined,
   });
   // Playoff games have no point for losing in overtime.
   const recordText = (abbr: string, or: Record3) => { if (playoffs) return playoffs.recordOf(abbr).join('-'); const wl = wlOf(abbr, or); return wl && wlo(wl); };
@@ -657,6 +663,8 @@ export function GameDayPage({ franchise, onChange, onBack, showBack, onOpenBrack
         <MatchHeader franchise={franchise} m={m} label={gameLabel(m.game, m.day)} onScore={() => setScoring(true)}
           below={spot && playoffs && <SeriesStrip view={playoffs.viewOf(spot.series)} nextLabel={next && stripDay(next.game, m.day)} selected={gameKey(m.game)} onPick={setPicked} />} />
       </section>
+
+      {m.forms && !m.resultOf(m.game) && <GameStoryCard story={gameStory(franchise, schedule, { game: m.game, me: m.me, rival: m.rival, teams: teamsOf(franchise), before: m.before!, resultOf: m.resultOf, forms: m.forms, rows, preview: franchise.previews?.[gameKey(m.game)] })} />}
 
       {!playoffs && franchise.gameStats?.[gameKey(m.game)] && <GameStatsCard stats={franchise.gameStats[gameKey(m.game)]} me={m.me} rival={m.rival} rivalAbbr={m.game.rival} ca={ca} cb={cb} />}
 

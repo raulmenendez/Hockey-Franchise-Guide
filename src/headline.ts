@@ -19,6 +19,8 @@ interface HeadlineInput {
   /** Places in your standings; left out while a division is half empty or the season is young */
   mine?: Standing;
   theirs?: Standing;
+  /** How each team is doing in your save, yours first (see src/gameStory.ts) */
+  moods?: ['up' | 'down' | null, 'up' | 'down' | null];
 }
 export interface Standing { league: string; division: string; rank: number }
 
@@ -61,6 +63,9 @@ export function gameHeadline(x: HeadlineInput): string {
     if (rivals && mine.rank <= 2 && theirs.rank <= 2) return t('Los {me} y los {them} se juegan el liderato de la {div}', { me, them, div: place(mine) });
     if (!rivals && mine.rank === 1 && theirs.rank === 1) return t('Los {me} contra los {them}: duelo entre líderes de división', { me, them });
   }
+  const [mood, theirMood] = x.moods ?? [];
+  if (mood === 'up' && theirMood === 'down') return t('Los {me} llegan lanzados y los {them}, en caída', { me, them });
+  if (mood === 'down' && theirMood === 'up') return t('Los {me} llegan en caída y los {them}, lanzados', { me, them });
   if (!run.won && run.n >= 3) return t('Los {me} quieren cortar ante los {them} una racha de {n} derrotas', { me, them, n: run.n });
   const met = before.filter((b) => b.game.rival === game.rival && b.result);
   if (met.length && !won(met[met.length - 1].result!)) return t('Los {me} buscan la revancha ante los {them}', { me, them });

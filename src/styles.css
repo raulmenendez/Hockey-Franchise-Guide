@@ -1839,3 +1839,14 @@ button.ln-spot:hover { background: color-mix(in srgb, var(--muted) 12%, transpar
 .dp-form { display: flex; flex-wrap: wrap; gap: 0.4rem; padding: 0.4rem 0 0.2rem; }
 .dp-form .mpick { flex: 1 1 100%; }
 .dp-form > button { min-height: 40px; }
+/* The preview as news */
+.nw-card { container-type: inline-size; } .nw-card p { margin: 0; font-size: 0.95rem; line-height: 1.55; text-wrap: pretty; } .hw .nw-card p.nw-lead { font-size: 1.05rem; font-weight: 600; line-height: 1.45; }
+.nw-team { margin-top: 1rem; padding-top: 1rem; border-top: 1px solid var(--line); }
+.nw-head { display: flex; align-items: center; gap: 0.6rem; } .nw-head h4 { margin: 0; font-family: var(--f-cond); font-size: 1.25rem; font-weight: 700; line-height: 1.15; }
+.nw-last { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; margin: 0.55rem 0; font-size: 0.8rem; color: var(--muted); } .nw-last > span { margin-right: 0.35rem; }
+.hw .nw-last i { display: grid; place-items: center; min-width: 26px; height: 24px; padding: 0 4px; border-radius: 6px; color: #fff; font-size: 0.76rem; font-style: normal; font-weight: 700; }
+.nw-last .w { background: #15803d; } .nw-last .l { background: #b91c1c; } .nw-last .o { background: #8a5a00; }
+.hw .nw-card p.small-print { margin-top: 0.9rem; font-size: 0.8rem; }
+@container (min-width: 620px) { .nw-teams { display: grid; grid-template-columns: 1fr 1fr; gap: 0 1.5rem; } }
+.hw .nw-fold { display: flex; align-items: center; gap: 0.35rem; width: calc(100% + 1rem); min-height: 44px; margin: -0.6rem -0.5rem 0; padding: 0 0.5rem; border: none; background: none; color: var(--muted); text-align: left; }
+.nw-fold .sectiontitle { flex: 1; margin: 0; } .nw-fold small { font-size: 0.8rem; } .nw-fold svg { transform: rotate(180deg); transition: transform 0.15s; } .folded .nw-fold svg { transform: none; } .folded .nw-fold { margin-bottom: -0.6rem; }
