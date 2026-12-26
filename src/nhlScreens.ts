@@ -119,14 +119,27 @@ export function readStandingsList(passes: OcrWord[][], teams: LeagueTeam[], read
   const pitch = median(rows.slice(1).map((r, i) => r.y - rows[i].y));
   const h = median(names.map((n) => n.h));
   const digits = passes.flat().filter((w) => /^\d{1,2}$/.test(w.text) && w.y1 - w.y0 < pitch).map((w) => ({ n: w.text, ...mid(w) }));
-  // Each number belongs to the row beside it; how far they drift from it says how much the photo leans.
-  const beside = digits.flatMap((d) => {
-    const r = rows.filter((x) => d.x > x.x).sort((a, b) => Math.abs(a.y - d.y) - Math.abs(b.y - d.y))[0];
-    return r && Math.abs(r.y - d.y) < pitch / 2 ? [{ ...d, row: r, lean: (d.y - r.y) / (d.x - r.x) }] : [];
-  });
-  if (beside.length < rows.length) return [];
-  const slope = median(beside.map((d) => d.lean));
-  const cells = beside.filter((d) => Math.abs(d.row.y + slope * (d.x - d.row.x) - d.y) < pitch * 0.35);
+  // Each number belongs to the row beside it. A photo taken from one side makes the rows lean, and not all the
+  // same: the lean of the first and of the last one that leave the most numbers on a row.
+  const y0 = rows[0].y, span = rows[rows.length - 1].y - y0;
+  const rowOfDigit = (d: { x: number; y: number }, top: number, bottom: number) => {
+    let row = rows[0], off = Infinity;
+    for (const r of rows) {
+      const o = Math.abs(r.y + (top + (bottom - top) * ((r.y - y0) / span)) * (d.x - r.x) - d.y);
+      if (d.x > r.x && o < off) { row = r; off = o; }
+    }
+    return { row, off };
+  };
+  let lean = { top: 0, bottom: 0, score: -1 };
+  for (let i = -20; i <= 20; i++) for (let j = -20; j <= 20; j++) {
+    const top = i * 0.005, bottom = j * 0.005;
+    const near = digits.reduce((sum, d) => sum + Math.max(0, 1 - (rowOfDigit(d, top, bottom).off / (pitch * 0.35)) ** 2), 0);
+    const score = near * (1 - (Math.abs(top) + Math.abs(bottom)) * 0.5);
+    if (score > lean.score) lean = { top, bottom, score };
+  }
+  const slopeAt = (y: number) => lean.top + (lean.bottom - lean.top) * ((y - y0) / span);
+  const cells = digits.flatMap((d) => { const { row, off } = rowOfDigit(d, lean.top, lean.bottom); return off < pitch * 0.35 ? [{ ...d, row }] : []; });
+  if (cells.length < rows.length) return [];
   // The five columns are evenly spaced. The one of a single figure is often missed, so its place comes from the others;
   // a photo that leans moves them a little row by row.
   const seen = groups(cells, (d) => d.x, h * 0.7).filter((g) => new Set(g.map((d) => d.row.abbr)).size >= 2).map((g) => ({ n: g.length, x: median(g.map((d) => d.x)) }));
@@ -144,7 +157,7 @@ export function readStandingsList(passes: OcrWord[][], teams: LeagueTeam[], read
     const at = [0, 1, 2, 3, 4].map((k) => (y: number) => x0 + k * step + drift * (y - middle));
     const strips = rows.map((r): LineBox => {
       const from = at[0](r.y) - step * 0.6, to = at[4](r.y) + step * 0.6, x = (from + to) / 2;
-      return { x, y: r.y + slope * (x - r.x), w: to - from, h: Math.min(h * 1.6, pitch * 0.95), slope };
+      return { x, y: r.y + slopeAt(r.y) * (x - r.x), w: to - from, h: Math.min(h * 1.6, pitch * 0.95), slope: slopeAt(r.y) };
     });
     const columnOf = (x: number, y: number) => { const i = at.findIndex((f) => Math.abs(f(y) - x) < step * 0.4); return i < 0 ? null : i; };
     const votes = rows.map(() => at.map(() => new Map<number, number>()));
@@ -171,6 +184,9 @@ export function readStandingsList(passes: OcrWord[][], teams: LeagueTeam[], read
   const best = tried.sort((a, b) => b.support - a.support)[0];
   return (best?.found ?? []).flatMap((s) => (s.columns < 3 ? [] : [{ abbr: s.abbr, w: s.w, l: s.l, otl: s.otl, sure: s.columns >= 4 }]));
 }
+
+/** Does it look like that list, on its own or beside something else? Its title, or the headings of its columns. */
+export const looksLikeStandingsList = (texts: string[]) => texts.some((t) => /team\s+standings/i.test(t) || /\bL\s+OTL\s+PTS\b/i.test(t));
 
 /** Does a reading look like Box Scores? Its title, or many records with their team above. */
 export const looksLikeBoxScores = (texts: string[]) => texts.some((t) => /box\s+scores/i.test(t)) || texts.some((t) => (t.match(/\bGW[EG]\b/g) ?? []).length >= 3);
