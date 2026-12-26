@@ -16,6 +16,21 @@ export type Hand = 'R' | 'L';
 
 /** Goals [yours, the rival's]; a third value of 1 = decided in overtime or a shootout, so the loser gets a point. */
 export type Score = [number, number, number?];
+/** A number of a team and its place in the league. */
+export interface TeamNumber { value: string; rank?: number }
+export type PreviewStat = 'goalsFor' | 'goalsAgainst' | 'powerPlay' | 'penaltyKill';
+export interface TeamLeader { name: string; points?: number }
+/** What the game shows before one of your games (see src/preview.ts). In every pair, yours first. */
+export interface GamePreview {
+  stats?: Partial<Record<PreviewStat, [TeamNumber, TeamNumber]>>;
+  leaders?: [TeamLeader, TeamLeader];
+  /** Games won by each one against the other this season */
+  record?: [number, number];
+  /** Goals of their last game */
+  last?: [number, number];
+  /** First star of that game, with the numbers the screen gives him. `team`: abbreviation */
+  star?: { name: string; team?: string; stats: { label: string; value: string }[] };
+}
 /** Team stats at the end of a game (see src/gameStats.ts). */
 export type StatKey = 'shots' | 'hits' | 'attack' | 'passing' | 'faceoffs' | 'penalties' | 'powerPlays' | 'powerPlayTime' | 'shorthanded';
 /** As the game writes them («27», «11:54», «82.1%», «0/2»): yours and the rival's. '' = not known. */
@@ -176,6 +191,8 @@ export interface Franchise {
   leagueResults?: Record<string, Score>;
   /** Team stats of the games in your save, keyed by gameKey() */
   gameStats?: Record<string, GameStats>;
+  /** What the game says before your games, keyed by gameKey() */
+  previews?: Record<string, GamePreview>;
   /** Standings of your save, read from a photo or typed: W-L-OTL by team abbreviation */
   saveStandings?: {
     date: string;

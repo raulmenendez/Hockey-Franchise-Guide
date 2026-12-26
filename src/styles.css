@@ -1795,3 +1795,7 @@ button.ln-spot:hover { background: color-mix(in srgb, var(--muted) 12%, transpar
 .sy-league small { flex: none; width: 3.4rem; color: var(--muted); font-size: 0.76rem; } .sy-rows.sy-league .sy-team { flex: 1; text-align: center; } .sy-rows.sy-league input[inputmode='numeric'] { width: 2.4rem; }
 .sy-league label { flex: none; display: flex; align-items: center; gap: 0.25rem; margin: 0 0 0 0.3rem; font-size: 0.76rem; font-weight: 400; color: var(--muted); }
 .fx-ot { margin: 0.15rem 0 0; font-size: 0.74rem; color: var(--muted); text-align: center; }
+.pv-card .gs-row small.pv-rank { display: block; text-align: inherit; font-family: var(--f-text, inherit); font-weight: 400; }
+.pv-card .gs-row b.pv-name { font-size: 1rem; line-height: 1.25; } .pv-card .rg-teams { padding-top: 0.4rem; }
+.pv-star { margin: 0; padding-top: 0.5rem; border-top: 1px solid var(--line); font-size: 0.88rem; line-height: 1.45; } .pv-star small { display: block; color: var(--muted); font-size: 0.82rem; }
+.sy-stats .sy-name { display: grid; grid-template-columns: 1fr 1.4fr; align-items: center; gap: 0.2rem 0.5rem; margin: 0; padding: 0.2rem 0; font-weight: 400; } .sy-name span, .sy-stats .sy-name input { grid-column: auto; grid-row: auto; } .sy-stats .sy-name input { text-align: left; } .sy-name small { grid-column: 1 / -1; }
