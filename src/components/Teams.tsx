@@ -44,15 +44,15 @@ type Mode = 'start' | 'live' | 'real';
 const changesText = (n: number) => (n === 1 ? t('1 cambio') : t('{n} cambios', { n }));
 
 /**
- * Plantillas, as in the basketball app: one team in detail or the 32 of them. It opens on yours, and
- * any other shows the same: its stars, its players and what it lacks by position.
+ * Plantillas, as in the basketball app: one team in detail or the 32 of them. It opens on all of them, and
+ * each one shows the same: its stars, its players and what it lacks by position.
  */
 export default function Teams({ franchise, changes, onChange, onOpenMove, onSelect, onAdd, onPhoto, file, real, reality, onOpenGaps, wide }: Props) {
   const [picked, setMode] = useState<Mode>('live');
   const mode = file && real ? picked : 'live';
   const me = myTeam(franchise);
   const teams = teamsOf(franchise);
-  const [layout, setLayout] = useState<'team' | 'all'>('team');
+  const [layout, setLayout] = useState<'team' | 'all'>('all');
   const [view, setView] = useState<'players' | 'positions'>('players');
   const [teamId, setTeamId] = useState(me?.id ?? teams[0]?.id);
   const team = teams.find((x) => x.id === teamId) ?? me ?? teams[0];

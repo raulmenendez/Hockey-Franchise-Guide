@@ -15,6 +15,8 @@ import { CloudSyncPanel } from './CloudSync';
 import { useCloudSync } from '../cloud/sync';
 import Preferences from './Preferences';
 import SaveInfo from './SaveInfo';
+import InstallButton from './InstallButton';
+import { Legal } from './SourcesDialog';
 import TeamBadge from './TeamBadge';
 
 export type Tab = 'agenda' | 'trades' | 'signings' | 'retirements' | 'roster' | 'freeAgents' | 'draft' | 'photo' | 'data' | 'setup' | 'gameday' | 'standings' | 'log';
@@ -221,6 +223,7 @@ function Backup({ franchise, onChange, onDelete, onDone }: { franchise: Franchis
   };
   return (
     <div className="mn-backup">
+      <InstallButton />
       <p className="muted">{synced ? t('Tus partidas se guardan en este dispositivo y en tu cuenta. Exporta una copia si quieres guardarla aparte.') : t('Los datos se guardan solo en este dispositivo. Exporta una copia para pasarla a otro (del PC al móvil, por ejemplo).')}</p>
       <div className="mn-two">
         <button onClick={() => { downloadJson(`${franchise.team}-${franchise.season}.json`.replace(/\s+/g, '_'), franchise); notify(t('Copia exportada.')); }}><Ic as={Download} />{t('Exportar')}</button>
@@ -228,6 +231,7 @@ function Backup({ franchise, onChange, onDelete, onDone }: { franchise: Franchis
       </div>
       <button className="danger" onClick={onDelete}><Ic as={Trash2} />{t('Borrar franquicia')}</button>
       <p className="muted">{t('Versión')} {APP_VERSION}</p>
+      <Legal onOpen={onDone} />
     </div>
   );
 }

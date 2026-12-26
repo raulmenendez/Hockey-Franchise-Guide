@@ -40,9 +40,12 @@ export function realLines(s: Schedule, before: string): RealLine[] {
   });
 }
 
-/** Order of the standings: points, then fewer games played, then wins in regulation (when known) and wins. */
+/**
+ * Order of the standings: points, then fewer games played, then wins in regulation and wins. In your save the
+ * wins in regulation are not known: 0 there, and level teams keep the order of its rows (see src/saveStandings.ts).
+ */
 export const byPts = <T extends Record3 & { rw?: number }>(a: T, b: T) =>
-  points(b) - points(a) || played(a) - played(b) || (b.rw ?? 0) - (a.rw ?? 0) || b.w - a.w;
+  points(b) - points(a) || played(a) - played(b) || (a.rw === undefined || b.rw === undefined ? 0 : b.rw - a.rw || b.w - a.w);
 
 /** Seeds of a conference, best first inside each group (see src/playoffs.ts for the bracket they make). */
 export interface Places { /** The first three of each division, best division first */ divisions: string[][]; wild: string[] }

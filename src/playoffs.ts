@@ -46,7 +46,7 @@ type Line = Record3 & { abbr: string };
 
 /**
  * The eight seeds of a conference. Empty until every team of it has its record. Teams level on points and
- * games go by wins (the app does not know every tiebreaker: the seeds can be corrected).
+ * games keep the order of the standings (the photo's, or the one you set).
  */
 export function seedOrder(lines: Line[], teams: LeagueTeam[], k: LeagueKey): string[] {
   const league = teams.filter((x) => x.league === leagueName(k));
@@ -131,10 +131,31 @@ export function buildBracket(seeds: Record<LeagueKey, string[]>, scoreOf: (key: 
   return { rounds, seedOf, final: make('F', null, 4, rounds.E[2][0].winner, rounds.W[2][0].winner) };
 }
 
-/** The seeds of your save: the ones you fixed, else those of its standings. */
-export function saveSeeds(p: SavePlayoffs, rows: Record<string, Rec> | undefined, teams: LeagueTeam[]): Record<LeagueKey, string[]> {
-  const of = (k: LeagueKey) => p.seeds?.[k] ?? seedOrder(linesOf(rows), teams, k);
+type Rows = Record<string, Rec> | undefined;
+type Seeds = Record<LeagueKey, string[]>;
+
+/** The seeds the standings give now; the noted ones where the standings do not have the whole conference. */
+export function standingsSeeds(p: SavePlayoffs, rows: Rows, teams: LeagueTeam[]): Seeds {
+  const of = (k: LeagueKey) => {
+    const now = seedOrder(linesOf(rows), teams, k);
+    const noted = p.seeds?.[k];
+    return noted && now.length < noted.filter(Boolean).length ? noted : now;
+  };
   return { E: of('E'), W: of('W') };
+}
+
+/** The seeds of your save: the ones you corrected by hand, else those of its standings. */
+export function saveSeeds(p: SavePlayoffs, rows: Rows, teams: LeagueTeam[]): Seeds {
+  const now = standingsSeeds(p, rows, teams);
+  return p.auto || !p.seeds ? now : { E: p.seeds.E ?? now.E, W: p.seeds.W ?? now.W };
+}
+
+const sameSeeds = (a: string[], b: string[]) => Array.from({ length: SEEDS }, (_, i) => (a[i] ?? '') === (b[i] ?? '')).every(Boolean);
+
+/** Conferences where the seeds you have are not the ones of the standings, and you have not said to keep them. */
+export function seedsBehind(p: SavePlayoffs, rows: Rows, teams: LeagueTeam[]): LeagueKey[] {
+  const mine = saveSeeds(p, rows, teams), now = standingsSeeds(p, rows, teams);
+  return LEAGUE_KEYS.filter((k) => !sameSeeds(mine[k], now[k]) && !(p.seen?.[k] && sameSeeds(p.seen[k], now[k])));
 }
 
 /** Your save's bracket. A typed score counts while the same two teams meet there and your games do not go further. */
@@ -148,6 +169,28 @@ export function saveBracket(p: SavePlayoffs, seeds: Record<LeagueKey, string[]>)
 }
 
 export const allSeries = (b: Bracket) => [...b.rounds.E.flat(), ...b.rounds.W.flat(), b.final];
+
+const pairIs = (s: { a?: string; b?: string }, x: string, y: string) => (s.a === x && s.b === y) || (s.a === y && s.b === x);
+
+/** Your playoff games between teams that meet in this bracket: the others are kept, but do not count. */
+export const countedGames = (b: Bracket, p: SavePlayoffs): PlayoffGame[] => {
+  const list = allSeries(b);
+  return (p.games ?? []).filter((g) => list.some((s) => pairIs(s, g.team, g.rival)));
+};
+
+/** Scores you noted, typed or game by game, for two teams that do not meet in this bracket. */
+export function strayScores(b: Bracket, p: SavePlayoffs): { a: string; b: string; x: number; y: number }[] {
+  const list = allSeries(b);
+  const out = Object.entries(p.series ?? {}).filter(([key, v]) => !list.some((s) => s.key === key && pairIs(s, v.a, v.b))).map(([, v]) => v);
+  const counted = countedGames(b, p);
+  for (const g of p.games ?? []) {
+    if (counted.includes(g) || out.some((v) => pairIs(v, g.team, g.rival))) continue;
+    const games = gamesBetween(p, g.team, g.rival);
+    const x = games.filter((r) => r.goals > r.rivalGoals).length;
+    out.push({ a: g.team, b: g.rival, x, y: games.length - x });
+  }
+  return out;
+}
 
 /** The latest series with that team in it. */
 export function seriesOfTeam(b: Bracket, team?: string): Series | undefined {
@@ -164,6 +207,33 @@ export function homeIce(s: Series, b: Bracket, rows: Record<string, Rec> | undef
   }
   const [ra, rb] = [rows?.[s.a], rows?.[s.b]];
   if (!ra || !rb) return undefined;
-  const order = byPts(toRecord(ra), toRecord(rb));
+  // Level: in the conference the order of the standings says it; in the Final, the wins.
+  const abbrs = Object.keys(rows ?? {});
+  const order = byPts(toRecord(ra), toRecord(rb)) || (s.league ? abbrs.indexOf(s.a) - abbrs.indexOf(s.b) : rb[0] - ra[0]);
   return order === 0 ? undefined : order < 0 ? s.a : s.b;
+}
+
+/**
+ * What to save when the whole bracket is read from a photo. The conferences whose seeds are already the ones
+ * of your bracket go on following the standings; others are kept as corrected by hand. A score only counts
+ * for your own series when your games of Game Day do not say it already.
+ */
+export function withPhoto(p: SavePlayoffs, rows: Rows, teams: LeagueTeam[], read: Seeds, scores: NonNullable<SavePlayoffs['series']>, me?: string): SavePlayoffs {
+  const mine = saveSeeds(p, rows, teams);
+  const seeds = { E: [...mine.E], W: [...mine.W] };
+  for (const k of LEAGUE_KEYS) seeds[k] = Array.from({ length: SEEDS }, (_, i) => read[k][i] || mine[k][i] || '');
+  const corrected = LEAGUE_KEYS.some((k) => !sameSeeds(seeds[k], mine[k]));
+  const series = { ...p.series };
+  for (const [key, v] of Object.entries(scores)) {
+    const old = series[key];
+    // Another pairing now: that score was of a series that is not played.
+    if (old && !pairIs(old, v.a, v.b)) delete series[key];
+    if (v.x + v.y === 0) continue;
+    if (me === v.a || me === v.b) {
+      const [x, y] = playedScore(gamesBetween(p, v.a, v.b));
+      if (x + y >= v.x + v.y) continue;
+    }
+    series[key] = v;
+  }
+  return { ...p, seeds, ...(corrected ? { auto: false, seen: standingsSeeds(p, rows, teams) } : { auto: p.seeds ? p.auto : true }), series };
 }

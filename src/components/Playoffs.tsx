@@ -1,16 +1,16 @@
-import { ChevronRight, ListOrdered, Minus, Plus, Trophy, X } from 'lucide-react';
+import { ChevronRight, ListOrdered, Minus, Plus, X } from 'lucide-react';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { myTeam, nickname, teamByAbbr, teamsOf } from '../league';
 import { useLogos } from '../logos';
 import {
-  HOME_PATTERN, LEAGUE_KEYS, SEEDS, WINS, allSeries, buildBracket, gamesBetween, homeIce, leagueKey, leagueName, nextGameDay, playedScore, playoffsEnd,
-  playoffsOf, playoffsStart, saveBracket, saveSeeds, seedLabel, seedOrder, seriesOfTeam, type Bracket, type Series,
+  HOME_PATTERN, LEAGUE_KEYS, SEEDS, WINS, allSeries, buildBracket, countedGames, gamesBetween, homeIce, leagueKey, leagueName, nextGameDay, playedScore, playoffsEnd,
+  playoffsOf, playoffsStart, saveBracket, saveSeeds, seedLabel, seedOrder, seedsBehind, seriesOfTeam, standingsSeeds, strayScores, type Bracket, type Series,
 } from '../playoffs';
 import type { RealLine } from '../realLeague';
 import { shortDate } from '../schedule';
 import type { Franchise, LeagueKey, PlayoffGame, Rec, SavePlayoffs } from '../types';
-import { t } from '../i18n';
+import { getLang, t } from '../i18n';
 import { Ic } from './Icon';
 
 type Rows = Record<string, Rec>;
@@ -18,7 +18,7 @@ type Rows = Record<string, Rec>;
 /* Pieces --------------------------------------------------------------------- */
 
 /** Team badge at any size; a dashed box while the team is not known. */
-function Crest({ franchise, id, size, dim, mine }: { franchise: Franchise; id?: string; size: number; dim?: boolean; mine?: boolean }) {
+export function Crest({ franchise, id, size, dim, mine }: { franchise: Franchise; id?: string; size: number; dim?: boolean; mine?: boolean }) {
   const logos = useLogos();
   const team = id ? teamByAbbr(franchise, id) : undefined;
   const box: CSSProperties = { width: size, height: size, fontSize: Math.round(size * 0.34) };
@@ -32,7 +32,7 @@ function Crest({ franchise, id, size, dim, mine }: { franchise: Franchise; id?: 
   );
 }
 
-const nameOf = (f: Franchise, id?: string) => {
+export const nameOf = (f: Franchise, id?: string) => {
   const team = id ? teamByAbbr(f, id) : undefined;
   return team ? nickname(team) : id ?? t('Por decidir');
 };
@@ -45,7 +45,7 @@ export function titleOf(s: Series) {
 }
 
 /** "Bruins 2-1 Sabres", with the team given (or the one ahead) first. */
-function lineOf(f: Franchise, s: Series, first?: string) {
+export function lineOf(f: Franchise, s: Series, first?: string) {
   const flip = first ? first === s.b : s.y > s.x;
   return flip ? `${nameOf(f, s.b)} ${s.y}-${s.x} ${nameOf(f, s.a)}` : `${nameOf(f, s.a)} ${s.x}-${s.y} ${nameOf(f, s.b)}`;
 }
@@ -189,7 +189,7 @@ function WideBracket({ franchise, bracket, width: W, onOpen }: DrawProps) {
   );
 }
 
-function BracketPanel(props: Omit<DrawProps, 'width'>) {
+export function BracketPanel({ bare, ...props }: Omit<DrawProps, 'width'> & { /** Without a card of its own */ bare?: boolean }) {
   const ref = useRef<HTMLDivElement>(null);
   const [width, setWidth] = useState(0);
   useLayoutEffect(() => {
@@ -201,11 +201,8 @@ function BracketPanel(props: Omit<DrawProps, 'width'>) {
     o.observe(el);
     return () => o.disconnect();
   }, []);
-  return (
-    <section className="st-card po-panel">
-      <div ref={ref}>{width > 0 && (width < 600 ? <VerticalBracket {...props} width={Math.min(width, 460)} /> : <WideBracket {...props} width={width} />)}</div>
-    </section>
-  );
+  const body = <div ref={ref}>{width > 0 && (width < 600 ? <VerticalBracket {...props} width={Math.min(width, 460)} /> : <WideBracket {...props} width={width} />)}</div>;
+  return bare ? body : <section className="st-card po-panel">{body}</section>;
 }
 
 /* The views ------------------------------------------------------------------ */
@@ -240,9 +237,17 @@ export function MyPlayoffs({ franchise, rows, onChange }: { franchise: Franchise
   const [open, setOpen] = useState<string | null>(null);
   const [editing, setEditing] = useState(false);
   const save = (patch: Partial<SavePlayoffs>) => onChange({ ...franchise, playoffs: { ...saved, ...patch } });
+  const teams = teamsOf(franchise);
+  const now = standingsSeeds(saved, rows, teams);
+  const follow = { seeds: now, auto: true, seen: undefined };
+  // The standings changed after the seeds were set.
+  const behind = seedsBehind(saved, rows, teams);
+  const stray = strayScores(bracket, saved);
+  const lose = behind.length ? strayScores(saveBracket(saved, now), saved).length - stray.length : 0;
+  const moved = behind.flatMap((k) => now[k].flatMap((id, i) => (id && seeds[k][i] !== id ? [`${nameOf(franchise, id)} ${seedLabel(i + 1)}${i < 6 && getLang() === 'es' ? '.º' : ''}`] : [])));
 
   const seedsSheet = editing && (
-    <SeedsSheet franchise={franchise} seeds={seeds} onSave={(s) => save({ seeds: s })}
+    <SeedsSheet franchise={franchise} seeds={seeds} onSave={(s) => save({ seeds: s, auto: false, seen: now })}
       onReset={franchise.playoffs ? () => onChange({ ...franchise, playoffs: undefined }) : undefined} onClose={() => setEditing(false)} />
   );
   if (!LEAGUE_KEYS.some((k) => seeds[k].some(Boolean))) {
@@ -250,7 +255,7 @@ export function MyPlayoffs({ franchise, rows, onChange }: { franchise: Franchise
       <>
         <section className="st-card st-empty">
           <h2>{t('El cuadro sale de tu clasificación')}</h2>
-          <p>{t('Lee una foto de la clasificación completa de cada conferencia o pon tú los ocho puestos.')}</p>
+          <p>{t('Lee una foto del cuadro o de la clasificación completa de cada conferencia, o pon tú los ocho puestos.')}</p>
           <button className="tool" onClick={() => setEditing(true)}><Ic as={ListOrdered} />{t('Poner los puestos')}</button>
         </section>
         {seedsSheet}
@@ -264,12 +269,24 @@ export function MyPlayoffs({ franchise, rows, onChange }: { franchise: Franchise
 
   return (
     <>
+      {behind.length > 0 && (
+        <section className="po-behind" role="status">
+          <b>{t('Tu clasificación ha cambiado y el cuadro no')}</b>
+          <p>{t('En tu clasificación, ahora: {teams}.', { teams: moved.join(', ') })}</p>
+          {lose > 0 && <p>{lose === 1 ? t('1 marcador que pusiste es de un cruce que cambia y dejará de contar.') : t('{n} marcadores que pusiste son de cruces que cambian y dejarán de contar.', { n: lose })}</p>}
+          <div>
+            <button type="button" className="po-cta" onClick={() => save(follow)}>{t('Actualizar el cuadro')}</button>
+            <button type="button" onClick={() => save({ seen: now })}>{t('Dejarlo así')}</button>
+          </div>
+        </section>
+      )}
       <BracketPanel franchise={franchise} bracket={bracket} onOpen={(s) => setOpen(s.key)} />
       {mine && <MySeries franchise={franchise} s={mine} onOpen={() => setOpen(mine.key)} />}
       <p className="st-note">
-        {!saved.seeds && `${t('El cuadro sigue tu clasificación; los puestos se fijan al apuntar el primer resultado.')} `}
+        {(!saved.seeds || saved.auto) && `${t('El cuadro sigue tu clasificación, también si la corriges después.')} `}
+        {stray.length > 0 && `${t('No cuentan, porque esos equipos ya no se cruzan: {list}.', { list: stray.map((v) => `${nameOf(franchise, v.a)} ${v.x}-${v.y} ${nameOf(franchise, v.b)}`).join(', ') })} `}
         {incomplete && `${t('Faltan equipos: completa tu clasificación o corrige los puestos.')} `}
-        {formatText()} {t('Toca una serie para apuntarla.')}
+        {formatText()} {t('Toca una serie para apuntarla, o lee una foto del cuadro entero.')}
       </p>
       <p className="st-note"><button className="st-link" onClick={() => setEditing(true)}>{t('Corregir los puestos')}</button></p>
       {shown && <SeriesEditor key={shown.key} franchise={franchise} s={shown} bracket={bracket} seeds={seeds} rows={rows} onChange={onChange} onClose={() => setOpen(null)} />}
@@ -279,13 +296,14 @@ export function MyPlayoffs({ franchise, rows, onChange }: { franchise: Franchise
 }
 
 /** The sheet of a series, saving what you note in it. */
-function SeriesEditor({ franchise, s, bracket, seeds, rows, onChange, onClose }: {
-  franchise: Franchise; s: Series; bracket: Bracket; seeds: Record<LeagueKey, string[]>; rows?: Rows; onChange: (f: Franchise) => void; onClose: () => void;
+function SeriesEditor({ franchise, s, bracket, seeds, rows, noting, onChange, onClose }: {
+  franchise: Franchise; s: Series; bracket: Bracket; seeds: Record<LeagueKey, string[]>; rows?: Rows; noting?: boolean; onChange: (f: Franchise) => void; onClose: () => void;
 }) {
   const saved = playoffsOf(franchise);
-  const save = (patch: Partial<SavePlayoffs>) => onChange({ ...franchise, playoffs: { ...saved, ...{ seeds }, ...patch } });
+  // Noting a result keeps the seeds, but the bracket goes on following the standings unless you corrected them.
+  const save = (patch: Partial<SavePlayoffs>) => onChange({ ...franchise, playoffs: { ...saved, seeds, auto: saved.seeds ? saved.auto : true, ...patch } });
   return (
-    <SeriesSheet franchise={franchise} s={s} bracket={bracket} rows={rows} onClose={onClose}
+    <SeriesSheet franchise={franchise} s={s} bracket={bracket} rows={rows} noting={noting} onClose={onClose}
       onScore={(x, y) => {
         const series = { ...saved.series };
         if (x + y === 0) delete series[s.key];
@@ -300,13 +318,13 @@ function SeriesEditor({ franchise, s, bracket, seeds, rows, onChange, onClose }:
   );
 }
 
-/** A series of your bracket by its key, to note it from Game Day. */
-export function MySeriesSheet({ franchise, seriesKey, rows, onChange, onClose }: { franchise: Franchise; seriesKey: string; rows?: Rows; onChange: (f: Franchise) => void; onClose: () => void }) {
+/** A series of your bracket by its key, to note it from the Agenda and Game Day. */
+export function MySeriesSheet({ franchise, seriesKey, rows, noting, onChange, onClose }: { franchise: Franchise; seriesKey: string; rows?: Rows; /** Straight to the result of your next game */ noting?: boolean; onChange: (f: Franchise) => void; onClose: () => void }) {
   const saved = playoffsOf(franchise);
   const seeds = saveSeeds(saved, rows, teamsOf(franchise));
   const bracket = saveBracket(saved, seeds);
   const s = allSeries(bracket).find((x) => x.key === seriesKey && x.a && x.b);
-  return s ? <SeriesEditor franchise={franchise} s={s} bracket={bracket} seeds={seeds} rows={rows} onChange={onChange} onClose={onClose} /> : null;
+  return s ? <SeriesEditor franchise={franchise} s={s} bracket={bracket} seeds={seeds} rows={rows} noting={noting} onChange={onChange} onClose={onClose} /> : null;
 }
 
 /** Where your team is: its series and what to do next. */
@@ -325,24 +343,6 @@ function MySeries({ franchise, s, onOpen }: { franchise: Franchise; s: Series; o
         </small>
       </div>
       {ready && <button className={s.winner ? '' : 'po-cta'} onClick={onOpen}>{s.winner ? t('Ver') : t('Apuntar resultado')}</button>}
-    </section>
-  );
-}
-
-/** Agenda card while your save is in the playoffs. */
-export function PlayoffsCard({ franchise, rows, onOpen, onPreview }: { franchise: Franchise; rows?: Rows; onOpen: () => void; /** Opens your next game in Game Day */ onPreview?: () => void }) {
-  const me = myTeam(franchise)?.abbr;
-  const saved = playoffsOf(franchise);
-  const seeds = saveSeeds(saved, rows, teamsOf(franchise));
-  const known = LEAGUE_KEYS.some((k) => seeds[k].some(Boolean));
-  const mine = known ? seriesOfTeam(saveBracket(saved, seeds), me) : undefined;
-  return (
-    <section className="card po-agenda">
-      <h3 className="sectiontitle"><Ic as={Trophy} />{t('Playoffs')}</h3>
-      {mine ? <MySeries franchise={franchise} s={mine} onOpen={onOpen} />
-        : <p className="muted">{known ? t('Tu equipo no está en el cuadro. Puedes apuntar las series de los demás.') : t('Completa la clasificación de tu partida y la app monta el cuadro.')}</p>}
-      {onPreview && mine?.a && mine.b && !mine.winner && <button className="st-more" onClick={onPreview}>{t('Previa del partido')} ›</button>}
-      <button className="st-more" onClick={onOpen}>{t('Ver el cuadro')} ›</button>
     </section>
   );
 }
@@ -382,8 +382,8 @@ function Scoreboard({ franchise, s, bracket, first }: { franchise: Franchise; s:
   );
 }
 
-function SeriesSheet({ franchise, s, bracket, rows, onScore, onGames, onClose }: {
-  franchise: Franchise; s: Series; bracket: Bracket; rows?: Rows; onScore: (x: number, y: number) => void; onGames: (g: PlayoffGame[]) => void; onClose: () => void;
+function SeriesSheet({ franchise, s, bracket, rows, noting, onScore, onGames, onClose }: {
+  franchise: Franchise; s: Series; bracket: Bracket; rows?: Rows; noting?: boolean; onScore: (x: number, y: number) => void; onGames: (g: PlayoffGame[]) => void; onClose: () => void;
 }) {
   const me = myTeam(franchise)?.abbr;
   const mine = isIn(s, me);
@@ -407,7 +407,7 @@ function SeriesSheet({ franchise, s, bracket, rows, onScore, onGames, onClose }:
         </>
       ) : (
         <>
-          <GameList franchise={franchise} s={s} bracket={bracket} me={me!} rival={rival} rows={rows} onGames={onGames} />
+          <GameList franchise={franchise} s={s} bracket={bracket} me={me!} rival={rival} rows={rows} noting={noting} onGames={onGames} />
           <button type="button" className="st-link po-switch" onClick={() => setScoreOnly(true)}>{t('Poner solo el marcador de la serie')}</button>
         </>
       )}
@@ -451,16 +451,18 @@ function ScoreEditor({ franchise, s, first, onSave }: { franchise: Franchise; s:
 }
 
 /** Your series: each game with where it is played and its score. */
-function GameList({ franchise, s, bracket, me, rival, rows, onGames }: {
-  franchise: Franchise; s: Series; bracket: Bracket; me: string; rival: string; rows?: Rows; onGames: (g: PlayoffGame[]) => void;
+function GameList({ franchise, s, bracket, me, rival, rows, noting, onGames }: {
+  franchise: Franchise; s: Series; bracket: Bracket; me: string; rival: string; rows?: Rows; noting?: boolean; onGames: (g: PlayoffGame[]) => void;
 }) {
   const saved = playoffsOf(franchise);
+  // Games against a team you no longer meet do not take a day: one noted that same day replaces them.
+  const counted = countedGames(bracket, saved);
   const all = saved.games ?? [];
   const played = gamesBetween(saved, me, rival);
   const others = all.filter((g) => !((g.team === me && g.rival === rival) || (g.team === rival && g.rival === me)));
-  const taken = new Set(all.filter((g) => g.team === me || g.rival === me).map((g) => g.date));
+  const taken = new Set(counted.filter((g) => g.team === me || g.rival === me).map((g) => g.date));
   const host = homeIce(s, bracket, rows);
-  const [editing, setEditing] = useState<number | null>(null);
+  const [editing, setEditing] = useState<number | null>(noting && !s.winner ? played.length : null);
   return (
     <ol className="po-games">
       {HOME_PATTERN.map((hostsHome, i) => {
@@ -482,10 +484,10 @@ function GameList({ franchise, s, bracket, me, rival, rows, onGames }: {
             </div>
             {editing === i && (g || next) && (
               <GameForm key={g?.date ?? 'new'} franchise={franchise} rival={rival} game={g} home={home ?? true}
-                day={g?.date ?? nextGameDay(saved, franchise.season, me, rival, s.round, franchise.currentDate)}
+                day={g?.date ?? nextGameDay({ ...saved, games: counted }, franchise.season, me, rival, s.round, franchise.currentDate)}
                 taken={(d) => d !== g?.date && taken.has(d)}
                 onDelete={g && (() => { onGames([...others, ...played.filter((x) => x !== g)]); setEditing(null); })}
-                onSave={(v) => { onGames([...others, ...played.filter((x) => x !== g), { ...v, team: me, rival }]); setEditing(null); }} />
+                onSave={(v) => { onGames([...others.filter((x) => counted.includes(x) || x.date !== v.date), ...played.filter((x) => x !== g), { ...v, team: me, rival }]); setEditing(null); }} />
             )}
           </li>
         );

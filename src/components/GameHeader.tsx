@@ -34,6 +34,8 @@ interface GameHeaderProps {
   score?: readonly [number, number];
   onScore?: () => void;
   /** Real-life result, series… */
+  /** Between the teams and the facts (the playoff series). */
+  below?: ReactNode;
   facts?: ReactNode;
   resultIcon?: ReactNode;
   labels: { home: string; away: string; average: string; averageTitle: string; result: string; editResult: string };
@@ -78,7 +80,7 @@ function Half({ side, bg, mine, score, lost, labels }: { side: GameHeaderSide; b
   );
 }
 
-export default function GameHeader({ icon, when, headline, outcome, action, me, rival, score, onScore, facts, resultIcon, labels }: GameHeaderProps) {
+export default function GameHeader({ icon, when, headline, outcome, action, me, rival, score, onScore, facts, below, resultIcon, labels }: GameHeaderProps) {
   const [mine, theirs] = backgrounds(me, rival);
   const resultLabel = outcome ? labels.editResult : labels.result;
   return (
@@ -95,6 +97,7 @@ export default function GameHeader({ icon, when, headline, outcome, action, me, 
         {/* VS at home, @ on the road: your team never changes side. */}
         <span className="gh-mark" aria-hidden>{me.home ? 'VS' : '@'}</span>
       </div>
+      {below}
       {(facts || onScore) && (
         <div className="gh-foot">
           <div className="gh-facts">{facts}</div>

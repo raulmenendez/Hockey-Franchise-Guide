@@ -64,7 +64,15 @@ export function Trades({ franchise, onChange, onSelect, onAdd, initialView = 'do
   const [search, setSearch] = useState(initialSearch); // player of a rumor that came true, or who is missing from his real team
   const newRumors = useNewRumors(hasRumors);
   const file = useFile<MovesFile>(loadMoves);
-  const done = (file?.moves ?? []).filter((m) => m.k === 't').length;
+  const [depth, setDepth] = useState(showAll);
+  // As many as the list shows: without the depth ones, unless you ask for them.
+  const done = useMemo(() => {
+    const trades = (file?.moves ?? []).filter((m) => m.k === 't');
+    if (depth || !file) return trades.length;
+    const index = indexMoves(franchise, file.moves);
+    const me = myTeam(franchise)?.abbr;
+    return trades.filter((m) => isKeyMove(m, index, me)).length;
+  }, [file, franchise, depth]);
   return (
     <>
       <PageHead title={tx('Traspasos', 'Trades')} team={view === 'advisor' ? undefined : teamFilterName(franchise, team)} brief
@@ -72,7 +80,7 @@ export function Trades({ franchise, onChange, onSelect, onAdd, initialView = 'do
       <TradesTabs view={view} setView={(v) => { setView(v); if (v === 'done') setSearch(''); }} done={done} rumors={hasRumors ? readRumors()?.items.length ?? 0 : undefined} fresh={newRumors} />
       {view === 'advisor' && <AdvisorTab franchise={franchise} onChange={onChange} onSelect={onSelect} onAdd={onAdd} open={initialView === 'trade' ? initialView : undefined} />}
       {view === 'rumors' && <RumorsView franchise={franchise} moves={file?.moves ?? NO_MOVES} onOpenTrade={(player) => { setSearch(player); setTeam(''); setView('done'); }} />}
-      {view === 'done' && <MoveList key={search} view="trades" franchise={franchise} onChange={onChange} team={team} setTeam={setTeam} search={search} pendingOnly={initialView === 'pending'} />}
+      {view === 'done' && <MoveList key={search} view="trades" franchise={franchise} onChange={onChange} team={team} setTeam={setTeam} search={search} pendingOnly={initialView === 'pending'} onDepth={setDepth} />}
     </>
   );
 }
@@ -113,7 +121,7 @@ const readSort = (): Sort => { try { return localStorage.getItem(SORT_KEY) === '
 /** The kind of filter remembered between lists: whoever asks for the depth moves wants them everywhere. */
 let showAll = false;
 
-function MoveList({ view, franchise, onChange, team, setTeam, search, pendingOnly }: Props & { view: MovesSection; team: string; setTeam: (v: string) => void; search: string; pendingOnly: boolean }) {
+function MoveList({ view, franchise, onChange, team, setTeam, search, pendingOnly, onDepth }: Props & { view: MovesSection; team: string; setTeam: (v: string) => void; search: string; pendingOnly: boolean; onDepth?: (v: boolean) => void }) {
   const file = useFile<MovesFile>(loadMoves);
   const day = franchise.currentDate ?? OPENING_DAY;
   const list = useMemo(() => (file?.moves ?? []).filter((m) => (view === 'trades' ? m.k === 't' : view === 'retirements' ? m.k === 'x' : m.k !== 't' && m.k !== 'x')), [file, view]);
@@ -131,7 +139,7 @@ function MoveList({ view, franchise, onChange, team, setTeam, search, pendingOnl
   if (file === undefined) return <p className="muted">{t('Cargando movimientos…')}</p>;
   if (!file) return <p className="muted">{t('No he podido cargar los movimientos reales. Comprueba la conexión y vuelve a abrir esta sección.')}</p>;
 
-  const setDepth = (v: boolean) => { showAll = v; setDepthState(v); };
+  const setDepth = (v: boolean) => { showAll = v; setDepthState(v); onDepth?.(v); };
   const q = norm(query);
   const me = myTeam(franchise)?.abbr;
   const found = (m: Move) => movedPlayers(m).some(([n]) => norm(n).includes(q)) || teamsIn(m).some((a) => norm(`${a} ${teamByAbbr(franchise, a)?.name ?? ''}`).includes(q));

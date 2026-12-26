@@ -155,6 +155,39 @@ export async function recognizeTable(img: HTMLImageElement, o: PrepOptions = DEF
   return [main, await recognize(preprocessLocal(img, o), (p) => onProgress?.(0.5 + p / 2))];
 }
 
+/**
+ * One character in each place of a photo (in pixels of the prepared image), black on white and on its own:
+ * a number alone in a box is easily missed when the whole screen is read. Null when it is not clear.
+ */
+export async function readCharacters(img: HTMLImageElement, places: { x: number; y: number; h: number }[], characters: string): Promise<(string | null)[]> {
+  const { c } = draw(img, DEFAULT_PREP);
+  const w = await getWorker();
+  await w.setParameters({ tessedit_pageseg_mode: PSM.SINGLE_CHAR, tessedit_char_whitelist: characters });
+  const out: (string | null)[] = [];
+  for (const p of places) {
+    const side = Math.round(p.h * 1.5);
+    const box = document.createElement('canvas');
+    box.width = box.height = 128;
+    const ctx = box.getContext('2d', { willReadFrequently: true })!;
+    ctx.fillStyle = '#fff';
+    ctx.fillRect(0, 0, 128, 128);
+    ctx.drawImage(c, p.x - side / 2, p.y - side / 2, side, side, 16, 16, 96, 96);
+    const data = ctx.getImageData(16, 16, 96, 96);
+    const grey = Array.from({ length: 96 * 96 }, (_, i) => 0.299 * data.data[i * 4] + 0.587 * data.data[i * 4 + 1] + 0.114 * data.data[i * 4 + 2]);
+    const [lo, hi] = [Math.min(...grey), Math.max(...grey)];
+    const light = grey.map((g) => g > (lo + hi) / 2);
+    // The ink is what there is less of.
+    const ink = light.filter(Boolean).length <= grey.length / 2;
+    light.forEach((l, i) => { data.data[i * 4] = data.data[i * 4 + 1] = data.data[i * 4 + 2] = l === ink ? 0 : 255; });
+    ctx.putImageData(data, 16, 16);
+    const { data: read } = await w.recognize(box);
+    const text = read.text.trim();
+    out.push(hi - lo > 60 && text.length === 1 && read.confidence >= 70 ? text : null);
+  }
+  await w.setParameters({ tessedit_char_whitelist: '' });
+  return out;
+}
+
 /** Shares of the brightest grey kept as text in each reading of names, as in the basketball app. */
 const THRESHOLDS = [0.28, 0.16, 0.22];
 
