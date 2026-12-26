@@ -311,8 +311,9 @@ function LinesCard({ franchise, m, ca, cb, onChange }: { franchise: Franchise; m
   const withLines = (f: Franchise, s: typeof side, next: Record<string, string>): Franchise =>
     (s === 'mine' ? { ...f, myLines: next } : rival ? { ...f, rivalLines: { ...f.rivalLines, [rival]: next } } : f);
   const write = (next: Record<string, string>) => { onChange(withLines(franchise, side, next)); setEditing(null); };
-  const savePhoto = (read: Record<typeof side, Record<string, string>>) => {
+  const savePhoto = (read: Record<typeof side, Record<string, string>>, overalls: Record<string, number>) => {
     let f = franchise;
+    if (Object.keys(overalls).length) f = { ...f, players: f.players.map((p) => (overalls[p.id] ? { ...p, overall: overalls[p.id], estimated: undefined } : p)) };
     const key = gameKey(m.game!);
     for (const s of ['mine', 'theirs'] as const) {
       if (!Object.keys(read[s]).length) continue;

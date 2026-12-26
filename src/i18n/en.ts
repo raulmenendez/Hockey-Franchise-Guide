@@ -85,6 +85,8 @@ export const EN: Record<string, string> = {
   'Buscar…': 'Search…',
   'Calendario': 'Calendar',
   'Box Scores': 'Box Scores',
+  'Actualizar también 1 media con la del juego': 'Also update 1 overall with the one in the game',
+  'Actualizar también {n} medias con las del juego': 'Also update {n} overalls with the ones in the game',
   'Fecha de tu partida': 'Date of your save',
   'Ahora está en el {d}.': 'It is now on {d}.',
   'Calendario de la temporada': 'Season calendar',

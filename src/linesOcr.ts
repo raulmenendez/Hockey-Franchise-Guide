@@ -1,7 +1,7 @@
 import { playsPosition, type Slot } from './analysis';
 import { toPosition } from './rosterOcr';
 import { isDefense, isGoalie, type Player, type Position } from './types';
-import type { OcrWord } from './ocr';
+import type { LineBox, OcrResult, OcrWord } from './ocr';
 
 /** Slot → player id, as the lines of a team are kept. */
 export type Picks = Record<string, string>;
@@ -30,10 +30,20 @@ const tokensOf = (words: OcrWord[]): Token[] =>
   words.flatMap((w) => pieces(w.text).map((s) => ({ s, x: (w.x0 + w.x1) / 2, y: (w.y0 + w.y1) / 2, h: w.y1 - w.y0 })));
 
 /**
+ * The «OVR» of the cards of «Edit Lines», in NHL 27: each player's name has «LW | 82 OVR» under it. The other
+ * names on that screen (the one chosen, at the top and on the right) do not.
+ */
+function cardsOf(words: OcrWord[]): Token[] {
+  const cards = words.filter((w) => /[O0]V[R8]$/i.test(w.text)).map((w) => ({ s: 'ovr', x: (w.x0 + w.x1) / 2, y: (w.y0 + w.y1) / 2, h: w.y1 - w.y0 }));
+  return cards.length >= 4 ? cards : [];
+}
+const under = (f: { x: number; y: number; h: number }, c: Token) => c.y - f.y > f.h * 0.7 && c.y - f.y < f.h * 2.4 && Math.abs(c.x - f.x) < f.h * 4;
+
+/**
  * Players of a team whose name is somewhere in the photo ("McDavid", "C. McDavid", "Connor McDavid",
  * also with the first name on the line above), each one once and where he appears first.
  */
-function findPlayers(tokens: Token[], team: Player[]): Found[] {
+function findPlayers(tokens: Token[], team: Player[], cards: Token[]): Found[] {
   const seen: Found[] = [];
   const names = team.map((p) => { const [first = '', ...last] = pieces(p.name.replace(/\(.*\)/, '')); return { p, first, last: last.join(''), n: last.length }; }).filter((x) => x.last.length >= 2);
   for (let i = 0; i < tokens.length; i++) {
@@ -56,7 +66,7 @@ function findPlayers(tokens: Token[], team: Player[]): Found[] {
       // Same surname and nothing to tell them apart: the one who plays more
       if (!best || score > best.score || (score === best.score && rank(p) > rank(best.p))) best = f;
     }
-    if (best) seen.push(best);
+    if (best && (!cards.length || cards.some((c) => under(best!, c)))) seen.push(best);
   }
   const out = new Map<string, Found>();
   for (const f of seen) {
@@ -150,12 +160,29 @@ function placeKind(all: Found[], shape: (typeof SHAPES)[number], tokensPos: { po
   return picks;
 }
 
-export interface LinesRead { mine: Picks; theirs: Picks }
+export interface LinesRead {
+  mine: Picks; theirs: Picks;
+  /** Where the overall of each player is, on the screens that show it */
+  overalls: { id: string; box: LineBox }[];
+}
+/** Characters of «LW | 82 OVR». */
+export const OVERALL_CHARACTERS = '0123456789CDGLORVW| ';
+/** The overall that most readings of a card agree on. */
+export function overallOf(reads: OcrResult[]): number | undefined {
+  const votes = new Map<number, number>();
+  for (const r of reads) {
+    const m = r.text.replace(/\s/g, '').match(/(\d\d)[O0]VR?$/);
+    if (m && Number(m[1]) >= 40) votes.set(Number(m[1]), (votes.get(Number(m[1])) ?? 0) + 1);
+  }
+  const [first, second] = [...votes].sort((a, b) => b[1] - a[1]);
+  return first && first[1] >= 2 && first[1] > (second?.[1] ?? 0) ? first[0] : undefined;
+}
 
 /** The lines of either team, or both, that a photo shows. A side with only a loose name or two is a coincidence. */
 export function parseLines(words: OcrWord[], mine: Player[], theirs: Player[]): LinesRead {
   const tokens = tokensOf(words);
-  let a = findPlayers(tokens, mine), b = findPlayers(tokens, theirs);
+  const cards = cardsOf(words);
+  let a = findPlayers(tokens, mine, cards), b = findPlayers(tokens, theirs, cards);
   // One name that is on both teams goes to the team with more names in the photo
   const same = (f: Found, g: Found) => Math.abs(f.x - g.x) < f.h && Math.abs(f.y - g.y) < f.h;
   const [more, less] = a.length >= b.length ? [a, b] : [b, a];
@@ -165,7 +192,12 @@ export function parseLines(words: OcrWord[], mine: Player[], theirs: Player[]): 
   const codes = words.flatMap((w) => { const pos = toPosition(w.text); return pos ? [{ pos, x: (w.x0 + w.x1) / 2, y: (w.y0 + w.y1) / 2 }] : []; });
   const only = lineNumber(words);
   const place = (found: Found[]) => { const list = found.length > 3 ? level(found) : found; return Object.assign({}, ...SHAPES.map((s) => placeKind(list, s, codes, only))) as Picks; };
-  return { mine: place(a), theirs: place(b) };
+  const overalls = cards.length ? [...a, ...b].map((f) => {
+    // The height of the name varies with the reading; the cards' own text is steadier.
+    const below = cards.filter((c) => under(f, c)), y = below.map((c) => c.y).sort((p, q) => p - q)[Math.floor(below.length / 2)];
+    return { id: f.p.id, box: { x: f.x, y, w: f.h * 8, h: f.h * 1.05 } };
+  }) : [];
+  return { mine: place(a), theirs: place(b), overalls };
 }
 
 /** What a new photo adds: its spots win, and nobody is in two. */
