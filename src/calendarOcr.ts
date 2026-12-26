@@ -14,7 +14,7 @@ export interface CalendarGrid {
   /** Big numbers that fall in place. */
   hits: number;
 }
-export interface CalendarScore { date: string; mine: number; theirs: number; ot: boolean; away?: boolean; raw: string }
+export interface CalendarScore { date: string; mine: number; theirs: number; ot: boolean; away?: boolean; raw: string; /** Most of its readings agree */ sure?: boolean }
 
 const COLS = 7, ROWS = 6;
 const iso = (d: Date) => d.toISOString().slice(0, 10);
@@ -135,9 +135,10 @@ export function scoreBoxes(g: CalendarGrid): (LineBox & { date: string })[] {
 export const SCORE_CHARACTERS = '0123456789-WLOTSV|@ ';
 /** «5-3 L | VS»: the winner's goals always go first and the letter says who won. The readings of a square vote. */
 export function parseScore(date: string, reads: OcrResult[]): CalendarScore | null {
-  const votes = new Map<string, { score: CalendarScore; weight: number }>();
+  const votes = new Map<string, { score: CalendarScore; weight: number; n: number }>();
   for (const r of reads) {
-    const m = r.text.replace(/\s+/g, ' ').match(/(\d{1,2}) ?- ?(\d{1,2}) ?((?:OT|SO)? ?[WL](?:OT|SO)?|OTL|SOL)(.*)$/);
+    // The O of «4-3 OTW» and «4-3 SOL» may be read as a zero.
+    const m = r.text.replace(/\s+/g, ' ').replace(/0(?=T)/g, 'O').replace(/S0L/g, 'SOL').replace(/S0W/g, 'SOW').match(/(\d{1,2}) ?- ?(\d{1,2}) ?((?:OT|SO)? ?[WL](?:OT|SO)?|OTL|SOL)(.*)$/);
     if (!m) continue;
     const hi = Number(m[1]), lo = Number(m[2]);
     if (hi <= lo || hi > 15) continue;
@@ -146,7 +147,20 @@ export function parseScore(date: string, reads: OcrResult[]): CalendarScore | nu
     const score = { date, mine: won ? hi : lo, theirs: won ? lo : hi, ot: hi - lo === 1 && /OT|SO/.test(m[3]), away, raw: r.text };
     const key = `${score.mine}-${score.theirs}`;
     const was = votes.get(key);
-    votes.set(key, { score: { ...score, ot: score.ot || !!was?.score.ot, away: was?.score.away ?? away }, weight: (was?.weight ?? 0) + r.confidence + 20 });
+    votes.set(key, { score: { ...score, ot: score.ot || !!was?.score.ot, away: was?.score.away ?? away }, weight: (was?.weight ?? 0) + r.confidence + 20, n: (was?.n ?? 0) + 1 });
   }
-  return [...votes.values()].sort((a, b) => b.weight - a.weight)[0]?.score ?? null;
+  const [first, second] = [...votes.values()].sort((a, b) => b.weight - a.weight);
+  return first ? { ...first.score, sure: first.n >= 2 && first.weight > 2 * (second?.weight ?? 0) } : null;
+}
+
+/** The scores of a month. The ones whose readings do not agree are read again, a little higher and lower. */
+export async function readScores(grid: CalendarGrid, read: (boxes: LineBox[]) => Promise<OcrResult[][]>): Promise<CalendarScore[]> {
+  const boxes = scoreBoxes(grid);
+  const reads = await read(boxes);
+  const doubts = boxes.map((_, i) => i).filter((i) => parseScore(boxes[i].date, reads[i])?.sure === false);
+  for (const [dy, size] of doubts.length ? [[0, 1.25], [-0.08, 1.1], [0.08, 1.1]] : []) {
+    const again = await read(doubts.map((i) => ({ ...boxes[i], y: boxes[i].y + dy * boxes[i].h, h: boxes[i].h * size })));
+    doubts.forEach((i, k) => reads[i].push(...again[k]));
+  }
+  return boxes.flatMap((b, i) => parseScore(b.date, reads[i]) ?? []);
 }
