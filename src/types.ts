@@ -172,6 +172,8 @@ export interface Franchise {
   currentDate?: string;
   /** Results in your save, keyed by gameKey() */
   results?: Record<string, Score>;
+  /** Results of the other teams in your save, keyed by leagueKey(): the visitor's goals first */
+  leagueResults?: Record<string, Score>;
   /** Team stats of the games in your save, keyed by gameKey() */
   gameStats?: Record<string, GameStats>;
   /** Standings of your save, read from a photo or typed: W-L-OTL by team abbreviation */
@@ -204,7 +206,7 @@ export interface Franchise {
   /** How the assistant weighs now vs. future */
   strategy?: Strategy;
   /** Seasons already played in this save */
-  past?: { season: number; team?: string; results?: Franchise['results']; gameStats?: Franchise['gameStats']; saveStandings?: Franchise['saveStandings']; playoffs?: SavePlayoffs; /** Missing in seasons left behind without closing them */ closed?: ClosedSeason }[];
+  past?: { season: number; team?: string; results?: Franchise['results']; gameStats?: Franchise['gameStats']; leagueResults?: Franchise['leagueResults']; saveStandings?: Franchise['saveStandings']; playoffs?: SavePlayoffs; /** Missing in seasons left behind without closing them */ closed?: ClosedSeason }[];
   players: Player[];
   createdAt: string;
   updatedAt: string;

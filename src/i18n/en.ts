@@ -417,8 +417,13 @@ export const EN: Record<string, string> = {
   'Tu partido': 'Your game',
   'Tus {n} partidos': 'Your {n} games',
   'En la realidad': 'In real life',
-  'De los demás equipos solo se guarda el balance, así que sus partidos no llevan marcador.':
-    'Of the other teams your save only keeps the W-L, so their games have no score.',
+  'Para ver los marcadores de los demás equipos, haz una foto a Box Scores (Entire League) y léela aquí con «Leer foto».':
+    'To see the scores of the other teams, take a photo of Box Scores (Entire League) and read it here with “Read photo”.',
+  'Resultados de la liga': 'League results',
+  '{n} partidos leídos': '{n} games read',
+  'Ver los {n} partidos': 'See all {n} games',
+  'Goles de {team}': 'Goals of {team}',
+  'Decidido en la prórroga o en los penaltis': 'Decided in overtime or a shootout',
   'distinto a la realidad': 'different from real life',
   'igual que en la realidad': 'same as real life',
   'Últ. 10': 'L10',

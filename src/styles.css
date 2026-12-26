@@ -1792,3 +1792,6 @@ button.ln-spot:hover { background: color-mix(in srgb, var(--muted) 12%, transpar
 .sy-stats span { grid-column: 2; grid-row: 1; } .sy-stats input { grid-row: 1; width: 100%; padding: 0.25rem 0.3rem; text-align: center; font-variant-numeric: tabular-nums; } .sy-stats input + input { grid-column: 3; }
 .sy-stats input.check { border-color: #b54708; background: #fffaeb; color: #7a2e0e; }
 .syncresults li { flex-wrap: wrap; } .sy-ot { flex-basis: 100%; display: flex; align-items: center; gap: 0.4rem; margin: 0; padding-left: 1.5rem; font-size: 0.8rem; font-weight: 400; color: var(--muted); }
+.sy-league small { flex: none; width: 3.4rem; color: var(--muted); font-size: 0.76rem; } .sy-rows.sy-league .sy-team { flex: 1; text-align: center; } .sy-rows.sy-league input[inputmode='numeric'] { width: 2.4rem; }
+.sy-league label { flex: none; display: flex; align-items: center; gap: 0.25rem; margin: 0 0 0 0.3rem; font-size: 0.76rem; font-weight: 400; color: var(--muted); }
+.fx-ot { margin: 0.15rem 0 0; font-size: 0.74rem; color: var(--muted); text-align: center; }

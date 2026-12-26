@@ -9,8 +9,11 @@ import { nickname, type LeagueTeam } from './league';
 
 /** How the lines of a photo are read: letters with the general reader, the game's narrow numbers by their shape. */
 export interface Reader { lines: (boxes: LineBox[], characters: string) => Promise<OcrResult[][]>; figures: (boxes: LineBox[], lettering?: Lettering) => Figure[][] }
+/** Who a team plays on a day, when there is a calendar, and whether that rival is at home. */
+export type Opponent = (day: string, abbr: string) => { abbr: string; home: boolean } | undefined;
 export interface TeamRecord { abbr: string; w: number; l: number; otl: number; sure: boolean }
-export interface BoxGame { date: string; away: string; home: string; awayGoals: number; homeGoals: number; ot: boolean }
+/** `goals`: the visitor's and the home team's, missing when they were not read · `sure`: every figure was clear. */
+export interface BoxGame { date: string; away: string; home: string; goals?: [number, number]; sure: boolean; ot: boolean }
 
 const mid = (w: OcrWord) => ({ x: (w.x0 + w.x1) / 2, y: (w.y0 + w.y1) / 2, h: w.y1 - w.y0 });
 const median = (xs: number[]): number => [...xs].sort((a, b) => a - b)[Math.floor(xs.length / 2)];
@@ -208,9 +211,9 @@ export const looksLikeHub = (texts: string[]) => {
 
 /**
  * Box Scores: a card for each game, the visitor on the left and the home team on the right, each with its
- * record after the game, under the day it was played. The records make the standings and your games, the results.
+ * record after the game, under the day it was played. The records make the standings and the games, the results of the league.
  */
-export async function readBoxScores(passes: OcrWord[][], teams: LeagueTeam[], season: number, me: string | undefined, read: Reader): Promise<{ records: TeamRecord[]; games: BoxGame[] }> {
+export async function readBoxScores(passes: OcrWord[][], teams: LeagueTeam[], season: number, read: Reader, opponent?: Opponent): Promise<{ records: TeamRecord[]; games: BoxGame[] }> {
   const abbrs = new Set(teams.map((t) => t.abbr));
   const seen = passes.flat().filter((w) => abbrs.has(w.text.toUpperCase())).map((w) => ({ abbr: w.text.toUpperCase(), ...mid(w) }));
   if (seen.length < 4) return { records: [], games: [] };
@@ -230,6 +233,28 @@ export async function readBoxScores(passes: OcrWord[][], teams: LeagueTeam[], se
     const best = [...votes].sort((a, b) => b[1] - a[1])[0];
     return best ? [{ ...p, abbr: best[0] }] : [];
   });
+  // The days: «DEC 15» above the first card of each.
+  const days = passes.flatMap((words) => words.flatMap((w) => {
+    const month = FULL.findIndex((m) => m.slice(0, 3) === w.text.toLowerCase()) + 1;
+    const c = mid(w);
+    const next = month && words.find((x) => /^\d{1,2}$/.test(x.text) && x.x0 >= w.x1 - c.h * 0.5 && x.x0 - w.x1 < c.h * 2 && Math.abs(mid(x).y - c.y) < c.h);
+    return next ? [{ date: iso(month >= 9 ? season : season + 1, month, Number(next.text)), x: w.x0 }] : [];
+  }));
+  const dayGroups = groups(days, (d) => d.x, h * 2).map((g) => {
+    const count = new Map<string, number>();
+    g.forEach((d) => count.set(d.date, (count.get(d.date) ?? 0) + 1));
+    return { x: median(g.map((d) => d.x)), date: [...count].sort((a, b) => b[1] - a[1])[0][0] };
+  });
+  const dayAt = (x: number) => dayGroups.filter((d) => d.x < x + h * 2).pop()?.date;
+  // A name that no reading gives: the calendar knows who the other team of its card played that day.
+  if (opponent) for (const p of places.filter((x) => !cells.some((c) => c.row === x.row && c.col === x.col))) {
+    const beside = cells.filter((c) => c.row === p.row && Math.abs(c.x - p.x) > h * 9 && Math.abs(c.x - p.x) < h * 18);
+    const abbr = beside.flatMap((c) => {
+      const day = dayAt(Math.min(c.x, p.x)), other = day && opponent(day, c.abbr);
+      return other && other.home === p.x > c.x && !cells.some((x) => x.row === p.row && x.abbr === other.abbr && Math.abs(x.x - c.x) < h * 18) ? [other.abbr] : [];
+    })[0];
+    if (abbr) cells.push({ ...p, abbr });
+  }
   const reads = read.figures(cells.map((c) => ({ x: c.x, y: c.y + h * 1.22, w: h * 5.4, h: h * 1.05 })));
   // A team may play twice in the photo: the record with more games is the latest.
   const records = new Map<string, TeamRecord>();
@@ -257,35 +282,32 @@ export async function readBoxScores(passes: OcrWord[][], teams: LeagueTeam[], se
     const was = records.get(c.abbr);
     if (r && (!was || (r.sure && !was.sure) || (r.sure === was.sure && total(r) > total(was)))) records.set(c.abbr, { abbr: c.abbr, ...r });
   });
-  // The days: «DEC 15» above the first card of each.
-  const days = passes.flatMap((words) => words.flatMap((w) => {
-    const month = FULL.findIndex((m) => m.slice(0, 3) === w.text.toLowerCase()) + 1;
-    const c = mid(w);
-    const next = month && words.find((x) => /^\d{1,2}$/.test(x.text) && x.x0 >= w.x1 - c.h * 0.5 && x.x0 - w.x1 < c.h * 2 && Math.abs(mid(x).y - c.y) < c.h);
-    return next ? [{ date: iso(month >= 9 ? season : season + 1, month, Number(next.text)), x: w.x0 }] : [];
-  }));
-  const dayGroups = groups(days, (d) => d.x, h * 2).map((g) => {
-    const count = new Map<string, number>();
-    g.forEach((d) => count.set(d.date, (count.get(d.date) ?? 0) + 1));
-    return { x: median(g.map((d) => d.x)), date: [...count].sort((a, b) => b[1] - a[1])[0][0] };
-  });
   // A column without a single record is not one of teams: «MIN» may also be the start of MINTYUKOV, who scored.
   const real = cells.filter((c) => cells.some((x, i) => x.col === c.col && all[i]));
   const order = [...new Set(real.map((c) => c.col))].sort((a, b) => a - b);
   const cards = real.map((c) => ({ ...c, col: order.indexOf(c.col) }));
-  // Your games. A card is a name and the next one in its row; both columns of a card are nearer than two cards.
-  const mine = cards.filter((c) => c.abbr === me).flatMap((c) => {
-    const beside = [cards.find((x) => x.row === c.row && x.col === c.col - 1), cards.find((x) => x.row === c.row && x.col === c.col + 1)];
-    return [beside[0] && { away: beside[0], home: c }, beside[1] && { away: c, home: beside[1] }].filter((g) => !!g);
-  }).map((g) => ({ ...g, x: (g.away.x + g.home.x) / 2, y: (g.away.y + g.home.y) / 2, gap: g.home.x - g.away.x }));
-  const scores = read.figures(mine.map((g) => ({ x: g.x, y: g.y - h * 3.15, w: g.gap * 0.55, h: h * 2.1 })), 'wide');
-  const ends = await read.lines(mine.map((g) => ({ x: g.x, y: g.y - h * 1.32, w: g.gap * 0.2, h: h * 0.9, dark: true, narrow: true })), 'FINALOTS');
-  const games = mine.flatMap((g, i): BoxGame[] => {
-    const score = scores[i].map((f) => f.text).join('').match(/^(\d{1,2})-(\d{1,2})$/);
-    const day = dayGroups.filter((d) => d.x < g.away.x + h * 2).pop();
-    if (!score || score[1] === score[2] || !day) return [];
-    const [awayGoals, homeGoals] = [Number(score[1]), Number(score[2])];
-    return [{ date: day.date, away: g.away.abbr, home: g.home.abbr, awayGoals, homeGoals, ot: Math.abs(awayGoals - homeGoals) === 1 && ends[i].some((r) => /OT|SO/.test(r.text)) }];
+  // The games. A card is a name and the next one in its row, always as far apart; two cards are much nearer, or much further with a name missing.
+  const pairs = cards.flatMap((away) => {
+    const home = cards.find((x) => x.row === away.row && x.col === away.col + 1);
+    const gap = home ? home.x - away.x : 0;
+    return home && gap > h * 9 && gap < h * 18 ? [{ away, home, gap, x: (away.x + home.x) / 2, y: (away.y + home.y) / 2 }] : [];
+  });
+  const scores = read.figures(pairs.map((g) => ({ x: g.x, y: g.y - h * 3.15, w: g.gap * 0.55, h: h * 2.1 })), 'wide');
+  const found = pairs.flatMap((g, i) => {
+    const text = scores[i].map((f) => f.text).join('').replace(/-+/g, '-');
+    const score = text.match(/^(\d{1,2})-(\d{1,2})$/);
+    const day = dayAt(g.away.x);
+    // Nothing between both names: not a game, or one still to be played.
+    if (!text || !day || (score && score[1] === score[2])) return [];
+    const goals: [number, number] | undefined = score ? [Number(score[1]), Number(score[2])] : undefined;
+    return [{ g, date: day, goals, sure: !!goals && scores[i].every((f) => f.margin > CLEAR) }];
+  });
+  // Only a one-goal game can have gone past regulation: what the label under its score says.
+  const close = found.filter((x) => x.goals && Math.abs(x.goals[0] - x.goals[1]) === 1);
+  const ends = await read.lines(close.map(({ g }) => ({ x: g.x, y: g.y - h * 1.32, w: g.gap * 0.2, h: h * 0.9, dark: true, narrow: true })), 'FINALOTS');
+  const games = found.map((x): BoxGame => {
+    const label = ends[close.indexOf(x)] ?? [];
+    return { date: x.date, away: x.g.away.abbr, home: x.g.home.abbr, goals: x.goals, sure: x.sure, ot: label.some((r) => /OT|SO/.test(r.text)) };
   });
   return { records: [...records.values()], games };
 }

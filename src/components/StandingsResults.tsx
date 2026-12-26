@@ -3,6 +3,7 @@ import { useEffect, useMemo, useState } from 'react';
 import type { Franchise, Rec, Score } from '../types';
 import { savedResult, scoreText } from '../gameday';
 import { myTeam, nickname, teamByAbbr } from '../league';
+import { leagueGames, leagueKey, leagueResult } from '../leagueResults';
 import { fixturesOn, gameDays, gamesOn, realLines, type Fixture, type RealGame } from '../realLeague';
 import { addDays, gameKey, longDate, monthName, realResult, wlo, type Game, type Record3, type Schedule } from '../schedule';
 import { getLang, t } from '../i18n';
@@ -70,7 +71,7 @@ const nameOf = (f: Franchise, abbr: string) => { const tm = teamByAbbr(f, abbr);
  * A game with both teams side by side and their record. Your save's own game adds the score around the
  * «@» (away and home) and a line below.
  */
-function FixtureCard({ franchise, g, mine, records, score, children }: { franchise: Franchise; g: Fixture; mine?: boolean; records?: Rows; score?: [away: number, home: number];  children?: React.ReactNode }) {
+function FixtureCard({ franchise, g, mine, records, score, children }: { franchise: Franchise; g: Fixture; mine?: boolean; records?: Rows; score?: [away: number, home: number]; children?: React.ReactNode }) {
   const side = (abbr: string, i: 0 | 1) => (
     <span className={`fx-side ${i ? 'right' : ''} ${score ? (score[i] > score[1 - i] ? 'won' : 'lost') : ''}`}>
       <TeamBadge team={teamByAbbr(franchise, abbr)} size="sm" />
@@ -166,33 +167,46 @@ function ResultCard({ franchise, g, mine, lines, onOpen }: {
   );
 }
 
-/** The games of your save by day, played or to play, with the other games of that day. */
+/** The games of your save by day, played or to play: yours and, once read from Box Scores, the results of the others. */
 export function MyResults({ franchise, schedule, today, records, onChange }: {
   franchise: Franchise; schedule: Schedule; today: string; /** Record of each team in your save */ records?: Rows; onChange: (f: Franchise) => void;
 }) {
   const me = myTeam(franchise)?.abbr;
   const games = useMemo(() => (me ? schedule[me] ?? [] : []), [schedule, me]);
-  const days = useMemo(() => [...new Set(games.map((g) => g.date))], [games]);
-  // Where your save is: your last game up to its day.
-  const home = useMemo(() => days.filter((d) => d <= today).pop() ?? days[0], [days, today]);
+  const read = useMemo(() => leagueGames(franchise), [franchise.leagueResults]); // eslint-disable-line react-hooks/exhaustive-deps
+  const readDays = useMemo(() => new Set(read.map((g) => g.date)), [read]);
+  const days = useMemo(() => [...new Set([...games, ...read].map((g) => g.date))].sort(), [games, read]);
+  // Where your save is: your last game up to its day, or the last day of the league you have read.
+  const home = useMemo(() => [...days].reverse().find((d) => d <= today || readDays.has(d)) ?? days[0], [days, readDays, today]);
   const [day, setDay] = useState(home);
   useEffect(() => setDay(home), [home]);
   const [scoring, setScoring] = useState<Game | null>(null);
   if (!me) return <p className="muted">{t('Elige tu equipo para ver aquí sus partidos.')}</p>;
   if (!day) return <p className="muted">{t('No hay partidos.')}</p>;
   const own = games.filter((g) => g.date === day);
-  const others = fixturesOn(schedule, day).filter((g) => g.away !== me && g.home !== me);
-  const played = (d: string) => games.some((g) => g.date === d && savedResult(franchise, g));
+  const fixtures: Fixture[] = fixturesOn(schedule, day);
+  const others = [...fixtures, ...read.filter((g) => g.date === day && !fixtures.some((x) => leagueKey(x) === leagueKey(g)))]
+    .filter((g) => !games.length || (g.away !== me && g.home !== me));
+  const played = (d: string) => readDays.has(d) || games.some((g) => g.date === d && savedResult(franchise, g));
+  const n = own.length + others.length;
+  const unread = others.some((g) => !leagueResult(franchise, g));
   return (
     <>
       <WeekStrip days={days} day={day} onPick={setDay} isPlayed={played} />
-      <DayHeading day={day} note={others.length > 0 ? t('{n} partidos', { n: own.length + others.length }) : `${own.length === 1 ? t('Tu partido') : t('Tus {n} partidos', { n: own.length })}${played(day) ? '' : ` · ${t('por jugar')}`}`}
+      <DayHeading day={day} note={others.length > 0 ? (n === 1 ? t('1 partido') : t('{n} partidos', { n })) : `${own.length === 1 ? t('Tu partido') : t('Tus {n} partidos', { n: own.length })}${played(day) ? '' : ` · ${t('por jugar')}`}`}
         back={day !== home ? { label: t('Volver a tu día'), go: () => setDay(home) } : undefined} />
       <div className="st-results">
         {own.map((g) => <MyGame key={gameKey(g)} franchise={franchise} g={g} me={me} past={day < today} records={records} onScore={() => setScoring(g)} />)}
-        {others.map((g) => <FixtureCard key={g.home} franchise={franchise} g={g} records={records} />)}
+        {others.map((g) => {
+          const r = leagueResult(franchise, g);
+          return (
+            <FixtureCard key={g.home} franchise={franchise} g={g} mine={g.away === me || g.home === me} records={records} score={r && [r[0], r[1]]}>
+              {r?.[2] ? <p className="fx-ot">{t('Decidido en la prórroga o en los penaltis')}</p> : null}
+            </FixtureCard>
+          );
+        })}
       </div>
-      {others.length > 0 && <p className="st-note">{t('De los demás equipos solo se guarda el balance, así que sus partidos no llevan marcador.')}</p>}
+      {unread && <p className="st-note">{t('Para ver los marcadores de los demás equipos, haz una foto a Box Scores (Entire League) y léela aquí con «Leer foto».')}</p>}
       {scoring && <ScoreSheet franchise={franchise} games={games} game={scoring} onChange={onChange} onClose={() => setScoring(null)} />}
     </>
   );

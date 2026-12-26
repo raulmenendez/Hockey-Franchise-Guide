@@ -59,7 +59,7 @@ export default function Standings({ franchise, onChange }: { franchise: Franchis
     if (!inReal && day >= playoffsStart(franchise.season)) return 'playoffs';
     return TABS.find((x) => x === stored(TAB_KEY)) ?? 'table';
   });
-  const tabs = first ? TABS : TABS.filter((x) => x !== 'results');
+  const tabs = first || Object.keys(franchise.leagueResults ?? {}).length ? TABS : TABS.filter((x) => x !== 'results');
   const tab = tabs.includes(picked) ? picked : 'table';
   // A real game opens in place of this screen; going back returns to its day, where you were.
   const [realGame, setRealGame] = useState<RealGame | null>(null);

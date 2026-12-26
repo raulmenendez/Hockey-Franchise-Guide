@@ -8,6 +8,7 @@ import { gameKey, shortDate, type Schedule } from '../schedule';
 import { STATS, cleanStat, cleanStats } from '../gameStats';
 import { readSyncPhoto, type FinalStats, type PhotoRead, type ResultRow, type StandRow } from '../photoSync';
 import { placed, saveRows, withRows } from '../saveStandings';
+import { leagueKey, leagueRow, opponentIn, scoreOf, type LeagueRow } from '../leagueResults';
 import { matchPlayer } from '../players';
 import { scoreText } from '../gameday';
 import { newId } from '../storage';
@@ -83,11 +84,13 @@ function SyncSheet({ franchise, schedule, onChange, files, onClose }: {
   const [useDay, setUseDay] = useState(true);
   const [rosters, setRosters] = useState<{ team: string; rows: PhotoRead['roster'] }[]>([]);
   const [use, setUse] = useState<Record<Kind, boolean>>({ standings: true, results: true, calendar: true, scores: true, hub: true, playoffs: true, roster: true, xfactors: true, final: true });
-  const [open, setOpen] = useState<Record<Kind, boolean>>({ standings: false, results: true, calendar: true, scores: true, hub: true, playoffs: false, roster: false, xfactors: true, final: true });
+  const [open, setOpen] = useState<Record<Kind, boolean>>({ standings: false, results: true, calendar: true, scores: false, hub: true, playoffs: false, roster: false, xfactors: true, final: true });
   /** Players with X-Factors that the photos show */
   const [stars, setStars] = useState<(XFactorRow & { include: boolean })[]>([]);
   /** Stats of your games, by the key of the game */
   const [finals, setFinals] = useState<Record<string, FinalStats>>({});
+  /** Results of the other teams */
+  const [league, setLeague] = useState<LeagueRow[]>([]);
   const [done, setDone] = useState('');
   /** The standings these photos leave: the bracket is checked against them. */
   const rowsNow = useMemo(() => {
@@ -132,6 +135,11 @@ function SyncSheet({ franchise, schedule, onChange, files, onClose }: {
       ...prev.map((x) => { const same = read.results.find((r) => r.key === x.key && r.mine === x.mine && r.theirs === x.theirs); return same && x.askOt && !same.askOt ? { ...x, askOt: undefined, ot: same.ot } : x; }),
       ...read.results.filter((r) => !prev.some((x) => x.key === r.key)),
     ]);
+    if (read.league) setLeague((prev) => {
+      const rows = read.league!.map((g) => leagueRow(g, schedule));
+      // Two photos of the same game: the one that was read well.
+      return [...prev.map((x) => { const again = rows.find((r) => leagueKey(r) === leagueKey(x)); return again && x.check && !again.check ? again : x; }), ...rows.filter((r) => !prev.some((x) => leagueKey(x) === leagueKey(r)))];
+    });
     const { final } = read;
     if (final?.game) setFinals((prev) => ({ ...prev, [gameKey(final.game!)]: final }));
     if (read.xfactors) setStars((prev) => {
@@ -155,7 +163,7 @@ function SyncSheet({ franchise, schedule, onChange, files, onClose }: {
       patch(index, { status: 'reading' });
       try {
         const { franchise: f, games: gs } = latest.current;
-        const read = await readSyncPhoto(file, f, gs, (pr) => alive.current && patch(index, { progress: pr }));
+        const read = await readSyncPhoto(file, f, gs, (pr) => alive.current && patch(index, { progress: pr }), opponentIn(schedule));
         if (!alive.current) break;
         const found = read.kind === 'standings' || read.kind === 'scores' || read.kind === 'hub' ? read.standings.length : read.kind === 'results' || read.kind === 'calendar' ? read.results.length : read.kind === 'roster' ? read.roster.length : read.kind === 'xfactors' ? read.xfactors?.players.length ?? 0 : read.kind === 'final' ? 1 : read.bracket?.found ?? 0;
         patch(index, { status: 'done', progress: 1, read, found });
@@ -214,10 +222,15 @@ function SyncSheet({ franchise, schedule, onChange, files, onClose }: {
     return { ...prev, [key]: { ...x, stats: { ...x.stats, [s.key]: pair }, doubts: x.doubts.filter((d) => d !== `${s.key}-${side}`) } };
   });
 
+  const leagueToSave = league.flatMap((r) => { const s = r.include && scoreOf(r); return s ? [[leagueKey(r), s] as [string, Score]] : []; });
+  const leagueDoubts = league.filter((r) => r.check);
+  const leagueShown = open.scores ? league : [...leagueDoubts, ...league.filter((r) => !r.check)].slice(0, Math.max(3, leagueDoubts.length));
+  const setGame = (key: string, p: Partial<LeagueRow>) => setLeague((prev) => prev.map((r) => (leagueKey(r) === key ? { ...r, ...p } : r)));
+
   const reading = photos.some((p) => p.status === 'waiting' || p.status === 'reading');
   const standToSave = stand.filter((r) => r.include);
   const newDay = day && day !== franchise.currentDate ? day : '';
-  const willApply = (useDay && !!newDay) || (use.standings && standToSave.length > 0) || (use.results && resultsToSave.length > 0) || (use.playoffs && bracket.has) || (use.roster && rosterRows > 0) || (use.xfactors && starsToSave.length > 0) || (use.final && statsToSave.length > 0);
+  const willApply = (useDay && !!newDay) || (use.standings && standToSave.length > 0) || (use.results && resultsToSave.length > 0) || (use.playoffs && bracket.has) || (use.roster && rosterRows > 0) || (use.xfactors && starsToSave.length > 0) || (use.final && statsToSave.length > 0) || (use.scores && leagueToSave.length > 0);
   const bracketOk = !use.playoffs || !bracket.has || bracket.valid;
 
   const apply = () => {
@@ -267,13 +280,15 @@ function SyncSheet({ franchise, schedule, onChange, files, onClose }: {
       n += read;
     }
     if (use.xfactors && starsToSave.length) { f = noteXFactors(f, starsToSave); n += starsToSave.length; }
+    if (use.scores && leagueToSave.length) { f.leagueResults = { ...f.leagueResults, ...Object.fromEntries(leagueToSave) }; n += leagueToSave.length; }
     if (use.final && statsToSave.length) { f.gameStats = { ...f.gameStats, ...Object.fromEntries(statsToSave) }; n += statsToSave.length; }
     onChange(f);
     setDone(t('Listo: {n} datos actualizados.', { n }));
   };
 
   const foundLabel = (p: Photo) =>
-    p.read?.kind === 'standings' || p.read?.kind === 'scores' || p.read?.kind === 'hub' || p.read?.kind === 'playoffs' ? t('{n} equipos leídos', { n: p.found })
+    p.read?.league?.length ? t('{n} partidos leídos', { n: p.read.league.length + p.read.results.length })
+      : p.read?.kind === 'standings' || p.read?.kind === 'scores' || p.read?.kind === 'hub' || p.read?.kind === 'playoffs' ? t('{n} equipos leídos', { n: p.found })
       : p.read?.kind === 'results' || p.read?.kind === 'calendar' ? t('{n} resultados leídos', { n: p.found })
         : p.read?.kind === 'roster' || p.read?.kind === 'xfactors' ? t('{n} jugadores leídos', { n: p.found })
           : p.read?.kind === 'final' ? p.read.results[0]?.raw ?? t('Estadísticas')
@@ -384,6 +399,35 @@ function SyncSheet({ franchise, schedule, onChange, files, onClose }: {
             </Section>
           )}
 
+          {league.length > 0 && (
+            <Section icon={<Ic as={Puck} />} title={t('Resultados de la liga')}
+              badge={leagueDoubts.length ? { text: t('{n} por revisar', { n: leagueDoubts.length }), tone: 'warn' } : { text: league.length === 1 ? t('1 partido') : t('{n} partidos', { n: league.length }), tone: 'ok' }}
+              on={use.scores} onToggle={(v) => setUse((u) => ({ ...u, scores: v }))}>
+              <ul className="sy-rows sy-league">
+                {leagueShown.map((r) => {
+                  const key = leagueKey(r);
+                  const goals = (i: 0 | 1) => (
+                    <input type="text" inputMode="numeric" value={r.goals[i]} aria-label={t('Goles de {team}', { team: i ? r.home : r.away })}
+                      onChange={(e) => setGame(key, { goals: i ? [r.goals[0], e.target.value] : [e.target.value, r.goals[1]], check: false, include: true })} />
+                  );
+                  return (
+                    <li key={key} className={`${r.include ? '' : 'off'} ${r.check ? 'check' : ''}`}>
+                      <input type="checkbox" checked={r.include} onChange={(e) => setGame(key, { include: e.target.checked })} aria-label={`${r.away} - ${r.home}`} />
+                      <small>{shortDate(r.date)}</small>
+                      <b className="sy-team">{r.away}</b>{goals(0)}<span className="sy-dash">-</span>{goals(1)}<b className="sy-team">{r.home}</b>
+                      <label><input type="checkbox" checked={r.ot} onChange={(e) => setGame(key, { ot: e.target.checked })} />{t('Prór.')}</label>
+                    </li>
+                  );
+                })}
+              </ul>
+              {(league.length > leagueShown.length || open.scores) && (
+                <MoreButton open={open.scores} onClick={() => setOpen((o) => ({ ...o, scores: !o.scores }))}>
+                  {open.scores ? t('Ver menos') : t('Ver los {n} partidos', { n: league.length })}
+                </MoreButton>
+              )}
+            </Section>
+          )}
+
           {finalList.length > 0 && (
             <Section icon={<BarChart3 size={16} aria-hidden />} title={t('Estadísticas del partido')}
               badge={statDoubts ? { text: t('{n} por revisar', { n: statDoubts }), tone: 'warn' } : { text: '✓', tone: 'ok' }}
@@ -463,7 +507,7 @@ function SyncSheet({ franchise, schedule, onChange, files, onClose }: {
             </Section>
           )}
 
-          {!reading && photos.length > 0 && !newDay && !stand.length && !results.length && !rosters.length && !stars.length && !finalList.length && !bracket.has && (
+          {!reading && photos.length > 0 && !newDay && !stand.length && !results.length && !rosters.length && !stars.length && !finalList.length && !league.length && !bracket.has && (
             <p className="error">{t('No he reconocido ninguna pantalla. Prueba con una foto más recta y cercana, sin reflejos.')}</p>
           )}
           <p className="small-print muted sy-note">{t('Las fotos se leen en tu dispositivo, gratis, y no se guardan ni se envían. La primera vez se descarga el lector (unos 7 MB).')}</p>
