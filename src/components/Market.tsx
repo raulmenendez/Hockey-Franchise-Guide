@@ -6,7 +6,7 @@ import { depthChart, teamSummary } from '../analysis';
 import { newId } from '../storage';
 import { logChange } from '../log';
 import { notify } from '../notices';
-import TradeFromPhoto from './TradeFromPhoto';
+import TradeFromPhoto, { type PhotoOffer } from './TradeFromPhoto';
 import TeamSelect from './TeamSelect';
 import { myTeam, rivalTeams, type LeagueTeam } from '../league';
 import { t } from '../i18n';
@@ -179,6 +179,17 @@ function TradeBuilder({ franchise, onChange, give, setGive, get, setGet, partner
     setQuick({ ...quick, name: '', ovr: '', age: '', salary: '', years: '', pot: '' });
   };
 
+  /** The offer of a photo joins the trade, and the save keeps the contracts and the teams that it shows. */
+  const readOffer = (o: PhotoOffer) => {
+    const seen = new Map(o.players.map((p) => [p.id, p]));
+    const known = new Set(franchise.players.map((p) => p.id));
+    if (seen.size) onChange({ ...franchise, players: [...franchise.players.map((p) => seen.get(p.id) ?? p), ...o.players.filter((p) => !known.has(p.id))] });
+    if (o.partner) setPartner(o.partner);
+    const ids = new Set([...o.give, ...o.get.map((p) => p.id)]);
+    setGive([...give.filter((id) => !ids.has(id)), ...o.give]);
+    setGet([...get.filter((p) => !ids.has(p.id) && (!o.partner || p.team === o.partner)), ...o.get]);
+  };
+
   // When you give less value than you get, suggest bench or farm-team pieces that would balance it
   const balancers = useMemo(() => {
     if (!result || result.valueGet - result.valueGive < 5) return [];
@@ -213,7 +224,7 @@ function TradeBuilder({ franchise, onChange, give, setGive, get, setGet, partner
           {rivalTeams(franchise).map((x) => x.name).sort().map((x) => <option key={x}>{x}</option>)}
         </select>
       </label>
-      <TradeFromPhoto franchise={franchise} onRead={(g, r) => { setGive([...new Set([...give, ...g])]); setGet([...get, ...r.filter((p) => !get.some((x) => x.id === p.id))]); }} />
+      <TradeFromPhoto franchise={franchise} onRead={readOffer} />
       <div className="tradecols">
         <section className="card">
           <h2 style={{ marginTop: 0 }}>{t('Das')}</h2>
