@@ -5,7 +5,7 @@
 import { DEFAULT_PREP, loadImage, readCharacters, readLines, recognizeNames, recognizeTable, type OcrWord } from './ocr';
 import { SCORE_CHARACTERS, findGrids, looksLikeCalendar, readScores } from './calendarOcr';
 import { readFigures } from './gameDigits';
-import { looksLikeBoxScores, looksLikeHub, looksLikeStandingsList, readBoxScores, readStandingsList, recordsUnderNames, saveDate, type Reader, type TeamRecord } from './nhlScreens';
+import { looksLikeBoxScores, looksLikeHub, looksLikeStandingsList, readBoxScores, readStandingsList, recordsUnderNames, saveDate, type BoxGame, type Opponent, type Reader, type TeamRecord } from './nhlScreens';
 import { looksLikeFinal, readFinal } from './finalOcr';
 import { looksLikeXFactors, readXFactors, type XFactorsRead } from './xfactorOcr';
 import { parseBracket, settle, type BracketReading } from './bracketOcr';
@@ -38,6 +38,8 @@ export interface PhotoRead {
   bracket?: BracketReading;
   xfactors?: XFactorsRead;
   final?: FinalStats;
+  /** Games of the other teams, from Box Scores */
+  league?: BoxGame[];
   /** Day the save is on, when the screen says so */
   date?: string;
   /** Teams of a table of the standings, from top to bottom */
@@ -401,7 +403,7 @@ async function readFinalScreen(passes: OcrWord[][], texts: string[], f: Franchis
 }
 
 /** The screens of NHL 27 with small or scattered texts, read piece by piece. Null when the photo is none of them. */
-async function readGameScreen(img: HTMLImageElement, passes: OcrWord[][], texts: string[], f: Franchise, games: Game[], known?: 'calendar' | 'standings'): Promise<PhotoRead | null> {
+async function readGameScreen(img: HTMLImageElement, passes: OcrWord[][], texts: string[], f: Franchise, games: Game[], known?: 'calendar' | 'standings', opponent?: Opponent): Promise<PhotoRead | null> {
   const teams = teamsOf(f), me = myTeam(f)?.abbr;
   const season = f.season || 2026;
   const reader: Reader = { lines: (boxes, characters) => readLines(img, boxes, characters), figures: (boxes, lettering) => readFigures(img, boxes, lettering) };
@@ -409,13 +411,16 @@ async function readGameScreen(img: HTMLImageElement, passes: OcrWord[][], texts:
   const date = saveDate(texts, season);
   if (looksLikeFinal(texts)) return readFinalScreen(passes, texts, f, games, reader);
   if (looksLikeBoxScores(texts)) {
-    const box = await readBoxScores(passes, teams, season, me, reader);
+    const box = await readBoxScores(passes, teams, season, reader, opponent);
     if (!box.records.length) return null;
-    const results = datedResults(box.games.map((g) => {
-      const away = g.away === me;
-      return { date: g.date, mine: away ? g.awayGoals : g.homeGoals, theirs: away ? g.homeGoals : g.awayGoals, ot: g.ot, away, rival: away ? g.home : g.away, raw: `${g.away} ${g.awayGoals}-${g.homeGoals} ${g.home}` };
+    // Yours go with your results. From the second season on the app has no schedule for them: they stay with the league's.
+    const own = (g: BoxGame) => games.length > 0 && (g.away === me || g.home === me);
+    const results = datedResults(box.games.flatMap((g) => {
+      if (!own(g) || !g.goals) return [];
+      const away = g.away === me, [x, y] = g.goals;
+      return [{ date: g.date, mine: away ? x : y, theirs: away ? y : x, ot: g.ot, away, rival: away ? g.home : g.away, raw: `${g.away} ${x}-${y} ${g.home}` }];
     }), games);
-    return { ...nothing, kind: 'scores', standings: box.records.map(rowOf), results, date };
+    return { ...nothing, kind: 'scores', standings: box.records.map(rowOf), results, league: box.games.filter((g) => !own(g)), date };
   }
   const calendar = known === 'calendar' || looksLikeCalendar(texts);
   const panel = !calendar && (known === 'standings' || looksLikeStandingsList(texts));
@@ -439,7 +444,7 @@ async function readGameScreen(img: HTMLImageElement, passes: OcrWord[][], texts:
 }
 
 /** Reads one photo and guesses which screen it is. */
-export async function readSyncPhoto(file: File, f: Franchise, games: Game[], onProgress?: (p: number) => void): Promise<PhotoRead> {
+export async function readSyncPhoto(file: File, f: Franchise, games: Game[], onProgress?: (p: number) => void, opponent?: Opponent): Promise<PhotoRead> {
   const img = await loadImage(file);
   const reads = await recognizeTable(img, DEFAULT_PREP, onProgress);
   const teams = teamsOf(f);
@@ -451,7 +456,7 @@ export async function readSyncPhoto(file: File, f: Franchise, games: Game[], onP
   const names = async () => (loose ??= await recognizeNames(img, onProgress));
   const gameScreen = async (known?: 'calendar' | 'standings') => {
     const passes = [...words, ...(await names())];
-    return readGameScreen(img, passes, [...reads.map((r) => r.text), ...passes.map((p) => p.map((w) => w.text).join(' '))], f, games, known);
+    return readGameScreen(img, passes, [...reads.map((r) => r.text), ...passes.map((p) => p.map((w) => w.text).join(' '))], f, games, known, opponent);
   };
   const texts = reads.map((r) => r.text);
   if (looksLikeXFactors(texts)) {
