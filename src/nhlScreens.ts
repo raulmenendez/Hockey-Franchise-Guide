@@ -71,14 +71,15 @@ export function saveDate(texts: string[], season: number): string | undefined {
 
 /** «15-17-2» from its figures: sure when each one is clearly that one, or another reading of the photo says the same. */
 function recordOf(figures: Figure[], others: string[] = []): { w: number; l: number; otl: number; sure: boolean } | null {
-  const text = figures.map((f) => f.text).join('');
+  // A dash broken in two is still one.
+  const text = figures.map((f) => f.text).join('').replace(/-+/g, '-');
   const m = text.match(/^(\d{1,2})-(\d{1,2})-(\d{1,2})$/);
   if (!m) return null;
   const [w, l, otl] = m.slice(1).map(Number);
   return w + l + otl > 84 ? null : { w, l, otl, sure: figures.every((f) => f.margin > CLEAR) || others.includes(text) };
 }
 /** From here on, a figure is clearly one and not another. */
-const CLEAR = 0.01;
+export const CLEAR = 0.01;
 
 /**
  * Records under a team's nickname («BLACKHAWKS», and below it «15-17-2»): the hub and the side of the calendar.
@@ -196,8 +197,9 @@ export function readStandingsList(passes: OcrWord[][], teams: LeagueTeam[], read
 /** Does it look like that list, on its own or beside something else? Its title, or the headings of its columns. */
 export const looksLikeStandingsList = (texts: string[]) => texts.some((t) => /team\s+standings/i.test(t) || /\bL\s+OTL\s+PTS\b/i.test(t));
 
-/** Does a reading look like Box Scores? Its title, or many records with their team above. */
-export const looksLikeBoxScores = (texts: string[]) => texts.some((t) => /box\s+scores/i.test(t)) || texts.some((t) => (t.match(/\bGW[EG]\b/g) ?? []).length >= 3);
+/** Does a reading look like Box Scores? Its title or its tab, or many cards: who scored the winner, or records and scores. */
+export const looksLikeBoxScores = (texts: string[]) => texts.some((t) => /box\s+scores|entire\s+league/i.test(t) || (t.match(/\bGW[EG]\b/g) ?? []).length >= 3
+  || ((t.match(/\b\d{1,2}-\d{1,2}-\d{1,2}\b/g) ?? []).length >= 6 && (t.match(/(?<![\d-])\d{1,2}-\d{1,2}(?![\d-])/g) ?? []).length >= 2));
 /** Does it look like the hub, with the next game? */
 export const looksLikeHub = (texts: string[]) => {
   const all = texts.join('\n');
@@ -231,12 +233,23 @@ export async function readBoxScores(passes: OcrWord[][], teams: LeagueTeam[], se
   const reads = read.figures(cells.map((c) => ({ x: c.x, y: c.y + h * 1.22, w: h * 5.4, h: h * 1.05 })));
   // A team may play twice in the photo: the record with more games is the latest.
   const records = new Map<string, TeamRecord>();
-  const all = reads.map((r) => recordOf(r));
+  // What the general reader saw there, only its digits: it often loses a dash.
+  const digits = (s: string) => s.replace(/\D/g, '');
+  const texts = cells.map((c) => passes.flat().filter((w) => { const m = mid(w); return digits(w.text).length >= 3 && Math.abs(m.x - c.x) < h && Math.abs(m.y - c.y - h * 1.22) < h * 0.5; }).map((w) => digits(w.text)));
+  /** A record and the ones it could be if a figure that is not clear were the next most alike. */
+  const optionsOf = (figures: Figure[]) => [figures, ...figures.flatMap((f, k) => (f.margin <= CLEAR && f.next ? [figures.map((x, j) => (j === k ? { ...x, text: f.next! } : x))] : []))];
+  const all = reads.map((r, i) => {
+    const own = recordOf(r);
+    if (!own || own.sure) return own;
+    const seen = optionsOf(r).map((o) => ({ o, n: texts[i].filter((t) => t === digits(o.map((f) => f.text).join(''))).length })).filter((x) => x.n).sort((a, b) => b.n - a.n);
+    const agreed = seen.length && (seen.length === 1 || seen[0].n > seen[1].n) ? recordOf(seen[0].o) : null;
+    return agreed ? { ...agreed, sure: true } : own;
+  });
   // Everyone has played about the same: that settles a figure that could be another one, and it is left to be looked at.
   const usual = median(all.filter((r) => r?.sure).map((r) => total(r!)));
   const settled = all.map((r, i) => {
     if (!r || r.sure || usual === undefined) return r;
-    const others = reads[i].flatMap((f, k) => (f.margin <= CLEAR && f.next ? recordOf(reads[i].map((x, j) => (j === k ? { ...x, text: f.next! } : x))) ?? [] : []));
+    const others = optionsOf(reads[i]).slice(1).flatMap((o) => recordOf(o) ?? []);
     return [r, ...others].sort((a, b) => Math.abs(total(a) - usual) - Math.abs(total(b) - usual))[0];
   });
   cells.forEach((c, i) => {
@@ -256,9 +269,13 @@ export async function readBoxScores(passes: OcrWord[][], teams: LeagueTeam[], se
     g.forEach((d) => count.set(d.date, (count.get(d.date) ?? 0) + 1));
     return { x: median(g.map((d) => d.x)), date: [...count].sort((a, b) => b[1] - a[1])[0][0] };
   });
+  // A column without a single record is not one of teams: «MIN» may also be the start of MINTYUKOV, who scored.
+  const real = cells.filter((c) => cells.some((x, i) => x.col === c.col && all[i]));
+  const order = [...new Set(real.map((c) => c.col))].sort((a, b) => a - b);
+  const cards = real.map((c) => ({ ...c, col: order.indexOf(c.col) }));
   // Your games. A card is a name and the next one in its row; both columns of a card are nearer than two cards.
-  const mine = cells.filter((c) => c.abbr === me).flatMap((c) => {
-    const beside = [cells.find((x) => x.row === c.row && x.col === c.col - 1), cells.find((x) => x.row === c.row && x.col === c.col + 1)];
+  const mine = cards.filter((c) => c.abbr === me).flatMap((c) => {
+    const beside = [cards.find((x) => x.row === c.row && x.col === c.col - 1), cards.find((x) => x.row === c.row && x.col === c.col + 1)];
     return [beside[0] && { away: beside[0], home: c }, beside[1] && { away: c, home: beside[1] }].filter((g) => !!g);
   }).map((g) => ({ ...g, x: (g.away.x + g.home.x) / 2, y: (g.away.y + g.home.y) / 2, gap: g.home.x - g.away.x }));
   const scores = read.figures(mine.map((g) => ({ x: g.x, y: g.y - h * 3.15, w: g.gap * 0.55, h: h * 2.1 })), 'wide');

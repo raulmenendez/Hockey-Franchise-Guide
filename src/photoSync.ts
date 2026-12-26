@@ -6,6 +6,7 @@ import { DEFAULT_PREP, loadImage, readCharacters, readLines, recognizeNames, rec
 import { SCORE_CHARACTERS, findGrids, looksLikeCalendar, readScores } from './calendarOcr';
 import { readFigures } from './gameDigits';
 import { looksLikeBoxScores, looksLikeHub, looksLikeStandingsList, readBoxScores, readStandingsList, recordsUnderNames, saveDate, type Reader, type TeamRecord } from './nhlScreens';
+import { looksLikeFinal, readFinal } from './finalOcr';
 import { looksLikeXFactors, readXFactors, type XFactorsRead } from './xfactorOcr';
 import { parseBracket, settle, type BracketReading } from './bracketOcr';
 import { playoffsOf, saveSeeds } from './playoffs';
@@ -14,15 +15,17 @@ import { readRoster, type OcrRow } from './rosterOcr';
 import { matchPlayer, teamOfNames } from './players';
 import { teamsOf, myTeam, nickname, type LeagueTeam } from './league';
 import { GAMES, OPENING_DAY, addDays, gameKey, type Game } from './schedule';
-import { FREE_AGENT, type Franchise } from './types';
+import { FREE_AGENT, type Franchise, type GameStats } from './types';
 
-/** scores: Box Scores, with the games of the whole league · hub: the main screen, with the next game. */
-export type PhotoKind = 'standings' | 'results' | 'calendar' | 'scores' | 'hub' | 'playoffs' | 'roster' | 'xfactors';
+/** final: the end of one of your games, with the stats of both teams · scores: Box Scores, with the games of the whole league · hub: the main screen, with the next game. */
+export type PhotoKind = 'standings' | 'results' | 'calendar' | 'scores' | 'hub' | 'playoffs' | 'roster' | 'xfactors' | 'final';
 
 /** ok: the W-L-OTL agrees with the points or the games read beside it · unchecked: neither of them, but the games played look right · check: something doesn't add up. */
 export type ReadStatus = 'ok' | 'unchecked' | 'check';
 export interface StandRow { abbr: string; w: number; l: number; otl: number; include: boolean; status?: ReadStatus; suggestion?: { w: number; l: number; otl: number } }
-export interface ResultRow { key: string; game?: Game; date: string; rival: string; mine: number; theirs: number; ot?: boolean; include: boolean; raw: string }
+export interface ResultRow { key: string; game?: Game; date: string; rival: string; mine: number; theirs: number; ot?: boolean; /** The screen does not say if it went past regulation, and it could have */ askOt?: boolean; include: boolean; raw: string }
+/** The stats of one of your games, yours first. `doubts`: the numbers to look at («shots-0»: yours). */
+export interface FinalStats { game?: Game; rival: string; stats: GameStats; doubts: string[] }
 
 export interface PhotoRead {
   kind: PhotoKind | null;
@@ -34,6 +37,7 @@ export interface PhotoRead {
   rosterTeam?: string;
   bracket?: BracketReading;
   xfactors?: XFactorsRead;
+  final?: FinalStats;
   /** Day the save is on, when the screen says so */
   date?: string;
   /** Teams of a table of the standings, from top to bottom */
@@ -350,6 +354,52 @@ function datedResults(found: { date: string; mine: number; theirs: number; ot: b
 
 const rowOf = ({ abbr, w, l, otl, sure }: TeamRecord): StandRow => ({ abbr, w, l, otl, include: sure, status: sure ? 'ok' : 'check' });
 
+const daysApart = (a: string, b: string) => Math.abs(Date.parse(a) - Date.parse(b)) / 864e5;
+/**
+ * Which of your games a final screen is about: the one of its day. If the save has already moved on or the day
+ * was not read, the nearest one against that rival, without a result if possible.
+ */
+function finalGame(f: Franchise, games: Game[], rival: string | undefined, date: string | undefined): Game | undefined {
+  const own = games.filter((g) => !rival || g.rival === rival);
+  if (date) return own.find((g) => g.date === date) ?? (rival ? own.filter((g) => g.date < date && daysApart(g.date, date) <= 3).pop() : undefined);
+  const day = f.currentDate ?? OPENING_DAY;
+  const near = own.filter((g) => rival && daysApart(g.date, day) <= 7).sort((a, b) => daysApart(a.date, day) - daysApart(b.date, day));
+  return near.find((g) => !f.results?.[gameKey(g)]) ?? near[0];
+}
+
+/** The end of a game: its result and the stats of both teams. */
+async function readFinalScreen(passes: OcrWord[][], texts: string[], f: Franchise, games: Game[], reader: Reader): Promise<PhotoRead | null> {
+  const me = myTeam(f)?.abbr;
+  const read = await readFinal(passes, teamsOf(f), reader);
+  if (!read) return null;
+  const [left, right] = read.teams;
+  const base = { kind: 'final' as const, text: texts[0], standings: [], results: [], roster: [], date: saveDate(texts, f.season || 2026) };
+  // One name is enough to know which side is yours. With none, or when it is a game of others, nothing is noted.
+  const mine = left === me ? 0 : right === me ? 1 : left && !right ? 1 : right && !left ? 0 : -1;
+  const raw = `${left ?? '?'} ${read.score?.join('-') ?? '?'} ${right ?? '?'}`;
+  if (!me || mine < 0) return { ...base, date: undefined, results: read.score ? [{ key: `final-${raw}`, date: '', rival: '?', mine: read.score[0], theirs: read.score[1], include: false, raw }] : [] };
+  const rival = read.teams[1 - mine];
+  const game = finalGame(f, games, rival, base.date);
+  const turn = <T,>(p: [T, T]): [T, T] => (mine ? [p[1], p[0]] : p);
+  const final: FinalStats = {
+    game, rival: game?.rival ?? rival ?? '?',
+    stats: Object.fromEntries(Object.entries(read.stats).map(([k, v]) => [k, turn(v)])),
+    doubts: read.doubts.map((d) => (mine ? d.replace(/[01]$/, (n) => String(1 - Number(n))) : d)),
+  };
+  const results: ResultRow[] = [];
+  if (read.score) {
+    const [a, b] = turn(read.score);
+    // A draw is not the end of a game.
+    const ended = game && a !== b ? game : undefined;
+    const close = Math.abs(a - b) === 1;
+    results.push({
+      key: ended ? gameKey(ended) : `final-${raw}`, game: ended, date: game?.date ?? base.date ?? '', rival: final.rival, mine: a, theirs: b,
+      ...(close ? { askOt: true, ...(ended && f.results?.[gameKey(ended)]?.[2] ? { ot: true } : {}) } : {}), include: !!ended && read.scoreSure, raw,
+    });
+  }
+  return { ...base, results, final };
+}
+
 /** The screens of NHL 27 with small or scattered texts, read piece by piece. Null when the photo is none of them. */
 async function readGameScreen(img: HTMLImageElement, passes: OcrWord[][], texts: string[], f: Franchise, games: Game[], known?: 'calendar' | 'standings'): Promise<PhotoRead | null> {
   const teams = teamsOf(f), me = myTeam(f)?.abbr;
@@ -357,6 +407,7 @@ async function readGameScreen(img: HTMLImageElement, passes: OcrWord[][], texts:
   const reader: Reader = { lines: (boxes, characters) => readLines(img, boxes, characters), figures: (boxes, lettering) => readFigures(img, boxes, lettering) };
   const nothing = { text: texts[0], standings: [], results: [], roster: [] };
   const date = saveDate(texts, season);
+  if (looksLikeFinal(texts)) return readFinalScreen(passes, texts, f, games, reader);
   if (looksLikeBoxScores(texts)) {
     const box = await readBoxScores(passes, teams, season, me, reader);
     if (!box.records.length) return null;
@@ -408,7 +459,7 @@ export async function readSyncPhoto(file: File, f: Franchise, games: Game[], onP
     if (xfactors) return { kind: 'xfactors', text: texts[0], standings: [], results: [], roster: [], xfactors };
   }
   const listed = looksLikeStandingsList(texts) || standings.length >= 4;
-  if (looksLikeCalendar(texts) || looksLikeBoxScores(texts) || looksLikeHub(texts) || listed) {
+  if (looksLikeFinal(texts) || looksLikeCalendar(texts) || looksLikeBoxScores(texts) || looksLikeHub(texts) || listed) {
     const screen = await gameScreen(listed ? 'standings' : undefined);
     // A plain table of standings may read better all at once than number by number.
     const sure = (rows: StandRow[]) => rows.filter((r) => r.status === 'ok').length;

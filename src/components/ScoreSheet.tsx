@@ -38,6 +38,8 @@ export default function ScoreSheet({ franchise, games, game: first, onChange, on
   const write = (r: Score | null) => {
     const { [gameKey(game)]: _, ...rest } = results;
     const next = { ...franchise, results: r ? { ...rest, [gameKey(game)]: r } : rest };
+    // Without its result, the stats of a game go too.
+    if (!r && next.gameStats) { const { [gameKey(game)]: _stats, ...stats } = next.gameStats; next.gameStats = stats; }
     onChange(next);
     return next;
   };

@@ -28,6 +28,7 @@ import { OtherSeries, RunCard, SeriesStrip } from './PlayoffRun';
 import ScoreSheet from './ScoreSheet';
 import SeasonCalendar from './SeasonCalendar';
 import SyncPhotos from './SyncPhotos';
+import GameStatsCard from './GameStatsCard';
 import { contrast } from '../teamTheme';
 import { getLang, t } from '../i18n';
 
@@ -648,6 +649,8 @@ export function GameDayPage({ franchise, onChange, onBack, showBack, onOpenBrack
         <MatchHeader franchise={franchise} m={m} label={gameLabel(m.game, m.day)} onScore={() => setScoring(true)}
           below={spot && playoffs && <SeriesStrip view={playoffs.viewOf(spot.series)} nextLabel={next && stripDay(next.game, m.day)} selected={gameKey(m.game)} onPick={setPicked} />} />
       </section>
+
+      {!playoffs && franchise.gameStats?.[gameKey(m.game)] && <GameStatsCard stats={franchise.gameStats[gameKey(m.game)]} me={m.me} rival={m.rival} rivalAbbr={m.game.rival} ca={ca} cb={cb} />}
 
       <section className="card">
         <Goalies franchise={franchise} m={m} ca={ca} cb={cb} stars={stars} onChange={onChange}>
