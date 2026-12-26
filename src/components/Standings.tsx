@@ -43,7 +43,9 @@ export function showBracket() {
 
 /** «Liga», like the basketball app: your save or the real league up to your day, each with its standings,
  * its games by day, played or to play, a power ranking and its bracket. */
-export default function Standings({ franchise, onChange }: { franchise: Franchise; onChange: (f: Franchise) => void }) {
+export default function Standings({ franchise, onChange, landed = false }: {
+  franchise: Franchise; onChange: (f: Franchise) => void; /** The app opened here on its own: on the results of your save, whatever you looked at last */ landed?: boolean;
+}) {
   const [schedule, setSchedule] = useState<Schedule | null>(null);
   useEffect(() => { loadSchedule(franchise.season).then(setSchedule); }, [franchise.season]);
   const me = myTeam(franchise);
@@ -52,12 +54,12 @@ export default function Standings({ franchise, onChange }: { franchise: Franchis
   const save = useMemo(() => (schedule && me ? saveRows(franchise, schedule[me.abbr] ?? []) : franchise.saveStandings?.rows), [franchise, schedule, me]);
   // From the second season on there is no real league to look at: only yours, and the app has no schedule for it.
   const first = isFirstSeason(franchise);
-  const [world, setWorld] = useState<World>(() => (stored(WORLD_KEY) === 'real' ? 'real' : 'mine'));
+  const [world, setWorld] = useState<World>(() => (!landed && stored(WORLD_KEY) === 'real' ? 'real' : 'mine'));
   const inReal = first && world === 'real';
   const [picked, setTab] = useState<Tab>(() => {
     // Your save opens on the bracket once it is in the playoffs.
     if (!inReal && day >= playoffsStart(franchise.season)) return 'playoffs';
-    return TABS.find((x) => x === stored(TAB_KEY)) ?? 'table';
+    return landed ? 'results' : TABS.find((x) => x === stored(TAB_KEY)) ?? 'table';
   });
   const tabs = first || Object.keys(franchise.leagueResults ?? {}).length ? TABS : TABS.filter((x) => x !== 'results');
   const tab = tabs.includes(picked) ? picked : 'table';
@@ -85,10 +87,12 @@ export default function Standings({ franchise, onChange }: { franchise: Franchis
   }, [schedule, day]);
 
   // What is new since your last look: opening this screen marks it as seen (the cup's badge clears),
-  // but the strip, the counter and the arrows stay for this visit.
+  // but the strip, the counter and the arrows stay for this visit. When the app opens here on its own,
+  // only the real league counts as looking at it.
   const [seenBefore] = useState(() => readRealSeen(franchise.id));
   const places = useMemo(() => (schedule ? leaguePlaces(franchise, schedule, day) : {}), [franchise.teams, schedule, day]);
-  useEffect(() => { if (schedule) markRealSeen(franchise.id, { day, places }); }, [franchise.id, schedule, day, places]);
+  const looked = !landed || inReal;
+  useEffect(() => { if (schedule && looked) markRealSeen(franchise.id, { day, places }); }, [franchise.id, schedule, day, places, looked]);
   const fresh = useMemo(() => (schedule ? newResults(schedule, day, seenBefore) : 0), [schedule, day, seenBefore]);
   const changes = useMemo(() => placeChanges(places, seenBefore), [places, seenBefore]);
 
