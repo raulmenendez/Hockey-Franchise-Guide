@@ -8,7 +8,8 @@ body { margin: 0; }
 button, input, select, textarea { font: inherit; color: inherit; }
 button { border: 1px solid var(--line); background: var(--card); padding: 0.55rem 0.9rem; border-radius: 10px; cursor: pointer; }
 button.primary { background: var(--navy); color: #fff; border-color: var(--navy); }
-button.danger { color: var(--red); border-color: var(--red); }
+button.danger { color: #c4281c; border-color: #c4281c; } /* never the colour of the team, which may be yellow or black */
+[data-theme='dark'] button.danger { color: #ff8a80; border-color: #a5463f; }
 button:disabled { opacity: 0.5; cursor: default; }
 input, select, textarea { width: 100%; padding: 0.5rem; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); }
 .page { min-height: 100vh; --bar-h: calc(env(safe-area-inset-top) + 60px); --page-bg: var(--bg); overflow-x: clip; /* nothing too wide may push the fixed bars off a phone's screen */ }
@@ -139,17 +140,27 @@ optgroup { font-style: normal; }
 .teamdot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 4px; vertical-align: middle; }
 
 /* ---------- Home ---------- */
-.home { min-height: 100vh; }
-.homehero { background: linear-gradient(160deg, #0b1f3a 0%, #14365f 70%, #1d4a7d 100%); color: #fff; padding: calc(env(safe-area-inset-top) + 1.6rem) 1.2rem 1.8rem; }
-.homehero > * { max-width: 1100px; margin-left: auto; margin-right: auto; }
-.brand { display: flex; gap: 0.8rem; align-items: center; }
-.brand .logo { width: 52px; height: 52px; border-radius: 14px; background: #c8102e; display: grid; place-items: center; font-size: 1.7rem; color: #fff; }
-.kicker { margin: 0; color: #ffb4a8; font-weight: 700; font-size: 0.85rem; }
-.brandname { margin: 0; font-size: 1.3rem; font-weight: 800; }
-.homehero h1 { font-size: clamp(1.7rem, 6vw, 2.6rem); line-height: 1.08; margin: 1.2rem auto 0.6rem; }
-.lead { opacity: 0.85; font-size: 1.02rem; line-height: 1.5; margin-top: 0; }
-.chips { display: flex; flex-wrap: wrap; gap: 0.4rem; }
-.chips span { background: rgba(255, 255, 255, 0.12); border: 1px solid rgba(255, 255, 255, 0.2); padding: 0.3rem 0.7rem; border-radius: 99px; font-size: 0.85rem; }
+.home { min-height: 100vh; background: var(--soft); }
+.homestripes { height: calc(env(safe-area-inset-top) + 4px); background: linear-gradient(to bottom, #13233f 0 calc(100% - 4px), #0f6b75 0 calc(100% - 2.67px), #5b3a8c 0 calc(100% - 1.33px), #e8772e 0); }
+.homehero { padding: 1.4rem 1rem 0; }
+.homehero > * { max-width: calc(1100px - 2rem); margin-left: auto; margin-right: auto; }
+.brand { display: flex; gap: 0.85rem; align-items: center; }
+.brand .logo { width: 64px; height: 64px; border-radius: 16px; flex: none; box-shadow: 0 1px 2px rgba(0, 0, 0, 0.12); }
+.kicker { margin: 0; font-family: var(--f-cond); color: var(--ink); font-weight: 700; font-size: 0.9rem; letter-spacing: 0.1em; }
+.brandname { margin: 0; white-space: nowrap; font-family: var(--f-disp); font-size: clamp(1rem, 4.6vw, 1.25rem); font-weight: 700; letter-spacing: -0.02em; }
+@media (max-width: 380px) { .brand { gap: 0.6rem; } .brand .logo { width: 52px; height: 52px; border-radius: 13px; } .brand .quickprefs { gap: 0.25rem; } }
+.homehero h1 { font-size: clamp(1.5rem, 5vw, 1.9rem); font-weight: 700; letter-spacing: -0.025em; line-height: 1.2; margin-top: 1.1rem; margin-bottom: 0.5rem; }
+.lead { color: var(--muted); font-size: 0.95rem; line-height: 1.6; margin-top: 0; margin-bottom: 0.8rem; }
+@media (min-width: 640px) { .homehero h1, .lead { max-width: 680px; margin-left: max(0px, (100% - 1100px + 2rem) / 2); } }
+.chips { display: flex; flex-wrap: wrap; gap: 0.35rem; }
+.chips span { background: var(--card); border: 1px solid var(--line); color: var(--muted); padding: 0.25rem 0.6rem; border-radius: 99px; font-size: 0.78rem; }
+.homehero .installbtn { display: block; margin-top: 0.9rem; max-width: max-content; margin-left: max(0px, (100% - 1100px + 2rem) / 2); }
+.installbtn { font-weight: 600; font-size: 0.86rem; min-height: 42px; }
+.mn-backup .installbtn { width: 100%; margin-bottom: 0.8rem; background: var(--navy); border-color: var(--navy); color: #fff; }
+[data-theme='dark'] .mn-backup .installbtn { border-color: var(--line); }
+.installsteps { margin: 0.8rem 0 1.1rem; padding-left: 1.3rem; display: grid; gap: 0.7rem; }
+.installsteps b { white-space: nowrap; } .installsteps svg { vertical-align: -2px; }
+.installok { width: 100%; min-height: 44px; }
 .eyebrow-dark { font-size: 0.8rem; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); margin: 1.4rem 0 0.4rem; }
 .leaguetitle { font-size: 1.05rem; margin: 1.2rem 0 0.2rem; }
 .divtitle { font-size: 0.8rem; color: var(--muted); margin: 0.6rem 0 0.3rem; font-weight: 600; }
@@ -390,7 +401,7 @@ table.standings { width: 100%; border-collapse: collapse; }
 .prefrow { display: flex; align-items: center; justify-content: space-between; gap: 0.6rem; padding: 0.3rem 0; }
 .prefrow .segmented.small { margin: 0; }
 .quickprefs { margin-left: auto; display: flex; gap: 0.4rem; }
-.quickprefs button { background: rgba(255, 255, 255, 0.12); color: #fff; border: 1px solid rgba(255, 255, 255, 0.25); border-radius: 99px; padding: 0.3rem 0.7rem; font-size: 0.85rem; font-weight: 700; }
+.quickprefs button { background: var(--card); color: var(--text); border: 1px solid var(--line); border-radius: 99px; min-width: 42px; min-height: 40px; padding: 0.3rem 0.7rem; font-size: 0.85rem; font-weight: 700; }
 .setuphero .segmented.small { margin: 0.6rem 0 0; border-color: rgba(255, 255, 255, 0.25); }
 .setuphero .segmented button { background: transparent; color: #fff; }
 .setuphero .segmented button.on { background: #fff; color: #12161d; }
@@ -1206,7 +1217,7 @@ table.standings { width: 100%; border-collapse: collapse; }
 .bottomnav .nbadge { position: absolute; top: 5px; left: calc(50% + 2px); min-width: 17px; height: 17px; padding: 0 4px; font-size: 10.5px; line-height: 17px; box-shadow: 0 0 0 2px var(--card); }
 .bottomnav .nbadge.dot { width: 17px; padding: 0; }
 .bottomnav .navcenter .nbadge { top: -26px; left: calc(50% + 14px); min-width: 20px; height: 20px; line-height: 20px; }
-.topnav button .nbadge { margin-left: 6px; }
+.topnav button .nbadge { margin-left: 7px; box-shadow: 0 0 0 1.5px #fff; } /* the header may be red too */
 .tb-round { position: relative; }
 .tb-round .nbadge { position: absolute; top: -5px; right: -5px; min-width: 17px; height: 17px; padding: 0 4px; font-size: 10.5px; line-height: 17px; box-shadow: 0 0 0 1.5px #fff; }
 .st-views button { position: relative; }

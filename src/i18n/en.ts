@@ -1,6 +1,14 @@
 /** English text for each Spanish UI string (Spanish is the source). Missing keys fall back to Spanish. */
 export const EN: Record<string, string> = {
   'Actualizar': 'Update',
+  'Instalar app': 'Install app',
+  'Instalar en iPhone / iPad': 'Install on iPhone / iPad',
+  'A pantalla completa y sin conexión, mientras juegas.': 'Full screen and offline, while you play.',
+  'Toca el botón': 'Tap the',
+  'Compartir': 'Share',
+  'de la barra de Safari.': 'button in Safari’s toolbar.',
+  'Baja y toca': 'Scroll down and tap',
+  'Añadir a pantalla de inicio': 'Add to Home Screen',
   'Agenda': 'Agenda',
   'Agenda de la temporada': 'Season agenda',
   'Cambiar el ancho de la agenda': 'Resize the agenda',

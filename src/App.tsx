@@ -1,4 +1,4 @@
-import { Ic, Puck } from './components/Icon';
+import { Ic } from './components/Icon';
 import { ArrowLeftRight, CalendarDays, Camera, PenLine } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import type { Franchise } from './types';
@@ -8,10 +8,11 @@ import { demoFranchise } from './demo';
 import { byDivision, defaultTeams, myTeam, nickname, type LeagueTeam } from './league';
 import SaveInfo from './components/SaveInfo';
 import TeamBadge from './components/TeamBadge';
+import InstallButton from './components/InstallButton';
 import { Legal, SourcesDialog } from './components/SourcesDialog';
 import { OPENING_DAY, SEASON, seasonName } from './schedule';
 import { fillOveralls, loadRosters, rosterPlayers } from './rosters';
-import { t, usePrefs } from './i18n';
+import { t, tx, usePrefs } from './i18n';
 import { QuickPrefs } from './components/Preferences';
 import { ChooseSaveDialog, CloudConflictDialog, CloudSyncPanel } from './components/CloudSync';
 import { connectSaves, noteSaves, useCloudSync } from './cloud/sync';
@@ -88,10 +89,11 @@ export default function App() {
   );
 
   return (
-    <div className="home">
+    <div className="home hw">
+      <div className="homestripes" aria-hidden />
       <header className="homehero">
         <div className="brand">
-          <span className="logo" aria-hidden><Puck size={26} /></span>
+          <img className="logo" src={`${import.meta.env.BASE_URL}icon.svg`} alt="" />
           <div><p className="kicker">Hockey Franchise Guide</p><p className="brandname">{t('Temporada')} {seasonName(SEASON)}</p></div>
           <QuickPrefs />
         </div>
@@ -100,8 +102,9 @@ export default function App() {
           {t('En la primera temporada tu partida juega el calendario real de 2026-27. La app te dice qué toca cada día, cómo va tu equipo frente a la realidad y te ayuda con fichajes, traspasos y el draft.')}
         </p>
         <div className="chips">
-          <span><Ic as={CalendarDays} />{t('Agenda real')}</span><span><Ic as={ArrowLeftRight} />{t('Traspasos')}</span><span><Ic as={PenLine} />{t('Agentes libres')}</span><span><Ic as={Camera} />{t('Fotos')}</span>
+          <span><Ic as={CalendarDays} />{t('Agenda real')}</span><span><Ic as={ArrowLeftRight} />{tx('Traspasos', 'Trades')}</span><span><Ic as={PenLine} />{t('Agentes libres')}</span><span><Ic as={Camera} />{t('Fotos')}</span>
         </div>
+        <InstallButton />
       </header>
 
       <main className="content">
