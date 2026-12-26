@@ -14,6 +14,9 @@ export interface Game {
   /** Goalies who really got the decision */
   goalie?: string;
   rivalGoalie?: string;
+  attendance?: number;
+  /** Where it is played; unknown for a few abroad */
+  arena?: string;
 }
 
 export type Schedule = Record<string, Game[]>;
@@ -21,18 +24,19 @@ export type Schedule = Record<string, Game[]>;
 let cache: Promise<Schedule> | null = null;
 const NO_SCHEDULE = Promise.resolve<Schedule>({});
 
-type RawGame = [day: string, away: string, home: string, awayGoals: number | null, homeGoals: number | null, ot: '' | 'OT' | 'SO', awayGoalie: string, homeGoalie: string];
+type RawGame = [day: string, away: string, home: string, awayGoals: number | null, homeGoals: number | null, ot: '' | 'OT' | 'SO', awayGoalie: string, homeGoalie: string, attendance?: number, /** Only when it is not the home team's; '' = not known */ arena?: string];
 
 /** Loaded on demand so the file isn't part of the first download. Only the first season has one: later ones are made up by the game. */
 export function loadSchedule(season = SEASON): Promise<Schedule> {
   if (season !== SEASON) return NO_SCHEDULE;
   cache ??= import('./data/schedule-2026.json').then((m) => {
-    const raw = (m.default ?? m) as unknown as { games: RawGame[] };
+    const raw = (m.default ?? m) as unknown as { arenas: Record<string, string>; games: RawGame[] };
     const out: Schedule = {};
-    for (const [date, away, home, x, y, end, ga, gh] of raw.games) {
+    for (const [date, away, home, x, y, end, ga, gh, crowd, place] of raw.games) {
+      const at = { attendance: crowd || undefined, arena: (place ?? raw.arenas[home]) || undefined };
       const ot = end || undefined;
-      (out[away] ??= []).push({ date, rival: home, away: true, goals: x, rivalGoals: y, ot, goalie: ga || undefined, rivalGoalie: gh || undefined });
-      (out[home] ??= []).push({ date, rival: away, away: false, goals: y, rivalGoals: x, ot, goalie: gh || undefined, rivalGoalie: ga || undefined });
+      (out[away] ??= []).push({ date, rival: home, away: true, goals: x, rivalGoals: y, ot, goalie: ga || undefined, rivalGoalie: gh || undefined, ...at });
+      (out[home] ??= []).push({ date, rival: away, away: false, goals: y, rivalGoals: x, ot, goalie: gh || undefined, rivalGoalie: ga || undefined, ...at });
     }
     for (const list of Object.values(out)) list.sort((p, q) => p.date.localeCompare(q.date));
     return out;

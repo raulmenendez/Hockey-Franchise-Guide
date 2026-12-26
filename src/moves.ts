@@ -26,7 +26,7 @@ export interface MovesFile { built: string; from: string; moves: Move[] }
 export type DraftPick = [number, number, string, string, string, string, string];
 export interface DraftFile { built: string; picks: DraftPick[] }
 
-const cached = <T,>(file: string) => {
+export const cached = <T,>(file: string) => {
   let cache: Promise<T | null> | null = null;
   return () => (cache ??= fetch(`${import.meta.env.BASE_URL}data/${file}`).then((r) => (r.ok ? (r.json() as Promise<T>) : null)).catch(() => null)
     // Offline the first time: try again when it is needed again

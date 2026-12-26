@@ -4,6 +4,7 @@ Guía no oficial para llevar el modo Franquicia de **NHL 27** al día con la tem
 
 - **Agenda y día de partido**: el calendario real de 84 partidos, con resultados, porteros probables, líneas y claves de cada partido.
 - **Liga**: clasificación (G-P-OTL y puntos), resultados, power ranking y cuadro de playoffs, de tu partida y de la liga real.
+- **Partido real**: en Liga real → Resultados, cada partido abre su página con goleadores, líderes, pabellón, público y cómo queda cada equipo. Los líderes salen de SportsDataverse (`scripts/build-games.mjs`, diario). El box score y el resumen en vídeo son búsquedas de Google: no se enlaza a la web de la NHL.
 - **Traspasos, fichajes, retiradas y draft de 2026**: los reales, para copiarlos en tu partida, y un asesor para los tuyos.
 - **Plantillas** de los 32 equipos. Las medias (OVR) son estimadas a partir de estadísticas reales y llevan `~` delante; las del juego las sustituyen al ponerlas con fotos de la pantalla, con un CSV o a mano.
 - **Líneas con una foto**: en Game Day, las de tu equipo y las del rival se rellenan desde la cámara o la galería, con revisión antes de guardar.
@@ -36,7 +37,7 @@ node scripts/build-moves.mjs      # traspasos, fichajes, retiradas y draft
 
 Las medias estimadas salen de `scripts/estimate.mjs`: ordena a delanteros, defensas y porteros por lo que han producido y jugado en las tres últimas temporadas. A los defensas les cuentan además los minutos en pista, el +/- frente a sus compañeros, los tiros bloqueados y los discos ganados y perdidos. No ve el trabajo defensivo de los delanteros. No usa datos de EA.
 
-Los datos de Wikipedia tienen licencia CC BY-SA 4.0. Los defensivos salen de [SportsDataverse](https://github.com/sportsdataverse/sportsdataverse-data), con licencia [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), resumidos por temporada.
+Los datos de Wikipedia tienen licencia CC BY-SA 4.0. Los defensivos salen de [SportsDataverse](https://github.com/sportsdataverse/sportsdataverse-data), con licencia [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), resumidos por temporada. De ahí salen también los líderes de cada partido.
 
 El cuadro real de playoffs es una proyección de la clasificación: los resultados reales de abril habrá que añadirlos entonces.
 

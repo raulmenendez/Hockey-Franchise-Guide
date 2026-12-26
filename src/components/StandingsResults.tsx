@@ -1,12 +1,14 @@
-import { ChevronLeft, ChevronRight, Pencil } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Pencil, Play, PlayCircle, Star } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import type { Franchise, Rec, Score } from '../types';
 import { savedResult, scoreText } from '../gameday';
 import { myTeam, nickname, teamByAbbr } from '../league';
-import { fixturesOn, gameDays, gamesOn, type Fixture, type RealGame } from '../realLeague';
-import { gameKey, longDate, monthShort, realResult, weekday, type Game, type Schedule } from '../schedule';
-import { t } from '../i18n';
+import { fixturesOn, gameDays, gamesOn, realLines, type Fixture, type RealGame } from '../realLeague';
+import { addDays, gameKey, longDate, monthName, realResult, wlo, type Game, type Record3, type Schedule } from '../schedule';
+import { getLang, t } from '../i18n';
+import { gameLeaders, starOf, surname, useLeaders, type Leaders } from '../realGame';
 import { Ic } from './Icon';
+import { highlightsUrl } from './RealGamePage';
 import ScoreSheet from './ScoreSheet';
 import TeamBadge from './TeamBadge';
 
@@ -14,24 +16,41 @@ import TeamBadge from './TeamBadge';
 
 type Rows = Record<string, Rec>;
 
+/** Monday of that day's week. */
+const mondayOf = (day: string) => addDays(day, -((new Date(`${day}T12:00:00`).getDay() + 6) % 7));
+const daysBetween = (a: string, b: string) => Math.round((Date.parse(b) - Date.parse(a)) / 86400000);
+
 /**
- * Moves between days with games: five days around the one shown and an arrow at each side. Days
- * still to play are dashed.
+ * The whole week of the day shown, Monday to Sunday, with arrows to the weeks before and after. Days
+ * with no games cannot be picked and days still to play are lighter.
  */
-function DayStrip({ days, day, onPick, isPlayed }: {
-  days: string[]; day: string; onPick: (day: string) => void; isPlayed: (day: string) => boolean;
+function WeekStrip({ days, day, onPick, isPlayed }: {
+  /** Days with games, oldest first */ days: string[]; day: string; onPick: (day: string) => void; isPlayed: (day: string) => boolean;
 }) {
-  const at = days.indexOf(day);
-  const start = Math.max(0, Math.min(at - 2, days.length - 5));
+  const monday = mondayOf(day);
+  const week = Array.from({ length: 7 }, (_, i) => addDays(monday, i));
+  // The next week with games (it may skip one, as in the All-Star break), on the day nearest to the same weekday.
+  const target = (step: 1 | -1) => {
+    const near = step > 0 ? days.find((d) => d > week[6]) : days.filter((d) => d < monday).pop();
+    if (!near) return undefined;
+    const start = mondayOf(near), at = week.indexOf(day);
+    const off = (d: string) => Math.abs(daysBetween(start, d) - at);
+    return days.filter((d) => mondayOf(d) === start).sort((x, y) => off(x) - off(y))[0];
+  };
+  const arrow = (step: 1 | -1) => {
+    const to = target(step);
+    return <button className="arrow" disabled={!to} onClick={() => to && onPick(to)} aria-label={step < 0 ? t('Semana anterior') : t('Semana siguiente')}>{step < 0 ? <ChevronLeft size={20} aria-hidden /> : <ChevronRight size={20} aria-hidden />}</button>;
+  };
   return (
-    <div className="st-days">
-      <button className="arrow" disabled={at <= 0} onClick={() => onPick(days[at - 1])} aria-label={t('Día anterior')}><ChevronLeft size={16} aria-hidden /></button>
-      {days.slice(start, start + 5).map((d) => (
-        <button key={d} className={`${d === day ? 'on' : ''} ${isPlayed(d) ? '' : 'todo'}`} aria-pressed={d === day} aria-label={longDate(d)} onClick={() => onPick(d)}>
-          <small>{weekday(d)}</small><b>{Number(d.slice(8))}</b><small>{monthShort(d)}</small>
-        </button>
-      ))}
-      <button className="arrow" disabled={at < 0 || at >= days.length - 1} onClick={() => onPick(days[at + 1])} aria-label={t('Día siguiente')}><ChevronRight size={16} aria-hidden /></button>
+    <div className="st-week">
+      <div className="st-month">{arrow(-1)}<b>{monthName(Number(day.slice(5, 7)))} {day.slice(0, 4)}</b>{arrow(1)}</div>
+      <div className="st-seven">
+        {week.map((d) => (
+          <button key={d} className={`${d === day ? 'on' : ''} ${isPlayed(d) ? '' : 'todo'}`} disabled={!days.includes(d)} aria-pressed={d === day} aria-label={longDate(d)} onClick={() => onPick(d)}>
+            <small>{new Date(`${d}T12:00:00`).toLocaleDateString(getLang() === 'en' ? 'en-US' : 'es-ES', { weekday: 'narrow' })}</small><b>{Number(d.slice(8))}</b>
+          </button>
+        ))}
+      </div>
     </div>
   );
 }
@@ -47,16 +66,6 @@ function DayHeading({ day, note, back }: { day: string; note: string; back?: { l
 }
 
 const nameOf = (f: Franchise, abbr: string) => { const tm = teamByAbbr(f, abbr); return tm ? nickname(tm) : abbr; };
-
-function Side({ franchise, abbr, home, won, children }: { franchise: Franchise; abbr: string; home: boolean; won?: boolean; children?: React.ReactNode }) {
-  return (
-    <div className={`rc-side ${won ? 'won' : ''}`}>
-      <TeamBadge team={teamByAbbr(franchise, abbr)} size="sm" />
-      <span>{home && <i>@</i>}{nameOf(franchise, abbr)}</span>
-      {children}
-    </div>
-  );
-}
 
 /**
  * A game with both teams side by side and their record. Your save's own game adds the score around the
@@ -79,14 +88,20 @@ function FixtureCard({ franchise, g, mine, records, score, children }: { franchi
 }
 
 /** Real games of a day: the results up to the day of your save and, from then on, the games still to play. */
-export function RealResults({ franchise, schedule, today, lastDay, records }: {
+export function RealResults({ franchise, schedule, today, lastDay, records, startDay, onOpen }: {
   franchise: Franchise; schedule: Schedule; /** Day your save is on */ today: string; /** Last day with results before it */ lastDay: string | null; records: Rows;
+  /** Day to come back to after looking at one of its games */ startDay?: string; onOpen: (g: RealGame) => void;
 }) {
   const me = myTeam(franchise)?.abbr;
   const days = useMemo(() => gameDays(schedule), [schedule]);
   const home = lastDay ?? days[0];
-  const [day, setDay] = useState(home);
-  useEffect(() => setDay(home), [home]);
+  const [day, setDay] = useState(startDay ?? home);
+  // A new day in your save shows its last results.
+  const [base, setBase] = useState(home);
+  if (base !== home) { setBase(home); setDay(home); }
+  const file = useLeaders();
+  // Record of each team after that day's games.
+  const dayLines = useMemo(() => (day ? Object.fromEntries(realLines(schedule, addDays(day, 1)).map((l) => [l.abbr, l as Record3])) : {}), [schedule, day]);
   if (!day) return <p className="muted">{t('No hay partidos.')}</p>;
   const isMine = (g: Fixture) => g.away === me || g.home === me;
   const mineFirst = <T extends Fixture>(list: T[]) => list.sort((a, b) => Number(isMine(b)) - Number(isMine(a)));
@@ -96,18 +111,33 @@ export function RealResults({ franchise, schedule, today, lastDay, records }: {
   const n = results.length + pending.length;
   return (
     <>
-      <DayStrip days={days} day={day} onPick={setDay} isPlayed={(d) => d < today} />
+      <WeekStrip days={days} day={day} onPick={setDay} isPlayed={(d) => d < today} />
       <DayHeading day={day} note={`${n === 1 ? t('1 partido') : t('{n} partidos', { n })}${past ? '' : ` · ${t('por jugar')}`}`}
         back={day !== home ? { label: lastDay ? t('Últimos resultados') : t('Volver a tu día'), go: () => setDay(home) } : undefined} />
       <div className="st-results">
-        {results.map((g) => <ResultCard key={g.home} franchise={franchise} g={g} mine={isMine(g)} />)}
+        {results.map((g) => <ResultCard key={g.home} franchise={franchise} g={g} mine={isMine(g)} lines={dayLines} leaders={gameLeaders(file, g)} onOpen={() => onOpen(g)} />)}
         {pending.map((g) => <FixtureCard key={g.home} franchise={franchise} g={g} mine={isMine(g)} records={records} />)}
       </div>
     </>
   );
 }
 
-function ResultCard({ franchise, g, mine }: { franchise: Franchise; g: RealGame; mine: boolean }) {
+/** The best of a team that night, under its side of the score. The winner's star is gold. */
+function BestPlayer({ of, won, right }: { of: Leaders; won: boolean; right?: boolean }) {
+  const best = starOf(of);
+  if (!best) return <span />;
+  return (
+    <span className={right ? 'right' : ''}>
+      <Star size={14} className={won ? 'won' : ''} aria-hidden /><i>{best.names.map(surname).join(' / ')}</i>
+      <b>{best.what === 'points' ? t('{n} pts', { n: best.value }) : t('{n} par.', { n: best.value })}</b>
+    </span>
+  );
+}
+
+/** Both teams facing each other, with the score between them and an arrow to the winner. */
+function ResultCard({ franchise, g, mine, lines, leaders, onOpen }: {
+  franchise: Franchise; g: RealGame; mine: boolean; lines: Record<string, Record3>; leaders: [Leaders, Leaders] | null; onOpen: () => void;
+}) {
   const me = myTeam(franchise);
   // Your result of the same game, when you noted it.
   let noted: Score | null = null;
@@ -117,19 +147,36 @@ function ResultCard({ franchise, g, mine }: { franchise: Franchise; g: RealGame;
     noted = franchise.results?.[key] ?? null;
     realWon = g.away === me.abbr ? g.awayGoals > g.homeGoals : g.homeGoals > g.awayGoals;
   }
-  const q = encodeURIComponent(`${nameOf(franchise, g.away)} vs ${nameOf(franchise, g.home)} highlights ${g.date}`);
+  const awayWon = g.awayGoals > g.homeGoals;
+  const team = (abbr: string) => (
+    <span className="rc-team"><TeamBadge team={teamByAbbr(franchise, abbr)} /><b>{nameOf(franchise, abbr)}</b>{lines[abbr] && <small>{wlo(lines[abbr])}</small>}</span>
+  );
+  const [away, home] = [nameOf(franchise, g.away), nameOf(franchise, g.home)];
   return (
-    <div className={`rc ${mine ? 'mine' : ''}`}>
-      <Side franchise={franchise} abbr={g.away} home={false} won={g.awayGoals > g.homeGoals}><b>{g.awayGoals}</b></Side>
-      <Side franchise={franchise} abbr={g.home} home won={g.homeGoals > g.awayGoals}><b>{g.homeGoals}</b></Side>
-      <a className="rc-hl" href={`https://www.youtube.com/results?search_query=${q}`} target="_blank" rel="noopener noreferrer">▶ {t('Resumen')}</a>
-      {g.ot && <small className="rc-ot">{g.ot === 'SO' ? t('Decidido en la tanda de penaltis') : t('Decidido en la prórroga')}</small>}
+    <div className={`rc open ${mine ? 'mine' : ''}`}>
+      <div className="rc-score">
+        {team(g.away)}
+        <b className={awayWon ? 'won' : ''}>{g.awayGoals}</b>
+        <span className="rc-end">
+          {awayWon && <Play size={10} className="back" aria-hidden />}
+          {g.ot ? <abbr title={g.ot === 'SO' ? t('Decidido en la tanda de penaltis') : t('Decidido en la prórroga')}>{g.ot === 'SO' ? t('Pen.') : t('Prór.')}</abbr> : <span>{t('Final')}</span>}
+          {!awayWon && <Play size={10} aria-hidden />}
+        </span>
+        <b className={awayWon ? '' : 'won'}>{g.homeGoals}</b>
+        {team(g.home)}
+      </div>
+      {leaders && <div className="rc-best" aria-label={t('Mejores jugadores de la noche')}><BestPlayer of={leaders[0]} won={awayWon} /><BestPlayer of={leaders[1]} won={!awayWon} right /></div>}
       {noted && (
         <p className={`rc-mine ${(noted[0] > noted[1]) === realWon ? 'same' : ''}`}>
           {t('En tu partida: {r}', { r: scoreText(noted) })}
           {' · '}{(noted[0] > noted[1]) === realWon ? t('igual que en la realidad') : t('distinto a la realidad')}
         </p>
       )}
+      <div className="rc-links">
+        <a className="rc-hl" href={highlightsUrl(away, home, g.date)} target="_blank" rel="noopener noreferrer"><PlayCircle size={15} aria-hidden />{t('Resumen')}<span className="sr-only"> ({t('abre una búsqueda de vídeos de Google')})</span></a>
+        {/* The whole card opens the game; the video stays on top. */}
+        <button onClick={onOpen}>{t('Ver partido')}<span className="sr-only">: {away} - {home}</span><ChevronRight size={15} aria-hidden /></button>
+      </div>
     </div>
   );
 }
@@ -153,7 +200,7 @@ export function MyResults({ franchise, schedule, today, records, onChange }: {
   const played = (d: string) => games.some((g) => g.date === d && savedResult(franchise, g));
   return (
     <>
-      <DayStrip days={days} day={day} onPick={setDay} isPlayed={played} />
+      <WeekStrip days={days} day={day} onPick={setDay} isPlayed={played} />
       <DayHeading day={day} note={others.length > 0 ? t('{n} partidos', { n: own.length + others.length }) : `${own.length === 1 ? t('Tu partido') : t('Tus {n} partidos', { n: own.length })}${played(day) ? '' : ` · ${t('por jugar')}`}`}
         back={day !== home ? { label: t('Volver a tu día'), go: () => setDay(home) } : undefined} />
       <div className="st-results">
