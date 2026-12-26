@@ -5,7 +5,7 @@
 import { DEFAULT_PREP, loadImage, readCharacters, readLines, recognizeNames, recognizeTable, type OcrWord } from './ocr';
 import { SCORE_CHARACTERS, findGrids, looksLikeCalendar, parseScore, scoreBoxes } from './calendarOcr';
 import { readFigures } from './gameDigits';
-import { looksLikeBoxScores, looksLikeHub, readBoxScores, readStandingsList, recordsUnderNames, saveDate, type Reader, type TeamRecord } from './nhlScreens';
+import { looksLikeBoxScores, looksLikeHub, looksLikeStandingsList, readBoxScores, readStandingsList, recordsUnderNames, saveDate, type Reader, type TeamRecord } from './nhlScreens';
 import { parseBracket, settle, type BracketReading } from './bracketOcr';
 import { playoffsOf, saveSeeds } from './playoffs';
 import { saveRows } from './saveStandings';
@@ -362,11 +362,13 @@ async function readGameScreen(img: HTMLImageElement, passes: OcrWord[][], texts:
     return { ...nothing, kind: 'scores', standings: box.records.map(rowOf), results, date };
   }
   const calendar = looksLikeCalendar(texts);
-  if (!calendar && !looksLikeHub(texts)) return null;
+  const panel = !calendar && looksLikeStandingsList(texts);
+  if (!calendar && !panel && !looksLikeHub(texts)) return null;
   const own = recordsUnderNames(passes, teams, reader);
-  if (!calendar) return own.length || date ? { ...nothing, kind: 'hub', standings: own.map(rowOf), date } : null;
+  if (!calendar && !panel) return own.length || date ? { ...nothing, kind: 'hub', standings: own.map(rowOf), date } : null;
   const list = readStandingsList(passes, teams, reader);
   const standings = [...list, ...own.filter((r) => !list.some((x) => x.abbr === r.abbr))].map(rowOf);
+  if (panel) return list.length >= 4 ? { ...nothing, kind: 'standings', standings, date, table: list.map((r) => r.abbr) } : null;
   const months: ResultRow[][] = [];
   for (const grid of findGrids(passes, season)) {
     const boxes = scoreBoxes(grid);
@@ -398,9 +400,11 @@ export async function readSyncPhoto(file: File, f: Franchise, games: Game[], onP
     return readGameScreen(img, passes, [...reads.map((r) => r.text), ...passes.map((p) => p.map((w) => w.text).join(' '))], f, games);
   };
   const texts = reads.map((r) => r.text);
-  if (looksLikeCalendar(texts) || looksLikeBoxScores(texts) || looksLikeHub(texts)) {
+  if (looksLikeCalendar(texts) || looksLikeBoxScores(texts) || looksLikeStandingsList(texts) || looksLikeHub(texts)) {
     const screen = await gameScreen();
-    if (screen) return screen;
+    // A plain table of standings may read better all at once than number by number.
+    const sure = (rows: StandRow[]) => rows.filter((r) => r.status === 'ok').length;
+    if (screen && !(screen.kind === 'standings' && sure(standings) > sure(screen.standings))) return screen;
   }
   const readBracket = async (): Promise<PhotoRead | null> => {
     const bracket = parseBracket([...words, ...(await names())], teams, seeds);
