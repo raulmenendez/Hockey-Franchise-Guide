@@ -464,8 +464,8 @@ export const EN: Record<string, string> = {
     'Standings, calendar, results, playoffs and rosters of your save, all at once',
   'Haz una foto a la tele: clasificación, calendario, resultados, playoffs o plantillas':
     'Take a photo of the TV: standings, calendar, results, playoffs or rosters',
-  'Una foto no se ha reconocido. Hazla más recta y cerca de la tele: la clasificación, el calendario con tus resultados, el cuadro de playoffs o una plantilla.':
-    'A photo was not recognised. Take it straighter and closer to the TV: the standings, the calendar with your results, the playoff bracket or a roster.',
+  'Una foto no se ha reconocido. Hazla más recta y cerca de la tele: la clasificación, el calendario con tus resultados, el final del partido, el cuadro de playoffs o una plantilla.':
+    'A photo was not recognised. Take it straighter and closer to the TV: the standings, the calendar with your results, the end of a game, the playoff bracket or a roster.',
   'no está en tu partida': 'not in your save',
   'Fichajes': 'Signings',
   'Todos los equipos': 'All teams',
@@ -1306,4 +1306,16 @@ export const EN: Record<string, string> = {
   'Habilidad {n}': 'Ability {n}',
   'Añadir habilidad…': 'Add ability…',
   'Nivel de {name}': 'Tier of {name}',
+  'Estadísticas del partido': 'Game stats',
+  'Estadísticas': 'Stats',
+  'Final del partido': 'End of game',
+  'En la prórroga o penaltis': 'In overtime or a shootout',
+  'Cargas': 'Hits',
+  'Tiempo en ataque': 'Time on attack',
+  'Pases completados': 'Passing',
+  'Saques ganados': 'Faceoffs won',
+  'Minutos de penalización': 'Penalty minutes',
+  'Superioridades': 'Power plays',
+  'Tiempo en superioridad': 'Power play time',
+  'Goles en inferioridad': 'Shorthanded goals',
 };

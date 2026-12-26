@@ -16,6 +16,10 @@ export type Hand = 'R' | 'L';
 
 /** Goals [yours, the rival's]; a third value of 1 = decided in overtime or a shootout, so the loser gets a point. */
 export type Score = [number, number, number?];
+/** Team stats at the end of a game (see src/gameStats.ts). */
+export type StatKey = 'shots' | 'hits' | 'attack' | 'passing' | 'faceoffs' | 'penalties' | 'powerPlays' | 'powerPlayTime' | 'shorthanded';
+/** As the game writes them («27», «11:54», «82.1%», «0/2»): yours and the rival's. '' = not known. */
+export type GameStats = Partial<Record<StatKey, [string, string]>>;
 /** Wins, losses in regulation and losses in overtime or a shootout. */
 export type Rec = [number, number, number];
 
@@ -168,6 +172,8 @@ export interface Franchise {
   currentDate?: string;
   /** Results in your save, keyed by gameKey() */
   results?: Record<string, Score>;
+  /** Team stats of the games in your save, keyed by gameKey() */
+  gameStats?: Record<string, GameStats>;
   /** Standings of your save, read from a photo or typed: W-L-OTL by team abbreviation */
   saveStandings?: {
     date: string;
@@ -198,7 +204,7 @@ export interface Franchise {
   /** How the assistant weighs now vs. future */
   strategy?: Strategy;
   /** Seasons already played in this save */
-  past?: { season: number; team?: string; results?: Franchise['results']; saveStandings?: Franchise['saveStandings']; playoffs?: SavePlayoffs; /** Missing in seasons left behind without closing them */ closed?: ClosedSeason }[];
+  past?: { season: number; team?: string; results?: Franchise['results']; gameStats?: Franchise['gameStats']; saveStandings?: Franchise['saveStandings']; playoffs?: SavePlayoffs; /** Missing in seasons left behind without closing them */ closed?: ClosedSeason }[];
   players: Player[];
   createdAt: string;
   updatedAt: string;

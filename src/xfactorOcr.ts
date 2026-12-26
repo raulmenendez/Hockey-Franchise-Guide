@@ -27,16 +27,16 @@ function most<T>(list: T[]): { value: T; n: number } | undefined {
   return first && { value: first[0], n: first[1] };
 }
 
-interface Line { text: string; x0: number; y0: number; h: number }
+interface Line { text: string; x0: number; x1: number; y0: number; h: number }
 /** Words side by side, at the same height and of the same size. */
-function linesOfWords(words: OcrWord[]): Line[] {
+export function linesOfWords(words: OcrWord[]): Line[] {
   const rows: OcrWord[][] = [];
   for (const w of [...words].sort((a, b) => a.x0 - b.x0)) {
     const h = w.y1 - w.y0;
     const row = rows.find((r) => { const o = r[r.length - 1], k = o.y1 - o.y0; return Math.abs(o.y0 - w.y0) < k * 0.5 && w.x0 - o.x1 < k && w.x0 >= o.x1 - k * 0.3 && h < k * 1.8 && k < h * 1.8; });
     if (row) row.push(w); else rows.push([w]);
   }
-  return rows.map((r) => ({ text: r.map((w) => w.text).join(' '), x0: r[0].x0, y0: median(r.map((w) => w.y0)), h: Math.min(...r.map((w) => w.y1 - w.y0)) }));
+  return rows.map((r) => ({ text: r.map((w) => w.text).join(' '), x0: r[0].x0, x1: r[r.length - 1].x1, y0: median(r.map((w) => w.y0)), h: Math.min(...r.map((w) => w.y1 - w.y0)) }));
 }
 
 const known = ABILITIES.map((a) => ({ name: a.name, text: flat(a.name) }));
