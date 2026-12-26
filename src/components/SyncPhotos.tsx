@@ -8,7 +8,7 @@ import { gameKey, shortDate, type Schedule } from '../schedule';
 import { STATS, cleanStat, cleanStats } from '../gameStats';
 import { readSyncPhoto, type FinalStats, type PhotoRead, type ResultRow, type StandRow } from '../photoSync';
 import { placed, saveRows, withRows } from '../saveStandings';
-import { leagueKey, leagueRow, opponentIn, scoreOf, type LeagueRow } from '../leagueResults';
+import { lastLikelyDay, leagueKey, leagueRow, opponentIn, scoreOf, type LeagueRow } from '../leagueResults';
 import { matchPlayer } from '../players';
 import { scoreText } from '../gameday';
 import { newId } from '../storage';
@@ -136,7 +136,7 @@ function SyncSheet({ franchise, schedule, onChange, files, onClose }: {
       ...read.results.filter((r) => !prev.some((x) => x.key === r.key)),
     ]);
     if (read.league) setLeague((prev) => {
-      const rows = read.league!.map((g) => leagueRow(g, schedule));
+      const rows = read.league!.map((g) => leagueRow(g, schedule, lastLikelyDay(latest.current.franchise, read.date)));
       // Two photos of the same game: the one that was read well.
       return [...prev.map((x) => { const again = rows.find((r) => leagueKey(r) === leagueKey(x)); return again && x.check && !again.check ? again : x; }), ...rows.filter((r) => !prev.some((x) => leagueKey(x) === leagueKey(r)))];
     });
