@@ -22,13 +22,11 @@ export interface Game {
 export type Schedule = Record<string, Game[]>;
 
 let cache: Promise<Schedule> | null = null;
-const NO_SCHEDULE = Promise.resolve<Schedule>({});
 
 type RawGame = [day: string, away: string, home: string, awayGoals: number | null, homeGoals: number | null, ot: '' | 'OT' | 'SO', awayGoalie: string, homeGoalie: string, attendance?: number, /** Only when it is not the home team's; '' = not known */ arena?: string];
 
-/** Loaded on demand so the file isn't part of the first download. Only the first season has one: later ones are made up by the game. */
-export function loadSchedule(season = SEASON): Promise<Schedule> {
-  if (season !== SEASON) return NO_SCHEDULE;
+/** Loaded on demand so the file isn't part of the first download. Only the first season has one: later ones are made up by the game (src/mySchedule.ts). */
+export function loadSchedule(): Promise<Schedule> {
   cache ??= import('./data/schedule-2026.json').then((m) => {
     const raw = (m.default ?? m) as unknown as { arenas: Record<string, string>; games: RawGame[] };
     const out: Schedule = {};

@@ -24,12 +24,13 @@ export function dayAt(g: { year: number; month: number }, col: number, row: numb
   return iso(new Date(Date.UTC(g.year, g.month, 1 - lead + row * COLS + col)));
 }
 
-/** Does a reading of the photo look like this screen? Its texts, or scores with the side of the rink. */
+/** Does a reading of the photo look like this screen? Its texts, scores with the side of the rink, or games to play («VS OTT»). */
 export function looksLikeCalendar(texts: string[]): boolean {
   const all = texts.join('\n').toLowerCase();
   const scores = all.match(/\d\s*[-–—]?\s*\d\s*[wl]\w*\s*\|\s*(vs|@)/g) ?? [];
-  const clues = [/mode\s+calendar/, /pro\s*scouts/, /club\s*events/, /pre-?\s*season\s*game/, /franchise\s*overview/, /nhl\s*standings/];
-  return scores.length >= 2 || clues.filter((c) => c.test(all)).length >= 2;
+  const clues = [/mode\s+calendar/, /pro\s*scouts/, /club\s*events/, /pre-?\s*season\s*game/, /franchise\s*overview/, /nhl\s*standings/, /\bsun\b.{0,12}\bmon\b.{0,12}\btue\b/];
+  const coming = new Set(all.match(/(\bvs|@) ?[a-z]{3}\b/g));
+  return scores.length >= 2 || coming.size >= 4 || clues.filter((c) => c.test(all)).length >= 2;
 }
 
 const MONTHS = ['january', 'february', 'march', 'april', 'may', 'june', 'july', 'august', 'september', 'october', 'november', 'december'];
@@ -163,4 +164,40 @@ export async function readScores(grid: CalendarGrid, read: (boxes: LineBox[]) =>
     doubts.forEach((i, k) => reads[i].push(...again[k]));
   }
   return boxes.flatMap((b, i) => parseScore(b.date, reads[i]) ?? []);
+}
+
+/** A game still to play, as its square says it: «VS OTT» or «@ OTT». */
+export interface CalendarGame { date: string; rival: string; /** Undefined when the side was not clear */ away?: boolean; /** Its readings agree */ sure: boolean; raw: string }
+export const RIVAL_CHARACTERS = '@ABCDEFGHIJKLMNOPQRSTUVWXYZ ';
+
+/** Other ways the abbreviation of a team may be written. */
+const ALIASES: Record<string, string> = { NJ: 'NJD', TB: 'TBL', LA: 'LAK', SJ: 'SJS', WAS: 'WSH', UTH: 'UTA', VEG: 'VGK', CLB: 'CBJ', MON: 'MTL', NAS: 'NSH', CAL: 'CGY' };
+const apart = (a: string, b: string) => [...a].filter((c, i) => c !== b[i]).length;
+
+/** The rival of a square with no score. The readings vote: a team one letter away from what was read counts for less. */
+export function parseRival(date: string, reads: OcrResult[], abbrs: string[]): CalendarGame | null {
+  const votes = new Map<string, { weight: number; exact: number }>();
+  let home = 0, away = 0;
+  for (const r of reads) {
+    const s = r.text.toUpperCase().replace(/[^A-Z@]/g, '');
+    const known = [...abbrs, ...Object.keys(ALIASES)].filter((x) => s.length > x.length && s.endsWith(x)).sort((a, b) => b.length - a.length)[0];
+    const near = known || s.length < 4 ? [] : abbrs.filter((x) => apart(x, s.slice(-3)) === 1);
+    const team = known ? ALIASES[known] && !abbrs.includes(known) ? ALIASES[known] : known : near.length === 1 ? near[0] : undefined;
+    if (!team || !abbrs.includes(team)) continue;
+    const before = s.slice(0, -(known ?? team).length);
+    if (/[VS]/.test(before)) home++; else away++;
+    const was = votes.get(team);
+    votes.set(team, { weight: (was?.weight ?? 0) + (r.confidence + 20) * (known ? 1 : 0.4), exact: (was?.exact ?? 0) + (known ? 1 : 0) });
+  }
+  const [first, second] = [...votes].sort((a, b) => b[1].weight - a[1].weight);
+  if (!first) return null;
+  const side = home === away ? undefined : away > home;
+  return { date, rival: first[0], away: side, sure: side !== undefined && first[1].exact >= 2 && first[1].weight > 2 * (second?.[1].weight ?? 0), raw: reads[0].text };
+}
+
+/** The games still to play of a month: the squares with something written that is not a score. */
+export async function readRivals(grid: CalendarGrid, scores: CalendarScore[], abbrs: string[], read: (boxes: LineBox[]) => Promise<OcrResult[][]>): Promise<CalendarGame[]> {
+  const boxes = scoreBoxes(grid).filter((b) => !scores.some((s) => s.date === b.date));
+  const reads = await read(boxes);
+  return boxes.flatMap((b, i) => parseRival(b.date, reads[i], abbrs) ?? []);
 }

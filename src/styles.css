@@ -1819,3 +1819,23 @@ button.ln-spot:hover { background: color-mix(in srgb, var(--muted) 12%, transpar
 .tp-card p { margin: auto 0 0; padding-top: 0.65rem; font-size: 0.88rem; line-height: 1.4; } .tp-split + p { border-top: 1px solid var(--line); }
 .tp-more p { margin: 0 0 0.8rem; font-size: 0.9rem; line-height: 1.5; }
 .tp-note { margin: 0.2rem 0 0; color: var(--muted); font-size: 0.78rem; line-height: 1.4; text-align: center; }
+
+/* Your calendar from the second season on */
+.upcal > p { margin: 0.35rem 0 0.7rem; color: var(--muted); font-size: 0.88rem; line-height: 1.4; }
+.upmonths { list-style: none; display: grid; grid-template-columns: repeat(7, 1fr); gap: 0.3rem; margin: 0 0 0.75rem; padding: 0; }
+.upmonths li { display: flex; flex-direction: column; align-items: center; gap: 0.1rem; padding: 0.35rem 0; border: 1px dashed var(--line); border-radius: 9px; color: var(--muted); }
+.upmonths li.has { border-style: solid; background: var(--soft, var(--bg)); color: var(--ink); }
+.upmonths b { font-size: 0.78rem; text-transform: capitalize; }
+.upmonths small { display: inline-flex; align-items: center; gap: 0.15rem; font-size: 0.72rem; font-variant-numeric: tabular-nums; }
+.upcal .syncbtn { margin-bottom: 0.3rem; }
+.upcal-hand { border: none; background: none; padding: 0.55rem 0; min-height: 44px; font-size: 0.86rem; font-weight: 700; color: var(--ink); }
+.mpick { display: inline-flex; flex: 1; min-width: 0; gap: 0.3rem; }
+.mpick button { flex: none; width: 2.6rem; padding: 0.3rem 0; font-weight: 700; }
+.mpick select { flex: 1; min-width: 0; width: auto; padding: 0.3rem; text-overflow: ellipsis; }
+.sy-games li > small { flex: none; width: 4.6rem; color: var(--muted); font-size: 0.76rem; }
+.sy-games li > small.sy-was { width: auto; }
+.sy-games li > b { flex: none; font-size: 0.82rem; font-variant-numeric: tabular-nums; }
+.dp-add { border: none; background: none; padding: 0.5rem 0; min-height: 40px; font-size: 0.84rem; font-weight: 700; color: var(--ink); }
+.dp-form { display: flex; flex-wrap: wrap; gap: 0.4rem; padding: 0.4rem 0 0.2rem; }
+.dp-form .mpick { flex: 1 1 100%; }
+.dp-form > button { min-height: 40px; }

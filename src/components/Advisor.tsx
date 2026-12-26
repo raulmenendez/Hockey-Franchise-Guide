@@ -2,7 +2,7 @@ import { ArrowLeftRight, Camera, ChevronDown, ChevronRight, FileSignature, PenLi
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { advise, type Advice, type Need, type Option } from '../advisor';
 import { nickname, type LeagueTeam } from '../league';
-import { loadSchedule, type Schedule } from '../schedule';
+import { useSchedule } from '../mySchedule';
 import { isFirstSeason, knowsContract } from '../season';
 import EstimatedNote from './EstimatedNote';
 import { areRated, isMine, type Franchise, type Player, ovrText } from '../types';
@@ -176,8 +176,7 @@ const Teams = ({ teams }: { teams: LeagueTeam[] }) => <span className="adv-teams
 
 /** What the advice is based on, and which photos would make it better. */
 function Freshness({ franchise, onChange, a }: { franchise: Franchise; onChange: (f: Franchise) => void; a: Advice }) {
-  const [schedule, setSchedule] = useState<Schedule | null>(null);
-  useEffect(() => { loadSchedule(franchise.season).then(setSchedule); }, [franchise.season]);
+  const schedule = useSchedule(franchise);
   const first = isFirstSeason(franchise);
   const missing = [!a.contracts && t('los contratos'), !a.potentials && t('el potencial')].filter(Boolean).join(t(' y '));
   if (first && !missing) return null;

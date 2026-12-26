@@ -7,7 +7,8 @@ import { playsPosition, type Line, type Slot } from '../analysis';
 import { myTeam, nickname, teamByAbbr, teamsOf, type LeagueTeam } from '../league';
 import { MIN_GAMES, gameHeadline, type Standing } from '../headline';
 import { byPts, toRecord } from '../realLeague';
-import { GAMES, OPENING_DAY, gameKey, loadSchedule, played, realResult, record, seasonName, shortDate, weekday, wlo, won, type Game, type Record3, type Schedule } from '../schedule';
+import { GAMES, OPENING_DAY, gameKey, played, realResult, record, seasonName, shortDate, weekday, wlo, won, type Game, type Record3, type Schedule } from '../schedule';
+import { isWhole, ownCalendar, useSchedule } from '../mySchedule';
 import { bothLines, gameKeys, goalieNamed, lineDuels, probableGoalies, realForm, rivalPlayers, savedResult, scoreText, sideOvr, type Duel, type Key } from '../gameday';
 import LinesPhoto from './LinesPhoto';
 import XFactorsCard from './XFactors';
@@ -28,6 +29,7 @@ import { OtherSeries, RunCard, SeriesStrip } from './PlayoffRun';
 import ScoreSheet from './ScoreSheet';
 import SeasonCalendar from './SeasonCalendar';
 import SyncPhotos from './SyncPhotos';
+import UploadSchedule from './UploadSchedule';
 import GameStatsCard from './GameStatsCard';
 import PreviewCard from './PreviewCard';
 import { previewKeys } from '../preview';
@@ -93,6 +95,7 @@ function MatchHeader({ franchise, m, label, action, below, seriesScore, onScore 
   const r = m.resultOf(g);
   // In the playoffs everything is about them: both records, the headline and the series.
   const { playoffs, spot } = m;
+  const own = ownCalendar(franchise);
   const real = realResult(g);
   const myAvg = sideOvr(m.duels!, 'mine', m.goalies!.mine);
   const theirAvg = sideOvr(m.duels!, 'theirs', m.goalies!.theirs);
@@ -122,9 +125,11 @@ function MatchHeader({ franchise, m, label, action, below, seriesScore, onScore 
       below={below}
       resultIcon={<Ic as={PenLine} />}
       facts={spot ? (seriesScore ? undefined : <span>{t('Serie')}: <b>{(spot.series.a === m.me.abbr ? [spot.series.x, spot.series.y] : [spot.series.y, spot.series.x]).join('-')}</b></span>) : <>
-        <span>{t('En la vida real')}: {real ? <b className={won(real) ? 'w' : 'l'}>{scoreText(real)}</b> : '—'}{m.series!.n > 1 && <> <span>({t('{i} de {n}', { i: m.series!.i, n: m.series!.n })})</span></>}</span>
+        {/* The real league only plays the first season with you. */}
+        {!own && <span>{t('En la vida real')}: {real ? <b className={won(real) ? 'w' : 'l'}>{scoreText(real)}</b> : '—'}{m.series!.n > 1 && <> <span>({t('{i} de {n}', { i: m.series!.i, n: m.series!.n })})</span></>}</span>}
+        {own && m.series!.n > 1 && <span>{t('Partido {i} de {n} contra ellos', { i: m.series!.i, n: m.series!.n })}</span>}
         {myAvg === null && <span>{franchise.players.some((p) => !p.team) ? t('Faltan las medias') : t('Añade tu plantilla')}</span>}
-        <span>{t('Serie real')}: <b>{wlo(m.series!.real)}</b></span>
+        {!own && <span>{t('Serie real')}: <b>{wlo(m.series!.real)}</b></span>}
         {played(m.series!.mine) > 0 && <span>{t('Tu serie')}: <b>{wlo(m.series!.mine)}</b></span>}
       </>}
       labels={{ home: t('En casa'), away: t('Visitante'), average: t('Media'), averageTitle: t('Media de las dos primeras líneas y parejas y del portero'), result: t('Resultado'), editResult: t('Cambiar') }}
@@ -595,8 +600,7 @@ function GamesStrip({ franchise, m, onPick, onCalendar }: { franchise: Franchise
 
 /** Full preview of a game (Game Day page). */
 export function GameDayPage({ franchise, onChange, onBack, showBack, onOpenBracket }: { franchise: Franchise; onChange: (f: Franchise) => void; onBack: () => void; showBack: boolean; onOpenBracket: () => void }) {
-  const [schedule, setSchedule] = useState<Schedule | null>(null);
-  useEffect(() => { loadSchedule(franchise.season).then(setSchedule); }, [franchise.season]);
+  const schedule = useSchedule(franchise);
   const [picked, setPicked] = useState<string | null>(null);
   // The save moved to another day (from the agenda column or the calendar): follow the next game again.
   const [shownDay, setShownDay] = useState(franchise.currentDate);
@@ -622,7 +626,9 @@ export function GameDayPage({ franchise, onChange, onBack, showBack, onOpenBrack
     <div className="gdpage hw">
       {head}
       {m.games.length > 0 && <GamesStrip franchise={franchise} m={m} onPick={setPicked} onCalendar={() => setCalOpen(true)} />}
-      <p className="card">{t('Tu equipo ya ha jugado sus {n} partidos.', { n: GAMES })}</p>
+      {m.me && ownCalendar(franchise) && !isWhole(m.games)
+        ? <UploadSchedule franchise={franchise} schedule={schedule} onChange={onChange} onOpenCalendar={() => setCalOpen(true)} />
+        : <p className="card">{t('Tu equipo ya ha jugado sus {n} partidos.', { n: GAMES })}</p>}
       {calendar}
     </div>
   );
@@ -691,7 +697,7 @@ export function GameDayPage({ franchise, onChange, onBack, showBack, onOpenBrack
       )}
 
       {/* The real form is the regular season's. */}
-      {!playoffs && <section className="card">
+      {!playoffs && !ownCalendar(franchise) && <section className="card">
         <h3 className="sectiontitle">{t('Forma real de {team}', { team: m.rival ? nickname(m.rival) : m.game.rival })}</h3>
         <div className="formgrid">
           <span><b>{wlo(m.rivalForm!)}</b><small>{t('Balance')}</small></span>

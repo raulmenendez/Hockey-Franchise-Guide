@@ -1,10 +1,11 @@
 import { Check, ChevronUp } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { useEffect } from 'react';
 import type { Franchise } from '../types';
 import { myTeam, nickname, teamByAbbr } from '../league';
 import { doMove, moveTitle, undoMove, type Move, type MoveIndex } from '../moves';
 import { notify } from '../notices';
-import { OPENING_DAY, loadSchedule, shortDate, weekday, type Schedule } from '../schedule';
+import { OPENING_DAY, shortDate, weekday } from '../schedule';
+import { useSchedule } from '../mySchedule';
 import { t } from '../i18n';
 
 interface Props {
@@ -21,8 +22,7 @@ interface Props {
  * agenda. First the real moves already due (✓ marks them done, as in the basketball app), then the next game.
  */
 export default function NextUp({ franchise, onChange, due, index, onOpen }: Props) {
-  const [schedule, setSchedule] = useState<Schedule | null>(null);
-  useEffect(() => { loadSchedule(franchise.season).then(setSchedule); }, [franchise.season]);
+  const schedule = useSchedule(franchise);
   const me = myTeam(franchise);
   const day = franchise.currentDate ?? OPENING_DAY;
   const move = due[0];

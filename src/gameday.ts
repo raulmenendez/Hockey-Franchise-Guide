@@ -102,7 +102,10 @@ export function gameKeys(f: Franchise, s: Schedule, game: Game, duels: Duel[], g
   const keys: Key[] = [];
   const [tiredMe, tiredThem] = [isBackToBack(s, me.abbr, game.date), isBackToBack(s, game.rival, game.date)];
   if (tiredThem && !tiredMe) keys.push({ tone: 'good', text: t('{team} también jugó ayer: aprieta desde el principio y reparte minutos entre tus cuatro líneas.', { team: name }) });
-  if (tiredMe && !tiredThem) keys.push({ tone: 'bad', text: t('Es tu segundo partido en dos días y {team} descansó: vigila la energía y piensa en tu portero suplente.', { team: name }) });
+  // From the second season on the rival's games are not known.
+  if (tiredMe && !tiredThem) keys.push({ tone: 'bad', text: s[game.rival]
+    ? t('Es tu segundo partido en dos días y {team} descansó: vigila la energía y piensa en tu portero suplente.', { team: name })
+    : t('Es tu segundo partido en dos días: vigila la energía y piensa en tu portero suplente.') });
   const rf = realForm(s, game.rival, game.date);
   if (played(rf.last10) >= 5) {
     const pct = pointsPct(rf.last10);

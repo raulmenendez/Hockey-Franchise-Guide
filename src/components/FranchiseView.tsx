@@ -13,6 +13,7 @@ import { useNewRumors } from '../hooks/useNewRumors';
 import { hasLiveRumors } from '../rumors';
 import { inRealSeason, indexMoves, loadMoves, type MovesFile, type MovesSection } from '../moves';
 import { OPENING_DAY, loadSchedule, type Schedule } from '../schedule';
+import { ownCalendar } from '../mySchedule';
 import { newResults, useRealSeen } from '../realNews';
 import { navBadges, pendingMoves, type NavBadge } from '../badges';
 import { notify } from '../notices';
@@ -69,7 +70,9 @@ export default function FranchiseView({ franchise, onChange, saves, onOpenSave, 
   const [real, setReal] = useState<{ moves: MovesFile | null; schedule: Schedule } | null>(null);
   useEffect(() => {
     let on = true;
-    Promise.all([loadMoves(), loadSchedule(franchise.season)]).then(([moves, schedule]) => on && setReal({ moves, schedule }));
+    // From the second season on there are no real results to announce.
+    const own = ownCalendar(franchise);
+    Promise.all([loadMoves(), own ? {} : loadSchedule()]).then(([moves, schedule]) => on && setReal({ moves, schedule }));
     return () => { on = false; };
   }, [franchise.season]);
   // From the second season on everything is new: no real moves to copy, so no tasks, badges or notices about them.
