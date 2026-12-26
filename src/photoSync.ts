@@ -5,6 +5,7 @@
 import { DEFAULT_PREP, loadImage, readCharacters, readLines, recognizeNames, recognizeTable, type OcrWord } from './ocr';
 import { SCORE_CHARACTERS, findGrids, looksLikeCalendar, readScores } from './calendarOcr';
 import { readFigures } from './gameDigits';
+import { looksLikeTrade } from './tradeOcr';
 import { looksLikeBoxScores, looksLikeHub, looksLikeStandingsList, readBoxScores, readStandingsList, recordsUnderNames, saveDate, type Reader, type TeamRecord } from './nhlScreens';
 import { looksLikeFinal, readFinal } from './finalOcr';
 import { looksLikeXFactors, readXFactors, type XFactorsRead } from './xfactorOcr';
@@ -42,6 +43,8 @@ export interface PhotoRead {
   date?: string;
   /** Teams of a table of the standings, from top to bottom */
   table?: string[];
+  /** It is a trade offer, which is read where trades are prepared */
+  trade?: true;
 }
 
 const letters = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9 ]/g, ' ');
@@ -454,6 +457,7 @@ export async function readSyncPhoto(file: File, f: Franchise, games: Game[], onP
     return readGameScreen(img, passes, [...reads.map((r) => r.text), ...passes.map((p) => p.map((w) => w.text).join(' '))], f, games, known);
   };
   const texts = reads.map((r) => r.text);
+  if (looksLikeTrade(texts)) return { kind: null, text: texts[0], standings: [], results: [], roster: [], trade: true };
   if (looksLikeXFactors(texts)) {
     const xfactors = await readXFactors([...words, ...(await names())], f, (boxes, characters) => readLines(img, boxes, characters));
     if (xfactors) return { kind: 'xfactors', text: texts[0], standings: [], results: [], roster: [], xfactors };
