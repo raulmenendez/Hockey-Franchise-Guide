@@ -114,8 +114,8 @@ export function RealResults({ franchise, schedule, today, lastDay, records, star
       <DayHeading day={day} note={`${n === 1 ? t('1 partido') : t('{n} partidos', { n })}${past ? '' : ` · ${t('por jugar')}`}`}
         back={day !== home ? { label: lastDay ? t('Últimos resultados') : t('Volver a tu día'), go: () => setDay(home) } : undefined} />
       <div className="st-results">
-        {results.map((g) => <ResultCard key={g.home} franchise={franchise} g={g} mine={isMine(g)} lines={dayLines} onOpen={() => onOpen(g)} />)}
-        {pending.map((g) => <FixtureCard key={g.home} franchise={franchise} g={g} mine={isMine(g)} records={records} />)}
+        {results.map((g) => <ResultCard key={leagueKey(g)} franchise={franchise} g={g} mine={isMine(g)} lines={dayLines} onOpen={() => onOpen(g)} />)}
+        {pending.map((g) => <FixtureCard key={leagueKey(g)} franchise={franchise} g={g} mine={isMine(g)} records={records} />)}
       </div>
     </>
   );
@@ -177,11 +177,17 @@ export function MyResults({ franchise, schedule, today, records, onChange }: {
   const readDays = useMemo(() => new Set(read.map((g) => g.date)), [read]);
   // Your days, those you have read and the day of your save, when the others play and you do not.
   const days = useMemo(() => [...new Set([...[...games, ...read].map((g) => g.date), ...(fixturesOn(schedule, today).length ? [today] : [])])].sort(), [games, read, schedule, today]);
-  // Where your save is: its day or the last one with games before it, or the last day of the league you have read.
-  const home = useMemo(() => [...days].reverse().find((d) => d <= today || readDays.has(d)) ?? days[0], [days, readDays, today]);
+  // Where your save is: its day or the last one with games before it. Results read with a later day do not move it;
+  // only without a schedule, from the second season on, the last day read stands in when there is none before.
+  const home = useMemo(() => days.filter((d) => d <= today).pop() ?? (games.length ? days[0] : days[days.length - 1]), [days, games, today]);
   const [day, setDay] = useState(home);
   useEffect(() => setDay(home), [home]);
   const [scoring, setScoring] = useState<Game | null>(null);
+  // Results of a day your save has not reached: most likely a photo whose day was misread.
+  const removeDay = () => {
+    if (!window.confirm(t('¿Quitar los resultados leídos de este día?'))) return;
+    onChange({ ...franchise, leagueResults: Object.fromEntries(Object.entries(franchise.leagueResults ?? {}).filter(([k]) => !k.startsWith(day))) });
+  };
   if (!me) return <p className="muted">{t('Elige tu equipo para ver aquí sus partidos.')}</p>;
   if (!day) return <p className="muted">{t('No hay partidos.')}</p>;
   const own = games.filter((g) => g.date === day);
@@ -201,12 +207,15 @@ export function MyResults({ franchise, schedule, today, records, onChange }: {
         {others.map((g) => {
           const r = leagueResult(franchise, g);
           return (
-            <FixtureCard key={g.home} franchise={franchise} g={g} mine={g.away === me || g.home === me} records={records} score={r && [r[0], r[1]]}>
+            <FixtureCard key={leagueKey(g)} franchise={franchise} g={g} mine={g.away === me || g.home === me} records={records} score={r && [r[0], r[1]]}>
               {r?.[2] ? <p className="fx-ot">{t('Decidido en la prórroga o en los penaltis')}</p> : null}
             </FixtureCard>
           );
         })}
       </div>
+      {day > today && readDays.has(day) && (
+        <p className="st-note">{t('Tu partida aún no ha llegado a este día. Si la fecha se leyó mal en una foto, puedes quitar sus resultados.')} <button className="st-link" onClick={removeDay}>{t('Quitar resultados')}</button></p>
+      )}
       {unread && <p className="st-note">{t('Para ver los marcadores de los demás equipos, haz una foto a Box Scores (Entire League) y léela aquí con «Leer foto».')}</p>}
       {scoring && <ScoreSheet franchise={franchise} games={games} game={scoring} onChange={onChange} onClose={() => setScoring(null)} />}
     </>

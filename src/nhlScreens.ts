@@ -213,7 +213,7 @@ export const looksLikeHub = (texts: string[]) => {
  * Box Scores: a card for each game, the visitor on the left and the home team on the right, each with its
  * record after the game, under the day it was played. The records make the standings and the games, the results of the league.
  */
-export async function readBoxScores(passes: OcrWord[][], teams: LeagueTeam[], season: number, read: Reader, opponent?: Opponent): Promise<{ records: TeamRecord[]; games: BoxGame[] }> {
+export async function readBoxScores(passes: OcrWord[][], teams: LeagueTeam[], season: number, read: Reader, opponent?: Opponent, /** Last day it can be about */ last?: string): Promise<{ records: TeamRecord[]; games: BoxGame[] }> {
   const abbrs = new Set(teams.map((t) => t.abbr));
   const seen = passes.flat().filter((w) => abbrs.has(w.text.toUpperCase())).map((w) => ({ abbr: w.text.toUpperCase(), ...mid(w) }));
   if (seen.length < 4) return { records: [], games: [] };
@@ -240,11 +240,14 @@ export async function readBoxScores(passes: OcrWord[][], teams: LeagueTeam[], se
     const next = month && words.find((x) => /^\d{1,2}$/.test(x.text) && x.x0 >= w.x1 - c.h * 0.5 && x.x0 - w.x1 < c.h * 2 && Math.abs(mid(x).y - c.y) < c.h);
     return next ? [{ date: iso(month >= 9 ? season : season + 1, month, Number(next.text)), x: w.x0 }] : [];
   }));
-  const dayGroups = groups(days, (d) => d.x, h * 2).map((g) => {
+  const allDays = groups(days, (d) => d.x, h * 2).map((g) => {
     const count = new Map<string, number>();
     g.forEach((d) => count.set(d.date, (count.get(d.date) ?? 0) + 1));
     return { x: median(g.map((d) => d.x)), date: [...count].sort((a, b) => b[1] - a[1])[0][0] };
   });
+  // A day months ahead of the rest is another text or a misread month: it must not date the cards beside it.
+  const likely = allDays.filter((d) => !last || d.date <= last);
+  const dayGroups = likely.length ? likely : allDays;
   const dayAt = (x: number) => dayGroups.filter((d) => d.x < x + h * 2).pop()?.date;
   // A name that no reading gives: the calendar knows who the other team of its card played that day.
   if (opponent) for (const p of places.filter((x) => !cells.some((c) => c.row === x.row && c.col === x.col))) {

@@ -4,6 +4,7 @@
  */
 import { DEFAULT_PREP, loadImage, readCharacters, readLines, recognizeNames, recognizeTable, type OcrWord } from './ocr';
 import { SCORE_CHARACTERS, findGrids, looksLikeCalendar, readScores } from './calendarOcr';
+import { lastLikelyDay } from './leagueResults';
 import { readFigures } from './gameDigits';
 import { looksLikeBoxScores, looksLikeHub, looksLikeStandingsList, readBoxScores, readStandingsList, recordsUnderNames, saveDate, type BoxGame, type Opponent, type Reader, type TeamRecord } from './nhlScreens';
 import { looksLikeTrade } from './tradeOcr';
@@ -414,7 +415,8 @@ async function readGameScreen(img: HTMLImageElement, passes: OcrWord[][], texts:
   const date = saveDate(texts, season);
   if (looksLikeFinal(texts)) return readFinalScreen(passes, texts, f, games, reader);
   if (looksLikeBoxScores(texts)) {
-    const box = await readBoxScores(passes, teams, season, reader, opponent);
+    const last = lastLikelyDay(f, date);
+    const box = await readBoxScores(passes, teams, season, reader, opponent, last);
     if (!box.records.length) return null;
     // Yours go with your results. From the second season on the app has no schedule for them: they stay with the league's.
     const own = (g: BoxGame) => games.length > 0 && (g.away === me || g.home === me);
@@ -422,7 +424,7 @@ async function readGameScreen(img: HTMLImageElement, passes: OcrWord[][], texts:
       if (!own(g) || !g.goals) return [];
       const away = g.away === me, [x, y] = g.goals;
       return [{ date: g.date, mine: away ? x : y, theirs: away ? y : x, ot: g.ot, away, rival: away ? g.home : g.away, raw: `${g.away} ${x}-${y} ${g.home}` }];
-    }), games);
+    }), games).map((r) => (last && r.date > last ? { ...r, include: false } : r));
     return { ...nothing, kind: 'scores', standings: box.records.map(rowOf), results, league: box.games.filter((g) => !own(g)), date };
   }
   const calendar = known === 'calendar' || looksLikeCalendar(texts);
