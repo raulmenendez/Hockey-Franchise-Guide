@@ -1,10 +1,10 @@
 import { Ic } from './Icon';
 import { ArrowDown, ArrowUp, BellRing, ChevronDown, Gamepad2, Globe, PenLine, Trophy } from 'lucide-react';
-import { useEffect, useMemo, useState, type ReactNode } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import type { Franchise, Rec } from '../types';
 import { myTeam, nickname, teamByAbbr, teamsOf, type LeagueTeam } from '../league';
 import { OPENING_DAY, loadSchedule, longDate, played, points, shortDate, wlo, type Record3, type Schedule, seasonName } from '../schedule';
-import { byPts, placesOf, playoffPlaces, realLines, realPower, resultDays, savePower, type PowerLine, type RealLine } from '../realLeague';
+import { byPts, placesOf, playoffPlaces, realLines, realPower, resultDays, savePower, type PowerLine, type RealGame, type RealLine } from '../realLeague';
 import { teamOvrs } from '../advisor';
 import TeamBadge from './TeamBadge';
 import SectionTabs from './SectionTabs';
@@ -16,6 +16,7 @@ import { badgeText } from '../badges';
 import { isFirstSeason } from '../season';
 import { linesOf, playoffsStart } from '../playoffs';
 import { MyPlayoffs, RealPlayoffs } from './Playoffs';
+import RealGamePage, { streakText } from './RealGamePage';
 import { MyResults, RealResults } from './StandingsResults';
 import { t } from '../i18n';
 
@@ -60,13 +61,19 @@ export default function Standings({ franchise, onChange }: { franchise: Franchis
   });
   const tabs = first ? TABS : TABS.filter((x) => x !== 'results');
   const tab = tabs.includes(picked) ? picked : 'table';
+  // A real game opens in place of this screen; going back returns to its day, where you were.
+  const [realGame, setRealGame] = useState<RealGame | null>(null);
+  const [lastOpened, setLastOpened] = useState<RealGame | null>(null);
+  const listScroll = useRef(0);
+  const openGame = (g: RealGame) => { listScroll.current = window.scrollY; setLastOpened(g); setRealGame(g); };
+  useLayoutEffect(() => { if (lastOpened) window.scrollTo(0, realGame ? 0 : listScroll.current); }, [realGame, lastOpened]);
   /** Editor open: every team, or just one. */
   const [editing, setEditing] = useState<{ only?: string } | null>(null);
   const pickWorld = (w: World) => { setWorld(w); store(WORLD_KEY, w); };
   const pickTab = (x: Tab) => { setTab(x); store(TAB_KEY, x); };
   const [mode, setMode] = useState<Mode>((me?.league as Mode) ?? 'Conferencia Este');
   useEffect(() => {
-    const open = () => { setWorld('mine'); setTab('playoffs'); };
+    const open = () => { setRealGame(null); setWorld('mine'); setTab('playoffs'); };
     window.addEventListener(OPEN_BRACKET, open);
     return () => window.removeEventListener(OPEN_BRACKET, open);
   }, []);
@@ -105,6 +112,8 @@ export default function Standings({ franchise, onChange }: { franchise: Franchis
     </header>
   );
   if (!schedule) return <div className="hw">{head}<p className="muted">{t('Cargando calendario…')}</p></div>;
+
+  if (realGame) return <RealGamePage franchise={franchise} schedule={schedule} game={realGame} onChange={onChange} onBack={() => setRealGame(null)} />;
 
   const modeTabs = (
     <div className="st-modes" role="tablist">
@@ -184,7 +193,7 @@ export default function Standings({ franchise, onChange }: { franchise: Franchis
         {tab === 'results' && (
           <section className="st-card">
             {inReal
-              ? <RealResults franchise={franchise} schedule={schedule} today={day} lastDay={lastDay} records={Object.fromEntries(lines.map((r) => [r.abbr, [r.w, r.l, r.otl] as Rec]))} />
+              ? <RealResults franchise={franchise} schedule={schedule} today={day} lastDay={lastDay} records={Object.fromEntries(lines.map((r) => [r.abbr, [r.w, r.l, r.otl] as Rec]))} startDay={lastOpened?.date} onOpen={openGame} />
               : <MyResults franchise={franchise} schedule={schedule} today={day} records={save} onChange={onChange} />}
           </section>
         )}
@@ -334,7 +343,6 @@ function PlaceLegend() {
   );
 }
 
-const streakText = (s: string) => (s ? `${s[0] === 'W' ? t('G') : t('P')}${s.slice(1)}` : '–');
 
 /** «↑2» green / «↓1» red: places moved in the league since your last look. */
 function PlaceTag({ move }: { move: number }) {

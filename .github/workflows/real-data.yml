@@ -1,7 +1,7 @@
 name: Build real data
 
-# Reads the real schedule with its results, the rosters, the moves and the draft from Wikipedia and
-# publishes them when they changed. Runs every day through the season (September to July), and by hand
+# Reads the real schedule with its results, the rosters, the moves and the draft from Wikipedia, and the
+# leaders of each game from SportsDataverse, and publishes them when they changed. Runs every day through the season (September to July), and by hand
 # from Actions → Build real data → Run workflow.
 on:
   schedule:
@@ -27,6 +27,9 @@ jobs:
       - run: node scripts/build-stats.mjs
       - run: node scripts/build-rosters.mjs
       - run: node scripts/build-moves.mjs
+      # From another site: without it the rest is still published
+      - run: node scripts/build-games.mjs
+        continue-on-error: true
       - name: Commit and publish the data if it changed
         env:
           GH_TOKEN: ${{ github.token }}

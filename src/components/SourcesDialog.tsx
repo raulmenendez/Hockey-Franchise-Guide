@@ -29,7 +29,7 @@ const SOURCES: Source[] = [
   {
     name: 'SportsDataverse',
     url: 'https://github.com/sportsdataverse/sportsdataverse-data',
-    use: () => t('Tiempo en pista, tiros bloqueados y otros datos defensivos de cada jugador, resumidos por temporada, para las medias estimadas.'),
+    use: () => t('Líderes de cada partido real y, para las medias estimadas, tiempo en pista, tiros bloqueados y otros datos defensivos de cada jugador, resumidos por temporada.'),
     license: { name: 'CC BY 4.0', url: 'https://creativecommons.org/licenses/by/4.0/' },
   },
   {
