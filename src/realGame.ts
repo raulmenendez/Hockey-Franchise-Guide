@@ -46,12 +46,6 @@ export function gameLeaders(file: LeadersFile | null | undefined, g: RealGame): 
   return row ? [leadersOf(row[3]), leadersOf(row[4])] : null;
 }
 
-/** The one to name of a team: who had the most points or, when many share them, the goalie. */
-export function starOf({ points, goalie }: Leaders): { names: string[]; value: number; what: 'points' | 'saves' } | null {
-  if (points && !points.shared) return { names: points.names, value: points.value, what: 'points' };
-  return goalie ? { names: [goalie.name], value: goalie.saves, what: 'saves' } : null;
-}
-
 /** "J. Markström" → "Markström" */
 export const surname = (name: string) => name.replace(/^\S+\.\s+/, '');
 
