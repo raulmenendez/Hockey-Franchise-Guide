@@ -175,8 +175,9 @@ export function MyResults({ franchise, schedule, today, records, onChange }: {
   const games = useMemo(() => (me ? schedule[me] ?? [] : []), [schedule, me]);
   const read = useMemo(() => leagueGames(franchise), [franchise.leagueResults]); // eslint-disable-line react-hooks/exhaustive-deps
   const readDays = useMemo(() => new Set(read.map((g) => g.date)), [read]);
-  const days = useMemo(() => [...new Set([...games, ...read].map((g) => g.date))].sort(), [games, read]);
-  // Where your save is: your last game up to its day, or the last day of the league you have read.
+  // Your days, those you have read and the day of your save, when the others play and you do not.
+  const days = useMemo(() => [...new Set([...[...games, ...read].map((g) => g.date), ...(fixturesOn(schedule, today).length ? [today] : [])])].sort(), [games, read, schedule, today]);
+  // Where your save is: its day or the last one with games before it, or the last day of the league you have read.
   const home = useMemo(() => [...days].reverse().find((d) => d <= today || readDays.has(d)) ?? days[0], [days, readDays, today]);
   const [day, setDay] = useState(home);
   useEffect(() => setDay(home), [home]);

@@ -41,11 +41,11 @@ import { WIDE_QUERY, useMediaQuery } from '../hooks/useMediaQuery';
 interface Props { franchise: Franchise; onChange: (f: Franchise) => void; saves: Franchise[]; onOpenSave: (id: string) => void; onBack: () => void; onDelete: () => void }
 
 export default function FranchiseView({ franchise, onChange, saves, onOpenSave, onBack, onDelete }: Props) {
-  // PC and landscape tablet show the agenda as a side column, so they open on Traspasos instead, as in the basketball app.
+  // PC and landscape tablet show the agenda as a side column, so they open on the results of your save instead, as in the basketball app.
   const wide = useMediaQuery(WIDE_QUERY);
-  const [tab, setTab] = useState<Tab>(() => (window.matchMedia?.(WIDE_QUERY).matches ? 'trades' : 'agenda'));
-  useEffect(() => { if (wide && tab === 'agenda') setTab('trades'); }, [wide, tab]);
-  const go = (x: Tab) => { setTab(wide && x === 'agenda' ? 'trades' : x); setRequest((r) => (r.view === 'done' && !r.search ? r : { view: 'done', n: r.n + 1 })); window.scrollTo(0, 0); };
+  const [{ tab, landed }, setPlace] = useState<{ tab: Tab; /** Opened by the app, not picked by you */ landed: boolean }>(() => (window.matchMedia?.(WIDE_QUERY).matches ? LANDING : { tab: 'agenda', landed: false }));
+  useEffect(() => { if (wide && tab === 'agenda') setPlace(LANDING); }, [wide, tab]);
+  const go = (x: Tab) => { setPlace(wide && x === 'agenda' ? LANDING : { tab: x, landed: false }); setRequest((r) => (r.view === 'done' && !r.search ? r : { view: 'done', n: r.n + 1 })); window.scrollTo(0, 0); };
   const first = isFirstSeason(franchise);
   const [calSignal, setCalSignal] = useState(0);
   const [editing, setEditing] = useState<Player | 'new' | null>(null);
@@ -135,7 +135,7 @@ export default function FranchiseView({ franchise, onChange, saves, onOpenSave, 
           )}
           {tab === 'setup' && <GameSetup />}
           {tab === 'log' && <MoveLog franchise={franchise} onChange={onChange} onOpenMoves={() => go('trades')} />}
-          {tab === 'standings' && <Standings franchise={franchise} onChange={onChange} />}
+          {tab === 'standings' && <Standings franchise={franchise} onChange={onChange} landed={landed} />}
           {tab === 'gameday' && <GameDayPage franchise={franchise} onChange={onChange} onBack={() => go('agenda')} showBack={!wide} onOpenBracket={() => { showBracket(); go('standings'); }} />}
         </main>
         {/* PC and landscape tablet: the whole agenda, fixed beside every section; its left edge can be dragged */}
@@ -174,6 +174,9 @@ export default function FranchiseView({ franchise, onChange, saves, onOpenSave, 
     </div>
   );
 }
+
+/** What a wide screen opens on: Liga → Tu partida → Resultados, beside the agenda. */
+const LANDING = { tab: 'standings' as Tab, landed: true };
 
 /** Same sections, names and order as the basketball app. */
 const SECTIONS: (Section & { icon?: LucideIcon })[] = [
