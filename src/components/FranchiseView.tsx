@@ -27,7 +27,7 @@ import GameSetup from './GameSetup';
 import { GameDayPage } from './GameDay';
 import RealRosters from './RealRosters';
 import LogoImporter from './LogoImporter';
-import Standings from './Standings';
+import Standings, { showBracket } from './Standings';
 import Header, { type Section, type Tab } from './Header';
 import MoveLog from './MoveLog';
 import { logChange } from '../log';
@@ -137,7 +137,7 @@ export default function FranchiseView({ franchise, onChange, saves, onOpenSave, 
           {tab === 'setup' && <GameSetup />}
           {tab === 'log' && <MoveLog franchise={franchise} onChange={onChange} onOpenMoves={() => go('trades')} />}
           {tab === 'standings' && <Standings franchise={franchise} onChange={onChange} />}
-          {tab === 'gameday' && <GameDayPage franchise={franchise} onChange={onChange} onBack={() => go('agenda')} showBack={!wide} />}
+          {tab === 'gameday' && <GameDayPage franchise={franchise} onChange={onChange} onBack={() => go('agenda')} showBack={!wide} onOpenBracket={() => { showBracket(); go('standings'); }} />}
           <Disclaimer />
         </main>
         {/* PC and landscape tablet: the whole agenda, fixed beside every section; its left edge can be dragged */}

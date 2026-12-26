@@ -37,7 +37,7 @@ const nameOf = (f: Franchise, id?: string) => {
   return team ? nickname(team) : id ?? t('Por decidir');
 };
 
-function titleOf(s: Series) {
+export function titleOf(s: Series) {
   if (s.round === 4) return t('Final de la Stanley Cup');
   const side = s.league === 'E' ? t('Este') : t('Oeste');
   if (s.round === 3) return t('Final de conferencia · {side}', { side });
@@ -272,23 +272,41 @@ export function MyPlayoffs({ franchise, rows, onChange }: { franchise: Franchise
         {formatText()} {t('Toca una serie para apuntarla.')}
       </p>
       <p className="st-note"><button className="st-link" onClick={() => setEditing(true)}>{t('Corregir los puestos')}</button></p>
-      {shown && (
-        <SeriesSheet key={shown.key} franchise={franchise} s={shown} bracket={bracket} rows={rows} onClose={() => setOpen(null)}
-          onScore={(x, y) => {
-            const series = { ...saved.series };
-            if (x + y === 0) delete series[shown.key];
-            else series[shown.key] = { a: shown.a!, b: shown.b!, x, y };
-            save({ seeds, series });
-          }}
-          onGames={(games) => {
-            // Noted game by game: the typed score no longer counts.
-            const { [shown.key]: _, ...series } = saved.series ?? {};
-            save({ seeds, series, games });
-          }} />
-      )}
+      {shown && <SeriesEditor key={shown.key} franchise={franchise} s={shown} bracket={bracket} seeds={seeds} rows={rows} onChange={onChange} onClose={() => setOpen(null)} />}
       {seedsSheet}
     </>
   );
+}
+
+/** The sheet of a series, saving what you note in it. */
+function SeriesEditor({ franchise, s, bracket, seeds, rows, onChange, onClose }: {
+  franchise: Franchise; s: Series; bracket: Bracket; seeds: Record<LeagueKey, string[]>; rows?: Rows; onChange: (f: Franchise) => void; onClose: () => void;
+}) {
+  const saved = playoffsOf(franchise);
+  const save = (patch: Partial<SavePlayoffs>) => onChange({ ...franchise, playoffs: { ...saved, ...{ seeds }, ...patch } });
+  return (
+    <SeriesSheet franchise={franchise} s={s} bracket={bracket} rows={rows} onClose={onClose}
+      onScore={(x, y) => {
+        const series = { ...saved.series };
+        if (x + y === 0) delete series[s.key];
+        else series[s.key] = { a: s.a!, b: s.b!, x, y };
+        save({ series });
+      }}
+      onGames={(games) => {
+        // Noted game by game: the typed score no longer counts.
+        const { [s.key]: _, ...series } = saved.series ?? {};
+        save({ series, games });
+      }} />
+  );
+}
+
+/** A series of your bracket by its key, to note it from Game Day. */
+export function MySeriesSheet({ franchise, seriesKey, rows, onChange, onClose }: { franchise: Franchise; seriesKey: string; rows?: Rows; onChange: (f: Franchise) => void; onClose: () => void }) {
+  const saved = playoffsOf(franchise);
+  const seeds = saveSeeds(saved, rows, teamsOf(franchise));
+  const bracket = saveBracket(saved, seeds);
+  const s = allSeries(bracket).find((x) => x.key === seriesKey && x.a && x.b);
+  return s ? <SeriesEditor franchise={franchise} s={s} bracket={bracket} seeds={seeds} rows={rows} onChange={onChange} onClose={onClose} /> : null;
 }
 
 /** Where your team is: its series and what to do next. */
@@ -312,7 +330,7 @@ function MySeries({ franchise, s, onOpen }: { franchise: Franchise; s: Series; o
 }
 
 /** Agenda card while your save is in the playoffs. */
-export function PlayoffsCard({ franchise, rows, onOpen }: { franchise: Franchise; rows?: Rows; onOpen: () => void }) {
+export function PlayoffsCard({ franchise, rows, onOpen, onPreview }: { franchise: Franchise; rows?: Rows; onOpen: () => void; /** Opens your next game in Game Day */ onPreview?: () => void }) {
   const me = myTeam(franchise)?.abbr;
   const saved = playoffsOf(franchise);
   const seeds = saveSeeds(saved, rows, teamsOf(franchise));
@@ -323,6 +341,7 @@ export function PlayoffsCard({ franchise, rows, onOpen }: { franchise: Franchise
       <h3 className="sectiontitle"><Ic as={Trophy} />{t('Playoffs')}</h3>
       {mine ? <MySeries franchise={franchise} s={mine} onOpen={onOpen} />
         : <p className="muted">{known ? t('Tu equipo no está en el cuadro. Puedes apuntar las series de los demás.') : t('Completa la clasificación de tu partida y la app monta el cuadro.')}</p>}
+      {onPreview && mine?.a && mine.b && !mine.winner && <button className="st-more" onClick={onPreview}>{t('Previa del partido')} ›</button>}
       <button className="st-more" onClick={onOpen}>{t('Ver el cuadro')} ›</button>
     </section>
   );

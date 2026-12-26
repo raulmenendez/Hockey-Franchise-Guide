@@ -118,7 +118,7 @@ export default function Agenda({ franchise, onChange, goTo, pending, file, moveI
 
       {pending && <PendingTasks franchise={franchise} onChange={onChange} day={day} pending={pending} index={moveIndex} hasGame={!!next} onOpen={onOpenMoves} />}
 
-      {inPlayoffs && <PlayoffsCard franchise={franchise} rows={saveRows(franchise, games)} onOpen={() => { showBracket(); goTo('standings'); }} />}
+      {inPlayoffs && <PlayoffsCard franchise={franchise} rows={saveRows(franchise, games)} onOpen={() => { showBracket(); goTo('standings'); }} onPreview={onOpenGameDay} />}
       {seasonIsOver(franchise) && <CloseSeasonCard franchise={franchise} onChange={onChange} />}
 
       {nextKey && (
