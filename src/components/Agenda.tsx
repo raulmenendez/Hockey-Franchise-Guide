@@ -22,7 +22,7 @@ import { saveRows } from '../saveStandings';
 import { AdvisorCard } from './Advisor';
 import { PlayoffsCard } from './Playoffs';
 import { showBracket } from './Standings';
-import { playoffsStart } from '../playoffs';
+import { linesOf, playoffsStart } from '../playoffs';
 import { CloseSeasonCard } from './CloseSeason';
 import { isFirstSeason, seasonIsOver } from '../season';
 import { t } from '../i18n';
@@ -54,7 +54,9 @@ export default function Agenda({ franchise, onChange, goTo, pending, file, moveI
   const division = teamsOf(franchise).filter((t) => t.league === me.league && t.division === me.division);
   const saveTable = saveRows(franchise, games) ?? {};
   const hasSave = division.some((x) => saveTable[x.abbr]);
-  const table = division.map((x) => ({ abbr: x.abbr, ...toRecord(saveTable[x.abbr] ?? [0, 0, 0]) })).sort(byPts);
+  // In the order of the rows, which settles the ties; the teams without a record go last.
+  const unread = division.filter((x) => !saveTable[x.abbr]).map((x) => ({ abbr: x.abbr, ...toRecord([0, 0, 0]) }));
+  const table = [...linesOf(saveTable).filter((r) => division.some((x) => x.abbr === r.abbr)), ...unread].sort(byPts);
   const first = isFirstSeason(franchise);
   const dates = keyDates(franchise.season);
   const inPlayoffs = day >= playoffsStart(franchise.season);

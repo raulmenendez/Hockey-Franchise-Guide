@@ -309,10 +309,12 @@ const TRUST: Record<ReadStatus, number> = { ok: 2, unchecked: 1, check: 0 };
 /** The standings of the two readings of a photo: each team from the one that adds up, the first when both do. */
 function mergeStandings(a: StandRow[], b: StandRow[]): StandRow[] {
   const trust = (r: StandRow) => TRUST[r.status ?? 'check'];
-  return [
-    ...a.map((r) => { const o = b.find((x) => x.abbr === r.abbr); return o && trust(o) > trust(r) ? o : r; }),
-    ...b.filter((r) => !a.some((x) => x.abbr === r.abbr)),
-  ];
+  const out = a.map((r) => { const o = b.find((x) => x.abbr === r.abbr); return o && trust(o) > trust(r) ? o : r; });
+  // A team only the second one has goes below the one above it there: the order of the photo settles the ties.
+  b.forEach((r, i) => {
+    if (!out.some((x) => x.abbr === r.abbr)) out.splice(i ? out.findIndex((x) => x.abbr === b[i - 1].abbr) + 1 : 0, 0, r);
+  });
+  return out;
 }
 /** A table of teams, not a calendar: its title says so, or it has teams whose numbers add up, which a grid of days never has. */
 const isStandings = (rows: StandRow[], text: string) => /\bstandings\b|\bclasificaci/i.test(text) || rows.filter((r) => r.status === 'ok').length >= 4;

@@ -831,6 +831,8 @@ table.standings { width: 100%; border-collapse: collapse; }
 .sy-rows li.off { opacity: 0.5; }
 .sy-rows li.check .sy-team { color: #b54708; }
 .sy-rows input[type='checkbox'] { width: auto; }
+.sy-tied { margin-top: 0.9rem; } .sy-tied .sy-rows .me .sy-team { font-weight: 700; } .sy-n { width: 1.4rem; text-align: center; color: var(--muted); font-variant-numeric: tabular-nums; }
+.hw .sy-tied button { display: inline-flex; align-items: center; justify-content: center; width: 42px; min-height: 42px; padding: 0; border: 1px solid var(--line); border-radius: 9px; background: var(--card); color: var(--text); } .hw .sy-tied button:disabled { opacity: 0.3; }
 .sy-rows input[type='number'], .sy-rows input[inputmode='numeric'] { width: 3.1rem; padding: 0.2rem 0.3rem; text-align: center; font-variant-numeric: tabular-nums; }
 .sy-team { flex: 1; min-width: 0; font-weight: 600; font-size: 0.88rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .sy-team small { display: block; color: var(--muted); font-weight: 500; font-size: 0.7rem; }
@@ -1256,6 +1258,8 @@ table.standings { width: 100%; border-collapse: collapse; }
 .po-row { display: flex; align-items: center; gap: 5px; height: 33px; padding: 0 6px; font-size: 12.5px; font-weight: 500; }
 .po-row > small { color: var(--muted); font-size: 10.5px; } .po-row > span:not(.po-crest) { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: left; }
 .po-row > b { font-size: 15px; font-variant-numeric: tabular-nums; } .po-row.out { color: var(--muted); } .po-row.me { font-weight: 700; }
+.po-behind { margin-bottom: 0.65rem; padding: 0.75rem 0.9rem; border: 1px solid #fcd34d; border-radius: 14px; background: #fffaeb; font-size: 0.85rem; } .po-behind p { margin: 0.2rem 0 0; } .po-behind > div { display: flex; gap: 0.5rem; margin-top: 0.6rem; } .po-behind .po-cta { flex: 1; } .po-behind button { min-height: 40px; }
+[data-theme='dark'] .po-behind { border-color: rgba(253, 176, 34, 0.45); background: rgba(247, 144, 9, 0.12); }
 .st-card.po-mine { display: flex; align-items: center; gap: 0.65rem; padding: 0.6rem 0.75rem; }
 .po-mine > div { flex: 1; min-width: 0; } .po-mine b { display: block; font-size: 0.92rem; line-height: 1.25; } .po-mine small { display: block; color: var(--muted); font-size: 0.78rem; }
 .po-mine > button { flex: none; min-height: 40px; font-size: 0.82rem; font-weight: 700; border-radius: 10px; }

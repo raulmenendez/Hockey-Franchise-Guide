@@ -20,6 +20,7 @@ import { FranchiseBadge } from './Stars';
 import { leagueStars } from '../stars';
 import { notify } from '../notices';
 import { saveRows } from '../saveStandings';
+import { linesOf } from '../playoffs';
 import { myPlayoffs, playoffHeadline, type MyPlayoffs } from '../myPlayoffs';
 import { MySeriesSheet, PlayoffsCard, titleOf } from './Playoffs';
 import ScoreSheet from './ScoreSheet';
@@ -69,8 +70,10 @@ const gameLabel = (g: Game, day: string) =>
 function standingOf(f: Franchise, rows: Record<string, Rec> | undefined, abbr: string): Standing | undefined {
   const team = teamByAbbr(f, abbr);
   if (!team || !rows) return undefined;
-  const list = teamsOf(f).filter((x) => x.league === team.league && x.division === team.division).map((x) => ({ abbr: x.abbr, ...toRecord(rows[x.abbr] ?? [0, 0, 0]) }));
-  if (list.some((x) => played(x) < MIN_GAMES)) return undefined;
+  const division = teamsOf(f).filter((x) => x.league === team.league && x.division === team.division);
+  // In the order of the rows, which settles the ties.
+  const list = linesOf(rows).filter((r) => division.some((x) => x.abbr === r.abbr) && played(r) >= MIN_GAMES);
+  if (list.length < division.length) return undefined;
   return { league: team.league === 'Conferencia Este' ? 'Este' : 'Oeste', division: team.division, rank: list.sort(byPts).findIndex((x) => x.abbr === abbr) + 1 };
 }
 
