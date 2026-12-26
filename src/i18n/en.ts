@@ -1188,4 +1188,12 @@ export const EN: Record<string, string> = {
   'Los {me} y los {them}, empatados {w}-{l}': 'The {me} and the {them}, level at {w}-{l}',
   'Los {me} mandan {w}-{l} ante los {them}': 'The {me} lead the {them} {w}-{l}',
   'Los {me} van por detrás ({w}-{l}) ante los {them}': 'The {me} trail the {them} {w}-{l}',
+  'Fuentes y licencias': 'Sources and licenses',
+  'Calendario y resultados reales, plantillas, dorsales, estadísticas de los jugadores (de ellas salen las medias estimadas), traspasos, fichajes, retiradas y draft.':
+    'Real schedule and results, rosters, jersey numbers, player stats (the estimated overalls come from them), trades, signings, retirements and draft.',
+  'Datos adaptados de artículos escritos por los colaboradores de Wikipedia; los datos adaptados se comparten con la misma licencia.':
+    'Adapted from articles written by Wikipedia contributors; the adapted data is shared under the same license.',
+  'Tiempo en pista, tiros bloqueados y otros datos defensivos de cada jugador, resumidos por temporada, para las medias estimadas.':
+    'Ice time, blocked shots and other defensive numbers of each player, summed up by season, for the estimated overalls.',
+  'Titulares de Rumores. Cada uno lleva al artículo original.': 'Headlines in Rumors. Each one links to the original article.',
 };

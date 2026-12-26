@@ -122,7 +122,20 @@ details textarea { margin: 0.4rem 0; font-family: ui-monospace, monospace; font-
 .teamrow.mine input { border-color: var(--navy); font-weight: 600; }
 optgroup { font-style: normal; }
 .swatch { width: 14px; height: 14px; border-radius: 50%; border: 3px solid; flex: none; }
-.disclaimer { color: var(--muted); font-size: 0.75rem; margin-top: 2.5rem; text-align: center; line-height: 1.4; }
+.disclaimer { color: var(--muted); font-size: 0.75rem; margin: 0; text-align: center; line-height: 1.4; }
+.legal { text-align: center; margin-top: 2.5rem; }
+.mn-backup .legal { margin-top: 0.8rem; }
+.mn-backup .disclaimer { font-size: 0.68rem; margin: 0; }
+.legal .linkish { min-height: 40px; font-size: 0.8rem; }
+.sources ul { list-style: none; margin: 0; padding: 0; }
+.sources li { padding: 0.8rem 0; border-top: 1px solid var(--line); }
+.sources li:first-child { border-top: none; padding-top: 0.3rem; }
+.sources li:last-child { border-bottom: 1px solid var(--line); margin-bottom: 0.8rem; }
+.src-head { display: flex; align-items: baseline; justify-content: space-between; gap: 0.8rem; }
+.src-head a { display: inline-flex; align-items: center; gap: 0.35rem; color: var(--text); font-weight: 700; text-underline-offset: 3px; }
+.src-head .src-license { flex: none; font-size: 0.78rem; font-weight: 500; color: var(--muted); }
+.sources li p { margin: 0.3rem 0 0; font-size: 0.86rem; line-height: 1.4; }
+.sources li .src-note { font-size: 0.78rem; color: var(--muted); }
 .teamdot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 4px; vertical-align: middle; }
 
 /* ---------- Home ---------- */
@@ -650,7 +663,7 @@ table.standings { width: 100%; border-collapse: collapse; }
 .mn-team > * { white-space: nowrap; }
 .mn-backup { margin-top: 0.7rem; padding-top: 0.8rem; border-top: 1px solid var(--line); }
 .mn-backup p { margin: 0 0 0.6rem; font-size: 0.78rem; }
-.mn-backup p:last-child { margin: 0.7rem 0 0; }
+.mn-backup > p:last-of-type { margin: 0.7rem 0 0; }
 .mn-two { display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem; margin-bottom: 0.5rem; }
 .mn-two > *, .mn-backup .danger { padding: 0.55rem 0.4rem; text-align: center; font-size: 0.82rem; }
 .mn-backup .danger { width: 100%; }
