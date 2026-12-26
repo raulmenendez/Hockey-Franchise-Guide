@@ -1410,4 +1410,13 @@ export const EN: Record<string, string> = {
   'Con 1 partido apuntado': 'With 1 game noted',
   'Con {n} partidos apuntados': 'With {n} games noted',
   '{n} con estadísticas': '{n} with stats',
+  'La previa': 'The preview',
+  'Últimos {n}': 'Last {n}',
+  'Últimos {n} en la vida real': 'Last {n} in real life',
+  'Derrota en la prórroga': 'Overtime loss',
+  'Con fotos de la clasificación y de los resultados de la liga, la previa cuenta mejor cómo va el rival en tu partida.': 'With photos of the standings and the league results, the preview tells better how the rival is doing in your save.',
+  'Los {me} llegan lanzados y los {them}, en caída': 'The {me} come in flying and the {them} in free fall',
+  'Los {me} llegan en caída y los {them}, lanzados': 'The {me} come in struggling and the {them} flying',
+  'Plegar': 'Fold',
+  'Desplegar': 'Unfold',
 };
