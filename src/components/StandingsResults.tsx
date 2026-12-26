@@ -1,4 +1,4 @@
-import { ChevronLeft, ChevronRight, Pencil, Play, PlayCircle, Star } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Pencil, Play, PlayCircle } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import type { Franchise, Rec, Score } from '../types';
 import { savedResult, scoreText } from '../gameday';
@@ -6,7 +6,6 @@ import { myTeam, nickname, teamByAbbr } from '../league';
 import { fixturesOn, gameDays, gamesOn, realLines, type Fixture, type RealGame } from '../realLeague';
 import { addDays, gameKey, longDate, monthName, realResult, wlo, type Game, type Record3, type Schedule } from '../schedule';
 import { getLang, t } from '../i18n';
-import { gameLeaders, starOf, surname, useLeaders, type Leaders } from '../realGame';
 import { Ic } from './Icon';
 import { highlightsUrl } from './RealGamePage';
 import ScoreSheet from './ScoreSheet';
@@ -99,7 +98,6 @@ export function RealResults({ franchise, schedule, today, lastDay, records, star
   // A new day in your save shows its last results.
   const [base, setBase] = useState(home);
   if (base !== home) { setBase(home); setDay(home); }
-  const file = useLeaders();
   // Record of each team after that day's games.
   const dayLines = useMemo(() => (day ? Object.fromEntries(realLines(schedule, addDays(day, 1)).map((l) => [l.abbr, l as Record3])) : {}), [schedule, day]);
   if (!day) return <p className="muted">{t('No hay partidos.')}</p>;
@@ -115,28 +113,16 @@ export function RealResults({ franchise, schedule, today, lastDay, records, star
       <DayHeading day={day} note={`${n === 1 ? t('1 partido') : t('{n} partidos', { n })}${past ? '' : ` · ${t('por jugar')}`}`}
         back={day !== home ? { label: lastDay ? t('Últimos resultados') : t('Volver a tu día'), go: () => setDay(home) } : undefined} />
       <div className="st-results">
-        {results.map((g) => <ResultCard key={g.home} franchise={franchise} g={g} mine={isMine(g)} lines={dayLines} leaders={gameLeaders(file, g)} onOpen={() => onOpen(g)} />)}
+        {results.map((g) => <ResultCard key={g.home} franchise={franchise} g={g} mine={isMine(g)} lines={dayLines} onOpen={() => onOpen(g)} />)}
         {pending.map((g) => <FixtureCard key={g.home} franchise={franchise} g={g} mine={isMine(g)} records={records} />)}
       </div>
     </>
   );
 }
 
-/** The best of a team that night, under its side of the score. The winner's star is gold. */
-function BestPlayer({ of, won, right }: { of: Leaders; won: boolean; right?: boolean }) {
-  const best = starOf(of);
-  if (!best) return <span />;
-  return (
-    <span className={right ? 'right' : ''}>
-      <Star size={14} className={won ? 'won' : ''} aria-hidden /><i>{best.names.map(surname).join(' / ')}</i>
-      <b>{best.what === 'points' ? t('{n} pts', { n: best.value }) : t('{n} par.', { n: best.value })}</b>
-    </span>
-  );
-}
-
 /** Both teams facing each other, with the score between them and an arrow to the winner. */
-function ResultCard({ franchise, g, mine, lines, leaders, onOpen }: {
-  franchise: Franchise; g: RealGame; mine: boolean; lines: Record<string, Record3>; leaders: [Leaders, Leaders] | null; onOpen: () => void;
+function ResultCard({ franchise, g, mine, lines, onOpen }: {
+  franchise: Franchise; g: RealGame; mine: boolean; lines: Record<string, Record3>; onOpen: () => void;
 }) {
   const me = myTeam(franchise);
   // Your result of the same game, when you noted it.
@@ -165,7 +151,6 @@ function ResultCard({ franchise, g, mine, lines, leaders, onOpen }: {
         <b className={awayWon ? '' : 'won'}>{g.homeGoals}</b>
         {team(g.home)}
       </div>
-      {leaders && <div className="rc-best" aria-label={t('Mejores jugadores de la noche')}><BestPlayer of={leaders[0]} won={awayWon} /><BestPlayer of={leaders[1]} won={!awayWon} right /></div>}
       {noted && (
         <p className={`rc-mine ${(noted[0] > noted[1]) === realWon ? 'same' : ''}`}>
           {t('En tu partida: {r}', { r: scoreText(noted) })}

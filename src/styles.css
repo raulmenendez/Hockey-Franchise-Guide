@@ -879,10 +879,6 @@ table.standings { width: 100%; border-collapse: collapse; }
 .rc-team b { margin-top: 0.3rem; font-family: var(--f-cond); font-size: 1rem; white-space: nowrap; } .rc-team small { font-size: 0.76rem; color: var(--muted); font-variant-numeric: tabular-nums; }
 .rc-end { display: inline-flex; align-items: center; gap: 0.25rem; font-size: 0.76rem; font-weight: 500; color: var(--muted); } .rc-end abbr { text-decoration: none; }
 .rc-end svg { fill: currentColor; color: var(--text); } .rc-end .back { transform: rotate(180deg); }
-.rc-best { display: flex; justify-content: space-between; gap: 0.75rem; margin-top: 0.5rem; font-size: 0.8rem; }
-.rc-best > span { display: flex; align-items: center; gap: 0.25rem; min-width: 0; } .rc-best > .right { flex-direction: row-reverse; }
-.rc-best i { min-width: 0; font-style: normal; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .rc-best b { flex: none; font-weight: 600; }
-.rc-best svg { flex: none; color: var(--muted); } .rc-best svg.won { color: #d97706; fill: #fbbf24; }
 @media (max-width: 359px) { .rc-score { gap: 0.35rem; } .rc-score > b { font-size: 1.75rem; } .rc-team b { font-size: 0.85rem; } .rc-end span { display: none; } }
 .rc.open { position: relative; padding-bottom: 0.2rem; } .rc.open:hover { border-color: var(--muted); }
 .rc-links { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; margin-top: 0.15rem; }
