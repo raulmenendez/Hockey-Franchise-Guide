@@ -1,7 +1,7 @@
-{"season":2026,"source":"Wikipedia (rosters and player statistics)","ratings":true,"built":"2026-12-25","activeDate":"2026-12-25","fields":["name","pos","sec","age","ovr","shoots","nhl","num","inj","est","acceleration","speed","deking","passing","slapShot","wristShot"],"freeAgents":[],"teams":{
+{"season":2026,"source":"Wikipedia (rosters and player statistics)","ratings":true,"built":"2026-12-26","activeDate":"2026-12-26","fields":["name","pos","sec","age","ovr","shoots","nhl","num","inj","est","acceleration","speed","deking","passing","slapShot","wristShot"],"freeAgents":[],"teams":{
 "ANA":[
 ["Jackson LaCombe","LD","",25,88,"L",1,2,0,1,null,null,null,null,null,null],
-["Leo Carlsson","C","",21,87,"L",1,91,0,1,null,null,null,null,null,null],
+["Leo Carlsson","C","",22,87,"L",1,91,0,1,null,null,null,null,null,null],
 ["Cutter Gauthier","LW","",22,87,"L",1,61,0,1,null,null,null,null,null,null],
 ["Troy Terry","RW","",29,86,"R",1,19,1,1,null,null,null,null,null,null],
 ["Beckett Sennecke","RW","",20,85,"R",1,45,0,1,null,null,null,null,null,null],
@@ -13,7 +13,7 @@
 ["Drew Helleson","RD","",25,79,"R",1,14,0,1,null,null,null,null,null,null],
 ["Alex Killorn","LW","",37,79,"L",1,17,0,1,null,null,null,null,null,null],
 ["A. J. Greer","LW","",30,78,"L",1,18,0,1,null,null,null,null,null,null],
-["Sam Colangelo","RW","",24,77,"R",1,12,0,1,null,null,null,null,null,null],
+["Sam Colangelo","RW","",25,77,"R",1,12,0,1,null,null,null,null,null,null],
 ["Tristan Luneau","RD","",22,76,"R",1,67,0,1,null,null,null,null,null,null],
 ["Nikita Nesterenko","C","",25,75,"L",1,13,0,1,null,null,null,null,null,null],
 ["Tyson Hinds","LD","",23,74,"L",1,55,0,1,null,null,null,null,null,null],
