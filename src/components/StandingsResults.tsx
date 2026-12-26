@@ -114,8 +114,8 @@ export function RealResults({ franchise, schedule, today, lastDay, records, star
       <DayHeading day={day} note={`${n === 1 ? t('1 partido') : t('{n} partidos', { n })}${past ? '' : ` · ${t('por jugar')}`}`}
         back={day !== home ? { label: lastDay ? t('Últimos resultados') : t('Volver a tu día'), go: () => setDay(home) } : undefined} />
       <div className="st-results">
-        {results.map((g) => <ResultCard key={g.home} franchise={franchise} g={g} mine={isMine(g)} lines={dayLines} onOpen={() => onOpen(g)} />)}
-        {pending.map((g) => <FixtureCard key={g.home} franchise={franchise} g={g} mine={isMine(g)} records={records} />)}
+        {results.map((g) => <ResultCard key={leagueKey(g)} franchise={franchise} g={g} mine={isMine(g)} lines={dayLines} onOpen={() => onOpen(g)} />)}
+        {pending.map((g) => <FixtureCard key={leagueKey(g)} franchise={franchise} g={g} mine={isMine(g)} records={records} />)}
       </div>
     </>
   );
@@ -207,7 +207,7 @@ export function MyResults({ franchise, schedule, today, records, onChange }: {
         {others.map((g) => {
           const r = leagueResult(franchise, g);
           return (
-            <FixtureCard key={g.home} franchise={franchise} g={g} mine={g.away === me || g.home === me} records={records} score={r && [r[0], r[1]]}>
+            <FixtureCard key={leagueKey(g)} franchise={franchise} g={g} mine={g.away === me || g.home === me} records={records} score={r && [r[0], r[1]]}>
               {r?.[2] ? <p className="fx-ot">{t('Decidido en la prórroga o en los penaltis')}</p> : null}
             </FixtureCard>
           );
