@@ -1,49 +1,79 @@
 import { ChevronDown } from 'lucide-react';
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { t } from '../i18n';
+import type { GameReport } from '../gameReport';
 import type { GameStory, TeamStory } from '../gameStory';
 import { won } from '../schedule';
+import type { Score } from '../types';
 import TeamBadge from './TeamBadge';
+
+/** The last results of a team, oldest first. */
+function Last({ list, real }: { list: Score[]; real?: boolean }) {
+  if (!list.length) return null;
+  return (
+    <div className="nw-last">
+      <span>{real ? t('Últimos {n} en la vida real', { n: list.length }) : t('Últimos {n}', { n: list.length })}</span>
+      {list.map((r, i) => {
+        const [cls, letter, name] = won(r) ? ['w', t('G'), t('Victoria')] : r[2] ? ['o', t('PP'), t('Derrota en la prórroga')] : ['l', t('P'), t('Derrota')];
+        return <i key={i} className={cls} title={`${name} ${r[0]}-${r[1]}`}><span aria-hidden>{letter}</span><span className="sr-only">{name}</span></i>;
+      })}
+    </div>
+  );
+}
 
 function Side({ story }: { story: TeamStory }) {
   return (
     <div className="nw-team">
       <div className="nw-head"><TeamBadge team={story.team} size="sm" /><h4>{story.title}</h4></div>
-      {story.last.length > 0 && (
-        <div className="nw-last">
-          <span>{story.real ? t('Últimos {n} en la vida real', { n: story.last.length }) : t('Últimos {n}', { n: story.last.length })}</span>
-          {story.last.map((r, i) => {
-            const [cls, letter, name] = won(r) ? ['w', t('G'), t('Victoria')] : r[2] ? ['o', t('PP'), t('Derrota en la prórroga')] : ['l', t('P'), t('Derrota')];
-            return <i key={i} className={cls} title={`${name} ${r[0]}-${r[1]}`}><span aria-hidden>{letter}</span><span className="sr-only">{name}</span></i>;
-          })}
-        </div>
-      )}
+      <Last list={story.last} real={story.real} />
       {story.text && <p>{story.text}</p>}
     </div>
   );
 }
 
-const FOLD_KEY = 'hfg-story-folded';
-const readFolded = () => { try { return localStorage.getItem(FOLD_KEY) === '1'; } catch { return false; } };
+const readFolded = (key: string) => { try { return localStorage.getItem(key) === '1'; } catch { return false; } };
 
-/** The preview of a game as news: an opening and how each team comes into it, yours first. It stays folded on this device if you fold it. */
-export default function GameStoryCard({ story }: { story: GameStory }) {
-  const [folded, setFolded] = useState(readFolded);
+/** A piece of news about a game. It stays folded on this device, under `foldKey`, if you fold it. */
+function NewsCard({ title, foldKey, lead, children }: { title: string; foldKey: string; lead: string; children: ReactNode }) {
+  const [folded, setFolded] = useState(() => readFolded(foldKey));
   const toggle = () => {
     setFolded(!folded);
-    try { localStorage.setItem(FOLD_KEY, folded ? '0' : '1'); } catch { /* storage full: it folds for now */ }
+    try { localStorage.setItem(foldKey, folded ? '0' : '1'); } catch { /* storage full: it folds for now */ }
   };
   return (
-    <section className={`card nw-card ${folded ? 'folded' : ''}`} aria-label={t('La previa')}>
+    <section className={`card nw-card ${folded ? 'folded' : ''}`} aria-label={title}>
       <button type="button" className="nw-fold" onClick={toggle} aria-expanded={!folded}>
-        <span className="sectiontitle">{t('La previa')}</span>
+        <span className="sectiontitle">{title}</span>
         <small>{folded ? t('Desplegar') : t('Plegar')}</small><ChevronDown size={18} aria-hidden />
       </button>
-      {!folded && <>
-        <p className="nw-lead">{story.lead}</p>
-        <div className="nw-teams"><Side story={story.me} /><Side story={story.rival} /></div>
-        {story.missing && <p className="small-print muted">{t('Con fotos de la clasificación y de los resultados de la liga, la previa cuenta mejor cómo va el rival en tu partida.')}</p>}
-      </>}
+      {!folded && <><p className="nw-lead">{lead}</p>{children}</>}
     </section>
+  );
+}
+
+/** The preview of a game as news: an opening and how each team comes into it, yours first. */
+export default function GameStoryCard({ story }: { story: GameStory }) {
+  return (
+    <NewsCard title={t('La previa')} foldKey="hfg-story-folded" lead={story.lead}>
+      <div className="nw-teams"><Side story={story.me} /><Side story={story.rival} /></div>
+      {story.missing && <p className="small-print muted">{t('Con fotos de la clasificación y de los resultados de la liga, la previa cuenta mejor cómo va el rival en tu partida.')}</p>}
+    </NewsCard>
+  );
+}
+
+/** The report of a game you played: what happened, how the goals came and what it leaves. */
+export function GameReportCard({ report }: { report: GameReport }) {
+  return (
+    <NewsCard title={t('La crónica')} foldKey="hfg-report-folded" lead={report.lead}>
+      <div className="nw-teams">
+        {report.parts.map((p) => (
+          <div key={p.title} className={`nw-team ${p.last ? 'nw-wide' : ''}`}>
+            <div className="nw-head"><h4>{p.title}</h4></div>
+            {p.last ? <Last list={p.last} /> : null}
+            <p>{p.text}</p>
+          </div>
+        ))}
+      </div>
+    </NewsCard>
   );
 }

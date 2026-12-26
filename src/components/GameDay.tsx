@@ -30,7 +30,8 @@ import SeasonCalendar from './SeasonCalendar';
 import SyncPhotos from './SyncPhotos';
 import GameStatsCard from './GameStatsCard';
 import PreviewCard from './PreviewCard';
-import GameStoryCard from './GameStoryCard';
+import GameStoryCard, { GameReportCard } from './GameStoryCard';
+import { gameReport } from '../gameReport';
 import { gameStory, moodOf, teamForms } from '../gameStory';
 import { previewKeys } from '../preview';
 import { contrast } from '../teamTheme';
@@ -460,10 +461,10 @@ function KeyLine({ k }: { k: Key }) {
 }
 
 /** The two things to do with a game, side by side under its score (Agenda). */
-function CardActions({ onPreview, onNote, note }: { onPreview?: () => void; onNote: () => void; note: ReactNode }) {
+function CardActions({ onPreview, report, onNote, note }: { onPreview?: () => void; /** The game has its report to read */ report?: boolean; onNote: () => void; note: ReactNode }) {
   return (
     <div className="gd-actions">
-      {onPreview && <button type="button" className="gd-go" onClick={onPreview}>{t('Previa completa')}<ChevronRight size={16} aria-hidden /></button>}
+      {onPreview && <button type="button" className="gd-go" onClick={onPreview}>{report ? t('Leer la crónica') : t('Previa completa')}<ChevronRight size={16} aria-hidden /></button>}
       <button type="button" onClick={onNote}>{note}</button>
     </div>
   );
@@ -524,7 +525,7 @@ export function GameDayCard({ franchise, schedule, onChange, onOpen, onOpenCalen
     <section className="gdcard" aria-label="Game Day">
       <MatchHeader franchise={franchise} m={m} label={gameLabel(m.game, m.day)}
         action={<button onClick={onOpenCalendar}><Ic as={CalendarDays} />{t('Calendario')}</button>} />
-      <CardActions onPreview={onOpen} onNote={() => setScoring(true)} note={<><Ic as={PenLine} />{m.resultOf(m.game) ? t('Cambiar') : t('Resultado')}</>} />
+      <CardActions onPreview={onOpen} report={!!m.resultOf(m.game) && !!franchise.gameStats?.[gameKey(m.game)]} onNote={() => setScoring(true)} note={<><Ic as={PenLine} />{m.resultOf(m.game) ? t('Cambiar') : t('Resultado')}</>} />
       {(m.goalies!.mine || m.goalies!.theirs) && (
         <div className="gd-sp">
           <Goalies franchise={franchise} m={m} ca={ca} cb={cb} stars={stars} onChange={onChange}>
@@ -639,6 +640,7 @@ export function GameDayPage({ franchise, onChange, onBack, showBack, onOpenBrack
   const next = playoffs?.run.view?.next;
   const { ca, cb } = sideColors(m.me, m.rival);
   const hasRival = rivalPlayers(franchise, m.rival).length > 0;
+  const [result, stats] = [m.resultOf(m.game), franchise.gameStats?.[gameKey(m.game)]];
   return (
     <div className="gdpage hw">
       <header className="gd-bar">
@@ -660,7 +662,9 @@ export function GameDayPage({ franchise, onChange, onBack, showBack, onOpenBrack
 
       {m.forms && !m.resultOf(m.game) && <GameStoryCard story={gameStory(franchise, schedule, { game: m.game, me: m.me, rival: m.rival, teams: teamsOf(franchise), before: m.before!, resultOf: m.resultOf, forms: m.forms, rows, preview: franchise.previews?.[gameKey(m.game)] })} />}
 
-      {!playoffs && franchise.gameStats?.[gameKey(m.game)] && <GameStatsCard stats={franchise.gameStats[gameKey(m.game)]} me={m.me} rival={m.rival} rivalAbbr={m.game.rival} ca={ca} cb={cb} />}
+      {!playoffs && result && stats && <GameReportCard report={gameReport(franchise, { game: m.game, result, stats, me: m.me, rival: m.rival, teams: teamsOf(franchise), games: m.games, resultOf: m.resultOf, rows })} />}
+
+      {!playoffs && stats && <GameStatsCard stats={stats} me={m.me} rival={m.rival} rivalAbbr={m.game.rival} ca={ca} cb={cb} />}
 
       {!playoffs && (franchise.previews?.[gameKey(m.game)] || !m.resultOf(m.game)) && <PreviewCard preview={franchise.previews?.[gameKey(m.game)]} me={m.me} rival={m.rival} rivalAbbr={m.game.rival} ca={ca} cb={cb}
         photo={<SyncPhotos franchise={franchise} schedule={schedule} onChange={onChange} compact />} />}
