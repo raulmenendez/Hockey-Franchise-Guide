@@ -212,3 +212,28 @@ export function homeIce(s: Series, b: Bracket, rows: Record<string, Rec> | undef
   const order = byPts(toRecord(ra), toRecord(rb)) || (s.league ? abbrs.indexOf(s.a) - abbrs.indexOf(s.b) : rb[0] - ra[0]);
   return order === 0 ? undefined : order < 0 ? s.a : s.b;
 }
+
+/**
+ * What to save when the whole bracket is read from a photo. The conferences whose seeds are already the ones
+ * of your bracket go on following the standings; others are kept as corrected by hand. A score only counts
+ * for your own series when your games of Game Day do not say it already.
+ */
+export function withPhoto(p: SavePlayoffs, rows: Rows, teams: LeagueTeam[], read: Seeds, scores: NonNullable<SavePlayoffs['series']>, me?: string): SavePlayoffs {
+  const mine = saveSeeds(p, rows, teams);
+  const seeds = { E: [...mine.E], W: [...mine.W] };
+  for (const k of LEAGUE_KEYS) seeds[k] = Array.from({ length: SEEDS }, (_, i) => read[k][i] || mine[k][i] || '');
+  const corrected = LEAGUE_KEYS.some((k) => !sameSeeds(seeds[k], mine[k]));
+  const series = { ...p.series };
+  for (const [key, v] of Object.entries(scores)) {
+    const old = series[key];
+    // Another pairing now: that score was of a series that is not played.
+    if (old && !pairIs(old, v.a, v.b)) delete series[key];
+    if (v.x + v.y === 0) continue;
+    if (me === v.a || me === v.b) {
+      const [x, y] = playedScore(gamesBetween(p, v.a, v.b));
+      if (x + y >= v.x + v.y) continue;
+    }
+    series[key] = v;
+  }
+  return { ...p, seeds, ...(corrected ? { auto: false, seen: standingsSeeds(p, rows, teams) } : { auto: p.seeds ? p.auto : true }), series };
+}

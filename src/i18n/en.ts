@@ -410,10 +410,12 @@ export const EN: Record<string, string> = {
   '{n} nuevos': '{n} new',
   '{n} por revisar': '{n} to check',
   '{n} resultados leídos': '{n} results read',
-  'Clasificación, calendario, resultados y plantillas de tu partida, todo a la vez': 'Standings, calendar, results and rosters of your save, all at once',
-  'Haz una foto a la tele: clasificación, calendario, resultados o plantillas': 'Take a photo of the TV: standings, calendar, results or rosters',
-  'Una foto no se ha reconocido. Hazla más recta y cerca de la tele: la clasificación, el calendario con tus resultados o una plantilla.':
-    'A photo was not recognised. Take it straighter and closer to the TV: the standings, the calendar with your results or a roster.',
+  'Clasificación, calendario, resultados, playoffs y plantillas de tu partida, todo a la vez':
+    'Standings, calendar, results, playoffs and rosters of your save, all at once',
+  'Haz una foto a la tele: clasificación, calendario, resultados, playoffs o plantillas':
+    'Take a photo of the TV: standings, calendar, results, playoffs or rosters',
+  'Una foto no se ha reconocido. Hazla más recta y cerca de la tele: la clasificación, el calendario con tus resultados, el cuadro de playoffs o una plantilla.':
+    'A photo was not recognised. Take it straighter and closer to the TV: the standings, the calendar with your results, the playoff bracket or a roster.',
   'no está en tu partida': 'not in your save',
   'Fichajes': 'Signings',
   'Todos los equipos': 'All teams',
@@ -712,7 +714,8 @@ export const EN: Record<string, string> = {
   'Actualizar el cuadro': 'Update the bracket',
   'Dejarlo así': 'Leave it',
   'Faltan equipos: completa tu clasificación o corrige los puestos.': 'Some teams are missing: complete your standings or correct the seeds.',
-  'Toca una serie para apuntarla.': 'Tap a series to note it.',
+  'Toca una serie para apuntarla, o lee una foto del cuadro entero.':
+    'Tap a series to note it, or read a photo of the whole bracket.',
   'Corregir los puestos': 'Correct the seeds',
   'Eliminado': 'Eliminated',
   'Campeones': 'Champions',
@@ -1053,8 +1056,8 @@ export const EN: Record<string, string> = {
   'Entran los 3 primeros de cada división y 2 wild cards por conferencia. Las cuatro rondas son al mejor de 7.':
     'The top 3 of each division and 2 wild cards per conference get in. All four rounds are best of 7.',
   'Fuente: Wikipedia': 'Source: Wikipedia',
-  'Lee una foto de la clasificación completa de cada conferencia o pon tú los ocho puestos.':
-    'Read a photo of each conference\'s full standings, or set the eight places yourself.',
+  'Lee una foto del cuadro o de la clasificación completa de cada conferencia, o pon tú los ocho puestos.':
+    'Read a photo of the bracket or of the full standings of each conference, or set the eight seeds yourself.',
   'Tus goles': 'Your goals',
   'En playoffs se juega hasta que marca alguien: revisa el marcador.': 'Playoff games go on until somebody scores: check the score.',
   'En la prórroga': 'In overtime',
@@ -1221,4 +1224,15 @@ export const EN: Record<string, string> = {
   'Últimos partidos': 'Latest games',
   'Día anterior con movimientos': 'Previous day with moves',
   'Día siguiente con movimientos': 'Next day with moves',
+  'Revisa los equipos': 'Check the teams',
+  'Revisa el marcador': 'Check the score',
+  'La foto tiene a {team} en la ronda siguiente': 'The photo has {team} in the next round',
+  'Toca un equipo o un número para corregirlo.': 'Tap a team or a number to correct it.',
+  'Nuevos en tu cuadro, con su puesto: {teams}.': 'New in your bracket, by seed: {teams}.',
+  'No cambia nada: tu cuadro ya está como en la foto.': 'Nothing changes: your bracket is already like the photo.',
+  'Elige': 'Choose',
+  'Victorias de {team}': 'Wins of {team}',
+  'Tenías {x}-{y}': 'You had {x}-{y}',
+  '{n} de 16 equipos leídos': '{n} of 16 teams read',
+  'Ver las {n} series': 'See the {n} series',
 };

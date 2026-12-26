@@ -255,7 +255,7 @@ export function MyPlayoffs({ franchise, rows, onChange }: { franchise: Franchise
       <>
         <section className="st-card st-empty">
           <h2>{t('El cuadro sale de tu clasificación')}</h2>
-          <p>{t('Lee una foto de la clasificación completa de cada conferencia o pon tú los ocho puestos.')}</p>
+          <p>{t('Lee una foto del cuadro o de la clasificación completa de cada conferencia, o pon tú los ocho puestos.')}</p>
           <button className="tool" onClick={() => setEditing(true)}><Ic as={ListOrdered} />{t('Poner los puestos')}</button>
         </section>
         {seedsSheet}
@@ -286,7 +286,7 @@ export function MyPlayoffs({ franchise, rows, onChange }: { franchise: Franchise
         {(!saved.seeds || saved.auto) && `${t('El cuadro sigue tu clasificación, también si la corriges después.')} `}
         {stray.length > 0 && `${t('No cuentan, porque esos equipos ya no se cruzan: {list}.', { list: stray.map((v) => `${nameOf(franchise, v.a)} ${v.x}-${v.y} ${nameOf(franchise, v.b)}`).join(', ') })} `}
         {incomplete && `${t('Faltan equipos: completa tu clasificación o corrige los puestos.')} `}
-        {formatText()} {t('Toca una serie para apuntarla.')}
+        {formatText()} {t('Toca una serie para apuntarla, o lee una foto del cuadro entero.')}
       </p>
       <p className="st-note"><button className="st-link" onClick={() => setEditing(true)}>{t('Corregir los puestos')}</button></p>
       {shown && <SeriesEditor key={shown.key} franchise={franchise} s={shown} bracket={bracket} seeds={seeds} rows={rows} onChange={onChange} onClose={() => setOpen(null)} />}

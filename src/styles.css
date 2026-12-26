@@ -648,6 +648,21 @@ table.standings { width: 100%; border-collapse: collapse; }
 .os-group + .os-more { margin-top: 0.3rem; border-top: 1px solid var(--line); }
 .os-more svg { color: var(--muted); transition: transform 0.15s; } .os-more svg.flip { transform: rotate(180deg); }
 
+/* Bracket read from a photo, to check it */
+.bp-note { margin: 0.3rem 0 0; font-size: 0.78rem; line-height: 1.4; color: var(--muted); }
+.bp-group h4 { margin: 0; padding-top: 0.6rem; font-family: var(--f-cond); font-size: 0.78rem; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); }
+.bp-group ul { list-style: none; margin: 0; padding: 0; }
+.bp-group li { padding: 0.4rem 0; } .bp-group li + li { border-top: 1px solid var(--line); }
+.bp-group li > div { display: flex; align-items: center; gap: 0.35rem; }
+.bp-group li p { display: flex; align-items: center; justify-content: center; gap: 0.25rem; margin: 0.2rem 0 0; font-size: 0.75rem; color: var(--muted); }
+.bp-group li .bp-check { font-weight: 600; color: #b54708; } [data-theme='dark'] .bp-group li .bp-check { color: #fdb022; }
+.bp-side { position: relative; flex: 1; min-width: 0; display: flex; align-items: center; gap: 0.35rem; margin: 0; min-height: 40px; color: var(--text); font-size: 0.82rem; font-weight: 600; }
+.bp-side:last-child { flex-direction: row-reverse; text-align: right; }
+.bp-side > span:not(.po-crest) { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .bp-side .me { font-weight: 800; }
+.bp-side select { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
+.hw .bp-wins { flex: none; appearance: none; width: 40px; height: 40px; padding: 0; border-radius: 9px; background: var(--card); text-align: center; text-align-last: center; font-size: 1rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+.hw li.check .bp-wins { border-color: #f79009; }
+
 /* Your playoffs without a game to preview */
 .rc-top { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; padding: 0.3rem 0.5rem 0 0.9rem; }
 .rc-top span { display: flex; align-items: center; gap: 0.35rem; min-width: 0; font-family: var(--f-cond); font-size: 1rem; font-weight: 600; color: var(--muted); }
