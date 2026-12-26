@@ -188,6 +188,106 @@ export async function readCharacters(img: HTMLImageElement, places: { x: number;
   return out;
 }
 
+/** Wipes what comes into a cut line from outside (the foot of a logo, a rule): the light shapes that touch its edge. */
+function cleanEdges(grey: Uint8Array, w: number, h: number, light: number, dark: number) {
+  const seen = new Uint8Array(w * h);
+  const todo: number[] = [];
+  const add = (i: number) => { if (!seen[i] && grey[i] > light) { seen[i] = 1; todo.push(i); } };
+  for (let x = 0; x < w; x++) { add(x); add((h - 1) * w + x); }
+  for (let y = 0; y < h; y++) { add(y * w); add(y * w + w - 1); }
+  while (todo.length) {
+    const i = todo.pop()!, x = i % w;
+    if (x) add(i - 1);
+    if (x < w - 1) add(i + 1);
+    if (i >= w) add(i - w);
+    if (i < w * (h - 1)) add(i + w);
+  }
+  // With its blurred rim.
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (seen[y * w + x]) {
+    for (let dy = -3; dy <= 3; dy++) for (let dx = -3; dx <= 3; dx++) {
+      const X = x + dx, Y = y + dy;
+      if (X >= 0 && Y >= 0 && X < w && Y < h) grey[Y * w + X] = Math.min(grey[Y * w + X], dark);
+    }
+  }
+}
+
+/** A piece of a photo with one line of text: its centre, size and slope, in pixels of the prepared image. `narrow`: letters so narrow that they read better widened. `dark`: dark text on a light label. */
+export interface LineBox { x: number; y: number; w: number; h: number; slope?: number; narrow?: boolean; dark?: boolean }
+
+const EDGE = 12;
+/** A line of light text cut out of the photo at its full size, `H` pixels high: how much ink (0–255) each pixel has. Null when nothing is written. */
+export function cutLine(img: HTMLImageElement, b: LineBox, H: number): { ink: Uint8Array; w: number; h: number; k: number } | null {
+  const toPhoto = 1 / prepScale(img);
+  const k = H / b.h;
+  const c = document.createElement('canvas');
+  c.width = Math.round(b.w * k) + 2 * EDGE;
+  c.height = H + 2 * EDGE;
+  const ctx = c.getContext('2d', { willReadFrequently: true })!;
+  ctx.translate(c.width / 2, c.height / 2);
+  ctx.rotate(-Math.atan(b.slope ?? 0));
+  ctx.scale(k / toPhoto, k / toPhoto);
+  ctx.imageSmoothingQuality = 'high';
+  ctx.drawImage(img, -b.x * toPhoto, -b.y * toPhoto);
+  const px = ctx.getImageData(0, 0, c.width, c.height).data;
+  const grey = new Uint8Array(c.width * c.height);
+  const hist = new Uint32Array(256);
+  for (let j = 0; j < grey.length; j++) {
+    grey[j] = Math.round(0.299 * px[j * 4] + 0.587 * px[j * 4 + 1] + 0.114 * px[j * 4 + 2]);
+    if (b.dark) grey[j] = 255 - grey[j];
+    hist[grey[j]]++;
+  }
+  const at = (share: number) => { let v = 0; for (let acc = 0; v < 255 && (acc += hist[v]) < grey.length * share; v++); return v; };
+  const lo = at(0.2), hi = at(0.985);
+  if (hi - lo < 35) return null;
+  cleanEdges(grey, c.width, c.height, (lo + hi) / 2, lo);
+  return { ink: grey.map((g) => Math.max(0, Math.min(255, ((g - lo) * 255) / (hi - lo)))), w: c.width, h: c.height, k };
+}
+
+function widened(c: HTMLCanvasElement): HTMLCanvasElement {
+  const out = document.createElement('canvas');
+  out.width = Math.round(c.width * 1.6) + 2 * EDGE;
+  out.height = c.height + 2 * EDGE;
+  const ctx = out.getContext('2d')!;
+  ctx.fillStyle = '#fff';
+  ctx.fillRect(0, 0, out.width, out.height);
+  ctx.drawImage(c, EDGE, EDGE, out.width - 2 * EDGE, c.height);
+  return out;
+}
+
+/**
+ * Small lines of text, each read on its own. Several readings of each, in grey and in black and white at
+ * two sizes: they do not fail in the same letters. Lines with nothing written come back empty.
+ */
+export async function readLines(img: HTMLImageElement, boxes: LineBox[], characters: string): Promise<OcrResult[][]> {
+  const w = await getWorker();
+  await w.setParameters({ tessedit_pageseg_mode: PSM.SINGLE_LINE, tessedit_char_whitelist: characters });
+  const out: OcrResult[][] = [];
+  try {
+    for (const b of boxes) {
+      const reads: OcrResult[] = [];
+      for (const H of b.narrow ? [130, 90, 60, 40] : [130, 100]) {
+        const cut = cutLine(img, b, H);
+        if (!cut) break;
+        const c = document.createElement('canvas');
+        c.width = cut.w;
+        c.height = cut.h;
+        const ctx = c.getContext('2d')!;
+        const data = ctx.createImageData(cut.w, cut.h);
+        for (const value of [(v: number) => 255 - v, (v: number) => (v > 127 ? 0 : 255)]) {
+          cut.ink.forEach((v, j) => { data.data[j * 4] = data.data[j * 4 + 1] = data.data[j * 4 + 2] = value(v); data.data[j * 4 + 3] = 255; });
+          ctx.putImageData(data, 0, 0);
+          const { data: d } = await w.recognize(b.narrow ? widened(c) : c);
+          reads.push({ text: d.text.trim(), confidence: d.confidence, words: [] });
+        }
+      }
+      out.push(reads);
+    }
+  } finally {
+    await w.setParameters({ tessedit_char_whitelist: '' });
+  }
+  return out;
+}
+
 /** Shares of the brightest grey kept as text in each reading of names, as in the basketball app. */
 const THRESHOLDS = [0.28, 0.16, 0.22];
 

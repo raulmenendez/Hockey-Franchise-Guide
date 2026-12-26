@@ -1706,6 +1706,8 @@ button.ln-spot:hover { background: color-mix(in srgb, var(--muted) 12%, transpar
 .lp-row select { width: 100%; min-width: 0; min-height: 44px; padding: 0.35rem 0.3rem; font-size: 0.85rem; text-overflow: ellipsis; }
 .lp-row label:not(.read) select { opacity: 0.6; }
 .lp-foot { margin-top: 0.8rem; }
+.lp-ovr { display: flex; align-items: center; gap: 0.6rem; min-height: 44px; margin: 0.4rem 0 0; }
+.lp-ovr input { width: 1.25rem; height: 1.25rem; flex: none; }
 .ln-avg { text-align: center; font-weight: 800; font-variant-numeric: tabular-nums; color: var(--muted); }
 .hw .formgrid b { font-size: min(1.3rem, 4.1vw); }
 .gd-norate { margin: 0; padding: 0.6rem 0.9rem; border-top: 1px solid var(--line); }
