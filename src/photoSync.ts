@@ -3,7 +3,7 @@
  * is uploaded) and tells which screen each one is: standings, results of your games, the playoff bracket or a roster.
  */
 import { DEFAULT_PREP, loadImage, readCharacters, readLines, recognizeNames, recognizeTable, type OcrWord } from './ocr';
-import { SCORE_CHARACTERS, findGrids, looksLikeCalendar, readScores } from './calendarOcr';
+import { RIVAL_CHARACTERS, SCORE_CHARACTERS, findGrids, looksLikeCalendar, readRivals, readScores } from './calendarOcr';
 import { lastLikelyDay } from './leagueResults';
 import { readFigures } from './gameDigits';
 import { looksLikeBoxScores, looksLikeHub, looksLikeStandingsList, readBoxScores, readStandingsList, recordsUnderNames, saveDate, type BoxGame, type Opponent, type Reader, type TeamRecord } from './nhlScreens';
@@ -18,8 +18,9 @@ import { saveRows } from './saveStandings';
 import { readRoster, type OcrRow } from './rosterOcr';
 import { matchPlayer, teamOfNames } from './players';
 import { teamsOf, myTeam, nickname, type LeagueTeam } from './league';
+import { inSeason, ownCalendar } from './mySchedule';
 import { GAMES, OPENING_DAY, addDays, gameKey, type Game } from './schedule';
-import { FREE_AGENT, isFreeAgent, isRetired, type Franchise, type GameStats, type Player } from './types';
+import { FREE_AGENT, isFreeAgent, isRetired, type Franchise, type GameStats, type Player, type Score } from './types';
 
 /** final: the end of one of your games, with the stats of both teams · scores: Box Scores, with the games of the whole league · hub: the main screen, with the next game · matchup: one of its panels about that game. */
 export type PhotoKind = 'standings' | 'results' | 'calendar' | 'scores' | 'hub' | 'playoffs' | 'roster' | 'xfactors' | 'final' | 'matchup';
@@ -31,11 +32,18 @@ export interface ResultRow { key: string; game?: Game; date: string; rival: stri
 /** The stats of one of your games, yours first. `doubts`: the numbers to look at («shots-0»: yours). */
 export interface FinalStats { game?: Game; rival: string; stats: GameStats; doubts: string[] }
 
+/** A game for your calendar, from the second season on: new, or not as you have it. Played ones bring their result, yours first. */
+export interface GameRow { date: string; /** '' when the photo does not say who: played games only show the logo */ rival: string; away: boolean; result?: Score; include: boolean; /** Not read clearly */ check: boolean; /** What your calendar has that day */ was?: Game }
+
 export interface PhotoRead {
   kind: PhotoKind | null;
   text: string;
   standings: StandRow[];
   results: ResultRow[];
+  /** Games for your calendar, from the second season on */
+  schedule?: GameRow[];
+  /** Games of your calendar that the photo confirms */
+  known?: number;
   roster: OcrRow[];
   /** Team whose roster it seems to be (a team name in the photo), if any */
   rosterTeam?: string;
@@ -362,6 +370,20 @@ function datedResults(found: { date: string; mine: number; theirs: number; ot: b
   });
 }
 
+/** Games read for your calendar, from the second season on: only the ones it does not have yet, or has in another way. */
+function calendarRows(found: { date: string; rival?: string; away?: boolean; sure: boolean; result?: Score }[], f: Franchise, games: Game[]): GameRow[] {
+  return found.flatMap((r) => {
+    const was = games.find((g) => g.date === r.date);
+    if (was && (!r.rival || r.rival === was.rival) && (r.away === undefined || r.away === was.away)) return [];
+    const rival = r.rival ?? was?.rival ?? '';
+    const check = !r.sure || !rival || r.away === undefined;
+    // The preseason is in the calendar of the game too, and it does not count.
+    const counts = inSeason(f.season, r.date);
+    if (counts === false) return [];
+    return [{ date: r.date, rival, away: r.away ?? was?.away ?? false, result: r.result, check, include: !!rival && !!counts, was }];
+  });
+}
+
 const rowOf = ({ abbr, w, l, otl, sure }: TeamRecord): StandRow => ({ abbr, w, l, otl, include: sure, status: sure ? 'ok' : 'check' });
 
 const daysApart = (a: string, b: string) => Math.abs(Date.parse(a) - Date.parse(b)) / 864e5;
@@ -493,6 +515,7 @@ async function readPreview(passes: OcrWord[][], texts: string[], f: Franchise, g
 async function readGameScreen(img: HTMLImageElement, passes: OcrWord[][], texts: string[], f: Franchise, games: Game[], known?: 'calendar' | 'standings', opponent?: Opponent): Promise<PhotoRead | null> {
   const teams = teamsOf(f), me = myTeam(f)?.abbr;
   const season = f.season || 2026;
+  const later = ownCalendar(f);
   const reader: Reader = { lines: (boxes, characters) => readLines(img, boxes, characters), figures: (boxes, lettering) => readFigures(img, boxes, lettering) };
   const nothing = { text: texts[0], standings: [], results: [], roster: [] };
   const date = saveDate(texts, season);
@@ -501,14 +524,16 @@ async function readGameScreen(img: HTMLImageElement, passes: OcrWord[][], texts:
     const last = lastLikelyDay(f, date);
     const box = await readBoxScores(passes, teams, season, reader, opponent, last);
     if (!box.records.length) return null;
-    // Yours go with your results. From the second season on the app has no schedule for them: they stay with the league's.
-    const own = (g: BoxGame) => games.length > 0 && (g.away === me || g.home === me);
-    const results = datedResults(box.games.flatMap((g) => {
+    // Yours go with your results; from the second season on, the ones your calendar does not have go to it.
+    const own = (g: BoxGame) => g.away === me || g.home === me;
+    const mine = box.games.flatMap((g) => {
       if (!own(g) || !g.goals) return [];
       const away = g.away === me, [x, y] = g.goals;
-      return [{ date: g.date, mine: away ? x : y, theirs: away ? y : x, ot: g.ot, away, rival: away ? g.home : g.away, raw: `${g.away} ${x}-${y} ${g.home}` }];
-    }), games).map((r) => (last && r.date > last ? { ...r, include: false } : r));
-    return { ...nothing, kind: 'scores', standings: box.records.map(rowOf), results, league: box.games.filter((g) => !own(g)), date };
+      return [{ date: g.date, mine: away ? x : y, theirs: away ? y : x, ot: g.ot, away, rival: away ? g.home : g.away, sure: g.sure, raw: `${g.away} ${x}-${y} ${g.home}` }];
+    });
+    const schedule = later ? calendarRows(mine.map((g) => ({ ...g, result: [g.mine, g.theirs, ...(g.ot ? [1] : [])] as Score })), f, games).map((r) => (last && r.date > last ? { ...r, include: false } : r)) : undefined;
+    const results = datedResults(mine, games).filter((r) => r.game || !later).map((r) => (last && r.date > last ? { ...r, include: false } : r));
+    return { ...nothing, kind: 'scores', standings: box.records.map(rowOf), results, schedule, league: box.games.filter((g) => !own(g)), date };
   }
   const calendar = known === 'calendar' || looksLikeCalendar(texts);
   const panel = !calendar && (known === 'standings' || looksLikeStandingsList(texts));
@@ -523,6 +548,17 @@ async function readGameScreen(img: HTMLImageElement, passes: OcrWord[][], texts:
     return hub || about?.preview ? { ...nothing, kind: hub ? 'hub' : 'matchup', standings: own.map(rowOf), date, ...about } : null;
   }
   const months: ResultRow[][] = [];
+  if (later) {
+    // Your calendar may still be empty: without the title of the month, the numbers of the grid decide.
+    const [grid] = findGrids(passes, season);
+    if (!grid) return standings.length ? { ...nothing, kind: 'standings', standings, date, table: list.map((r) => r.abbr) } : null;
+    const scores = await readScores(grid, (boxes) => readLines(img, boxes, SCORE_CHARACTERS));
+    const rivals = await readRivals(grid, scores, teams.map((x) => x.abbr).filter((x) => x !== me), (boxes) => readLines(img, boxes, RIVAL_CHARACTERS));
+    const found = [...scores.map((s) => ({ date: s.date, away: s.away, sure: !!s.sure, result: (s.ot ? [s.mine, s.theirs, 1] : [s.mine, s.theirs]) as Score })), ...rivals];
+    const schedule = calendarRows(found, f, games).sort((a, b) => a.date.localeCompare(b.date));
+    const results = datedResults(scores, games).filter((r) => r.game);
+    return { ...nothing, kind: 'calendar', standings, results, schedule, known: found.filter((r) => games.some((g) => g.date === r.date) && !schedule.some((x) => x.date === r.date)).length, date, table: list.map((r) => r.abbr) };
+  }
   for (const grid of findGrids(passes, season)) {
     months.push(datedResults(await readScores(grid, (boxes) => readLines(img, boxes, SCORE_CHARACTERS)), games));
   }
@@ -583,7 +619,7 @@ export async function readSyncPhoto(file: File, f: Franchise, games: Game[], onP
   // A month grid with scores in its squares is the calendar: its results go to the days.
   if (!isStandings(standings, texts.join('\n')) && cal.labels >= 5 && cal.games.length >= 1) {
     const screen = await gameScreen('calendar');
-    if (screen?.results.length) return screen;
+    if (screen?.results.length || screen?.schedule?.length) return screen;
     // The winner's goals go first there, so a score without its W or L does not say who won.
     const told = cal.games.filter((g) => g.won !== undefined);
     return told.length ? { kind: 'calendar', text, standings: [], results: calendarResults(told, games), roster: [] }

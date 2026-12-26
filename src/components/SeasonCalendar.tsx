@@ -6,6 +6,8 @@ import type { Franchise, Score } from '../types';
 import { myTeam, nickname, teamByAbbr } from '../league';
 import { OPENING_DAY, gameKey, keyDates, keyText, longDate, monthName, played, realResult, record, seasonName, shortDate, wlo, won, type Game, type KeyDate, type Schedule } from '../schedule';
 import { resultsText, savedResult, scoreText } from '../gameday';
+import { ownCalendar } from '../mySchedule';
+import { DayGame } from './MatchupPick';
 import ScoreSheet from './ScoreSheet';
 import SyncPhotos from './SyncPhotos';
 import { getLang, t } from '../i18n';
@@ -36,6 +38,7 @@ export default function SeasonCalendar({ franchise, schedule, onChange, onClose 
   const [scoring, setScoring] = useState<Game | null>(null);
   const [copied, setCopied] = useState(false);
 
+  const own = ownCalendar(franchise);
   const all = schedule[me.abbr] ?? [];
   const byDay = useMemo(() => {
     const m = new Map<string, Game[]>();
@@ -85,7 +88,7 @@ export default function SeasonCalendar({ franchise, schedule, onChange, onClose 
           <h2>{t('¿En qué día está tu partida?')}</h2>
           <button className="ghost-dark close" onClick={onClose} aria-label={t('Cerrar')}>✕</button>
         </div>
-        <p className="calsub">{all.length ? t('Tus partidos y los hitos de la temporada, día a día. Toca un día para verlo.') : t('Los hitos de la temporada, con fechas aproximadas. El calendario de partidos solo es el real en la primera.')}</p>
+        <p className="calsub">{all.length ? t('Tus partidos y los hitos de la temporada, día a día. Toca un día para verlo.') : t('Los hitos de la temporada, con fechas aproximadas. Sube fotos del calendario del juego o toca un día para añadir su partido.')}</p>
 
         <div className="milestones">
           {dates.map((k) => (
@@ -138,7 +141,7 @@ export default function SeasonCalendar({ franchise, schedule, onChange, onClose 
           <span><b className="w">{t('G')}</b>/<b className="l">{t('P')}</b> {t('tus resultados')}</span>
         </div>
 
-        {(dayGames.length > 0 || dayKey || dayPlayoff) && (
+        {(dayGames.length > 0 || dayKey || dayPlayoff || own) && (
           <div className="daypanel">
             <div className="dp-date">{longDate(sel)}</div>
             {dayKey && <p className="keyinfo"><i className="dot" /> <b>{keyText(dayKey).long}.</b> {keyText(dayKey).tip}</p>}
@@ -164,14 +167,15 @@ export default function SeasonCalendar({ franchise, schedule, onChange, onClose 
                   <span className="dp-text">
                     {g.away ? t('Fuera, en') : t('En casa contra')} <b>{rival ? nickname(rival) : g.rival}</b>
                     <small>
-                      {r ? <>{t('Tu partida')}: <b className={r[0] > r[1] ? 'w' : 'l'}>{scoreText(r)}</b> · </> : null}
-                      {t('Realidad')}: {real ? <b className={real[0] > real[1] ? 'w' : 'l'}>{scoreText(real)}</b> : '—'}
+                      {r ? <>{t('Tu partida')}: <b className={r[0] > r[1] ? 'w' : 'l'}>{scoreText(r)}</b>{!own && ' · '}</> : null}
+                      {own ? !r && t('Por jugar') : <>{t('Realidad')}: {real ? <b className={real[0] > real[1] ? 'w' : 'l'}>{scoreText(real)}</b> : '—'}</>}
                     </small>
                   </span>
                   <button className="dp-edit" onClick={() => setScoring(g)}><Ic as={PenLine} />{r ? t('Editar') : t('Apuntar resultado')}</button>
                 </div>
               );
             })}
+            {own && !dayPlayoff && <DayGame key={sel} franchise={franchise} date={sel} game={dayGames[0]} onChange={onChange} />}
           </div>
         )}
 

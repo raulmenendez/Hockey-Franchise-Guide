@@ -3,6 +3,7 @@ import { myTeam, nickname, teamByAbbr, teamsOf } from './league';
 import { abbrOf, isKeyMove, type Move, type MoveIndex } from './moves';
 import { allSeries, leagueKey, linesOf, saveBracket, saveSeeds, seriesOfTeam, type Bracket } from './playoffs';
 import { byPts, type RealLine } from './realLeague';
+import { ownCalendar, scheduleOf } from './mySchedule';
 import { saveRows } from './saveStandings';
 import { keyDates, lostInOt, won, type Schedule } from './schedule';
 import { FREE_AGENT, RETIRED, isMine, type Award, type ClosedSeason, type Franchise, type LogEntry, type Rec, type SeasonMoves, type SeasonOutcome, type SeasonResult } from './types';
@@ -50,7 +51,7 @@ function placeOf(f: Franchise, rows: Rows | undefined, team: string): number | u
 
 /** The save as it was when a past season ended, enough to read its standings and bracket. */
 const asPast = (f: Franchise, p: Past): Franchise => ({
-  ...f, season: p.season, results: p.results, saveStandings: p.saveStandings, playoffs: p.playoffs,
+  ...f, season: p.season, schedule: p.schedule, results: p.results, saveStandings: p.saveStandings, playoffs: p.playoffs,
   myTeamId: teamsOf(f).find((x) => x.abbr === p.team)?.id ?? f.myTeamId,
 });
 
@@ -142,7 +143,7 @@ export function seasonRows(f: Franchise, schedule: Schedule, moves: Move[], inde
     const team = closed?.team ?? myTeam(g)?.abbr;
     return {
       season: g.season, active, closed, team,
-      mine: closed ?? myOutcome(g, schedule),
+      mine: closed ?? myOutcome(g, ownCalendar(g) ? scheduleOf(g) : schedule),
       // Without the picture taken on closing it, a past season only knows your own moves.
       moves: closed?.moves ?? movesOf(f, g.season, team ?? '', active ? moves : [], index),
       real: team ? realOf(g.season, team) : null,

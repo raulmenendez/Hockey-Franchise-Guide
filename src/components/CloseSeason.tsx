@@ -7,7 +7,7 @@ import { fairSalary } from '../market';
 import { inRealSeason, indexMoves, loadMoves, type Move } from '../moves';
 import { notify } from '../notices';
 import { norm } from '../players';
-import { GAMES, SEASON, loadSchedule, seasonName, type Schedule } from '../schedule';
+import { GAMES, loadSchedule, seasonName, type Schedule } from '../schedule';
 import { endingContracts, isFirstSeason, startNextSeason, type Renewal } from '../season';
 import { ovrText, type Award, type ClosedSeason, type Franchise, type SeasonResult } from '../types';
 import { t } from '../i18n';
@@ -44,7 +44,7 @@ export function CloseSeasonSheet(props: Props & { season: number; onClose: () =>
   const follows = inRealSeason(props.franchise);
   useEffect(() => {
     let on = true;
-    Promise.all([loadSchedule(SEASON), follows ? loadMoves() : null]).then(([schedule, file]) => on && setData({ schedule, moves: file?.moves ?? [] }));
+    Promise.all([loadSchedule(), follows ? loadMoves() : null]).then(([schedule, file]) => on && setData({ schedule, moves: file?.moves ?? [] }));
     return () => { on = false; };
   }, [follows]);
   return data && createPortal(<Form {...props} {...data} />, document.body);

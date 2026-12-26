@@ -1,5 +1,5 @@
 import SyncPhotos from './SyncPhotos';
-import { loadSchedule, type Schedule } from '../schedule';
+import { useSchedule } from '../mySchedule';
 import { Ic } from './Icon';
 import { Camera, RotateCw, TriangleAlert } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
@@ -16,8 +16,7 @@ import { t } from '../i18n';
 interface Props { franchise: Franchise; onChange: (f: Franchise) => void; onDone: () => void }
 
 export default function PhotoImport({ franchise, onChange, onDone }: Props) {
-  const [schedule, setSchedule] = useState<Schedule | null>(null);
-  useEffect(() => { loadSchedule(franchise.season).then(setSchedule); }, [franchise.season]);
+  const schedule = useSchedule(franchise);
   const [img, setImg] = useState<HTMLImageElement | null>(null);
   const [prep, setPrep] = useState<PrepOptions>(DEFAULT_PREP);
   const [busy, setBusy] = useState(false);

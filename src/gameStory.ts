@@ -5,6 +5,7 @@ import { leagueKey } from './leagueResults';
 import { byPts, realLines, toRecord } from './realLeague';
 import { OPENING_DAY, addDays, played, points, pointsPct, realResult, record, shortDate, wlo, won, type Game, type Record3, type Schedule } from './schedule';
 import { MIN_GAMES } from './headline';
+import { ownCalendar } from './mySchedule';
 import { placeText } from './preview';
 import type { Franchise, GamePreview, PreviewStat, Rec, Score } from './types';
 
@@ -48,6 +49,8 @@ export function teamForms(f: Franchise, s: Schedule, game: Game, me: string, bef
     const r = f.leagueResults?.[leagueKey({ date: g.date, away: g.away ? game.rival : g.rival, home: g.away ? g.rival : game.rival })];
     return g.away ? r : flip(r);
   };
+  // From the second season on the app does not know the rival's schedule, so neither its last games in a row.
+  if (ownCalendar(f)) return { mine: { games: mine, real: false, whole: mine.length === own.length }, theirs: { games: [], real: false, whole: false } };
   const its = (s[game.rival] ?? []).filter((g) => g.date < game.date);
   const past = its.filter((g) => g.date < day || saved(g));
   const theirs = lastOnes(past, saved);

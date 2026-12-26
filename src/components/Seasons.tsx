@@ -52,7 +52,7 @@ const ALL = '9999-12-31';
 /** Your seasons next to the real one: up to the day of your save in the first, and whole once it is behind you. */
 export function useSeasonRows(f: Franchise, moves: Move[], index: MoveIndex): SeasonRow[] | null {
   const [schedule, setSchedule] = useState<Schedule | null>(null);
-  useEffect(() => { let on = true; loadSchedule(SEASON).then((s) => on && setSchedule(s)); return () => { on = false; }; }, []);
+  useEffect(() => { let on = true; loadSchedule().then((s) => on && setSchedule(s)); return () => { on = false; }; }, []);
   const day = f.season === SEASON ? f.currentDate ?? OPENING_DAY : ALL;
   return useMemo(() => {
     if (!schedule) return null;

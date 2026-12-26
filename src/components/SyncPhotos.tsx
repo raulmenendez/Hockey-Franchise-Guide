@@ -4,10 +4,11 @@ import { useEffect, useMemo, useRef, useState, type ChangeEvent, type ReactNode 
 import { createPortal } from 'react-dom';
 import { FREE_AGENT, type Franchise, type GamePreview, type GameStats, type Rec, type Score, type Player, type Position } from '../types';
 import { myTeam, nickname, rivalTeams, teamByAbbr, teamsOf } from '../league';
-import { gameKey, shortDate, type Game, type Schedule } from '../schedule';
+import { putGames } from '../mySchedule';
+import { gameKey, shortDate, weekday, type Game, type Schedule } from '../schedule';
 import { CELLS, cellOk, mergeDrafts, previewOf, swapSides, type CellId, type PreviewDraft } from '../preview';
 import { STATS, cleanStat, cleanStats } from '../gameStats';
-import { readSyncPhoto, type FinalStats, type PhotoRead, type ResultRow, type StandRow } from '../photoSync';
+import { readSyncPhoto, type FinalStats, type GameRow, type PhotoRead, type ResultRow, type StandRow } from '../photoSync';
 import { placed, saveRows, withRows } from '../saveStandings';
 import { lastLikelyDay, leagueKey, leagueRow, opponentIn, scoreOf, type LeagueRow } from '../leagueResults';
 import { matchPlayer } from '../players';
@@ -16,6 +17,7 @@ import { newId } from '../storage';
 import { noteXFactors, type XFactorRow } from '../xfactors';
 import { BracketRows, useBracketReview } from './BracketPhoto';
 import TeamSelect from './TeamSelect';
+import MatchupPick from './MatchupPick';
 import { t } from '../i18n';
 
 /** Phone or tablet: the photo buttons open the camera straight away. */
@@ -26,8 +28,8 @@ export const isTouch = () => typeof window !== 'undefined' && !!window.matchMedi
  * On a phone or tablet the camera opens straight away (with «Galería» beside it); on a PC, the files.
  * Several photos at once; the app tells which screen each one is and shows one review.
  */
-export default function SyncPhotos({ franchise, schedule, onChange, compact = false }: {
-  franchise: Franchise; schedule: Schedule; onChange: (f: Franchise) => void; compact?: boolean;
+export default function SyncPhotos({ franchise, schedule, onChange, compact = false, ask }: {
+  franchise: Franchise; schedule: Schedule; onChange: (f: Franchise) => void; compact?: boolean; /** What the button says when it asks for one screen */ ask?: { title: string; text: string };
 }) {
   const input = useRef<HTMLInputElement>(null);
   const camera = useRef<HTMLInputElement>(null);
@@ -49,8 +51,8 @@ export default function SyncPhotos({ franchise, schedule, onChange, compact = fa
           <button className="sb-main" onClick={() => (touch ? camera : input).current?.click()}>
             <span className="sb-icon" aria-hidden><Camera size={22} strokeWidth={2} /></span>
             <span className="sb-text">
-              <b>{t('Sincroniza con fotos')}</b>
-              <small>{touch ? t('Haz una foto a la tele: clasificación, calendario, resultados, playoffs o plantillas') : t('Clasificación, calendario, resultados, playoffs y plantillas de tu partida, todo a la vez')}</small>
+              <b>{ask?.title ?? t('Sincroniza con fotos')}</b>
+              <small>{ask?.text ?? (touch ? t('Haz una foto a la tele: clasificación, calendario, resultados, playoffs o plantillas') : t('Clasificación, calendario, resultados, playoffs y plantillas de tu partida, todo a la vez'))}</small>
             </span>
           </button>
           {touch && <button className="sb-gallery" onClick={() => input.current?.click()}><Images size={20} strokeWidth={2} aria-hidden /><small>{t('Galería')}</small></button>}
@@ -83,6 +85,10 @@ function SyncSheet({ franchise, schedule, onChange, files, onClose }: {
   /** Latest day of the save that a photo says. */
   const [day, setDay] = useState('');
   const [useDay, setUseDay] = useState(true);
+  /** Games for your calendar, from the second season on */
+  const [calendar, setCalendar] = useState<GameRow[]>([]);
+  const [useCalendar, setUseCalendar] = useState(true);
+  const [allGames, setAllGames] = useState(false);
   const [rosters, setRosters] = useState<{ team: string; rows: PhotoRead['roster'] }[]>([]);
   const [use, setUse] = useState<Record<Kind, boolean>>({ standings: true, results: true, calendar: true, scores: true, hub: true, playoffs: true, roster: true, xfactors: true, final: true, matchup: true });
   const [open, setOpen] = useState<Record<Kind, boolean>>({ standings: false, results: true, calendar: true, scores: false, hub: true, playoffs: false, roster: false, xfactors: true, final: true, matchup: true });
@@ -138,6 +144,13 @@ function SyncSheet({ franchise, schedule, onChange, files, onClose }: {
       ...prev.map((x) => { const same = read.results.find((r) => r.key === x.key && r.mine === x.mine && r.theirs === x.theirs); return same && x.askOt && !same.askOt ? { ...x, askOt: undefined, ot: same.ot } : x; }),
       ...read.results.filter((r) => !prev.some((x) => x.key === r.key)),
     ]);
+    if (read.schedule) setCalendar((prev) => {
+      // A month also shows the last days of the one before and the first of the next: the reading that says more stays.
+      const worth = (r: GameRow) => Number(!!r.rival) * 2 + Number(!r.check);
+      const next = new Map(prev.map((r) => [r.date, r]));
+      for (const r of read.schedule!) { const was = next.get(r.date); if (!was || worth(r) > worth(was)) next.set(r.date, { ...r, result: r.result ?? was?.result }); }
+      return [...next.values()].sort((a, b) => a.date.localeCompare(b.date));
+    });
     if (read.league) setLeague((prev) => {
       const rows = read.league!.map((g) => leagueRow(g, schedule, lastLikelyDay(latest.current.franchise, read.date)));
       // Two photos of the same game: the one that was read well.
@@ -170,7 +183,7 @@ function SyncSheet({ franchise, schedule, onChange, files, onClose }: {
         const { franchise: f, games: gs } = latest.current;
         const read = await readSyncPhoto(file, f, gs, (pr) => alive.current && patch(index, { progress: pr }), opponentIn(schedule));
         if (!alive.current) break;
-        const found = read.kind === 'standings' || read.kind === 'scores' || read.kind === 'hub' ? read.standings.length : read.kind === 'results' || read.kind === 'calendar' ? read.results.length : read.kind === 'roster' ? read.roster.length : read.kind === 'xfactors' ? read.xfactors?.players.length ?? 0 : read.kind === 'final' || read.kind === 'matchup' ? 1 : read.bracket?.found ?? 0;
+        const found = read.kind === 'standings' || read.kind === 'scores' || read.kind === 'hub' ? read.standings.length : read.kind === 'results' || read.kind === 'calendar' ? read.results.length + (read.schedule?.length ?? 0) + (read.known ?? 0) : read.kind === 'roster' ? read.roster.length : read.kind === 'xfactors' ? read.xfactors?.players.length ?? 0 : read.kind === 'final' || read.kind === 'matchup' ? 1 : read.bracket?.found ?? 0;
         patch(index, { status: 'done', progress: 1, read, found });
         take(read);
       } catch {
@@ -241,6 +254,11 @@ function SyncSheet({ franchise, schedule, onChange, files, onClose }: {
   });
   const putAt = (pair: [string, string] | undefined, side: 0 | 1, value: string): [string, string] => (side ? [pair?.[0] ?? '', value] : [value, pair?.[1] ?? '']);
 
+  const calendarToSave = calendar.filter((r) => r.include && r.rival);
+  const calendarDoubts = calendar.filter((r) => r.check);
+  const calendarShown = allGames ? calendar : [...calendarDoubts, ...calendar.filter((r) => !r.check)].slice(0, Math.max(4, calendarDoubts.length)).sort((a, b) => a.date.localeCompare(b.date));
+  const setRival = (date: string, p: Partial<GameRow>) => setCalendar((prev) => prev.map((r) => (r.date === date ? { ...r, ...p } : r)));
+
   const leagueToSave = league.flatMap((r) => { const s = r.include && scoreOf(r); return s ? [[leagueKey(r), s] as [string, Score]] : []; });
   const leagueDoubts = league.filter((r) => r.check);
   const leagueShown = open.scores ? league : [...leagueDoubts, ...league.filter((r) => !r.check)].slice(0, Math.max(3, leagueDoubts.length));
@@ -249,13 +267,19 @@ function SyncSheet({ franchise, schedule, onChange, files, onClose }: {
   const reading = photos.some((p) => p.status === 'waiting' || p.status === 'reading');
   const standToSave = stand.filter((r) => r.include);
   const newDay = day && day !== franchise.currentDate ? day : '';
-  const willApply = (useDay && !!newDay) || (use.standings && standToSave.length > 0) || (use.results && resultsToSave.length > 0) || (use.playoffs && bracket.has) || (use.roster && rosterRows > 0) || (use.xfactors && starsToSave.length > 0) || (use.final && statsToSave.length > 0) || (use.matchup && previewsToSave.length > 0) || (use.scores && leagueToSave.length > 0);
+  const willApply = (useDay && !!newDay) || (useCalendar && calendarToSave.length > 0) || (use.standings && standToSave.length > 0) || (use.results && resultsToSave.length > 0) || (use.playoffs && bracket.has) || (use.roster && rosterRows > 0) || (use.xfactors && starsToSave.length > 0) || (use.final && statsToSave.length > 0) || (use.matchup && previewsToSave.length > 0) || (use.scores && leagueToSave.length > 0);
   const bracketOk = !use.playoffs || !bracket.has || bracket.valid;
 
   const apply = () => {
     let f = { ...franchise };
     let n = 0;
     if (useDay && newDay) { f.currentDate = newDay; n++; }
+    if (useCalendar && calendarToSave.length) {
+      f = putGames(f, Object.fromEntries(calendarToSave.map((r) => [r.date, { rival: r.rival, away: r.away }])));
+      const played = calendarToSave.flatMap((r) => (r.result ? [[`${r.date}-${r.rival}`, r.result] as [string, Score]] : []));
+      if (played.length) f.results = { ...f.results, ...Object.fromEntries(played) };
+      n += calendarToSave.length;
+    }
     if (use.standings && standToSave.length) {
       const rows = Object.fromEntries(standToSave.map((r) => [r.abbr, [r.w, r.l, r.otl] as Rec]));
       const lists = tables.map((l) => l.filter((x) => rows[x]));
@@ -312,6 +336,7 @@ function SyncSheet({ franchise, schedule, onChange, files, onClose }: {
   const foundLabel = (p: Photo) =>
     p.read?.league?.length ? t('{n} partidos leídos', { n: p.read.league.length + p.read.results.length })
       : p.read?.kind === 'standings' || p.read?.kind === 'scores' || p.read?.kind === 'hub' || p.read?.kind === 'playoffs' ? t('{n} equipos leídos', { n: p.found })
+      : p.read?.schedule && p.read.kind === 'calendar' ? t('{n} partidos leídos', { n: p.found })
       : p.read?.kind === 'results' || p.read?.kind === 'calendar' ? t('{n} resultados leídos', { n: p.found })
         : p.read?.kind === 'roster' || p.read?.kind === 'xfactors' ? t('{n} jugadores leídos', { n: p.found })
           : p.read?.kind === 'final' ? p.read.results[0]?.raw ?? t('Estadísticas')
@@ -368,6 +393,34 @@ function SyncSheet({ franchise, schedule, onChange, files, onClose }: {
           {newDay && (
             <Section icon={<CalendarDays size={16} aria-hidden />} title={t('Fecha de tu partida')} badge={{ text: shortDate(newDay), tone: 'ok' }}
               summary={franchise.currentDate ? t('Ahora está en el {d}.', { d: shortDate(franchise.currentDate) }) : undefined} on={useDay} onToggle={setUseDay} />
+          )}
+
+          {photos.some((p) => p.read?.known && !p.read.schedule?.length && !p.read.results.length) && (
+            <p className="sy-hint">{t('Los partidos de una foto ya están en tu calendario.')}</p>
+          )}
+
+          {calendar.length > 0 && (
+            <Section icon={<CalendarDays size={16} aria-hidden />} title={t('Calendario')}
+              badge={calendarDoubts.length ? { text: t('{n} por revisar', { n: calendarDoubts.length }), tone: 'warn' } : { text: calendarToSave.length === 1 ? t('1 partido') : t('{n} partidos', { n: calendarToSave.length }), tone: 'ok' }}
+              summary={calendar.some((r) => !r.rival) ? t('De los partidos ya jugados el juego solo enseña el logo: elige tú el rival.') : undefined}
+              on={useCalendar} onToggle={setUseCalendar}>
+              <ul className="sy-rows sy-games">
+                {calendarShown.map((r) => (
+                  <li key={r.date} className={`${r.include || !r.rival ? '' : 'off'} ${r.check ? 'check' : ''}`}>
+                    <input type="checkbox" checked={r.include && !!r.rival} disabled={!r.rival} onChange={(e) => setRival(r.date, { include: e.target.checked })} aria-label={shortDate(r.date)} />
+                    <small>{weekday(r.date)} {shortDate(r.date)}</small>
+                    <MatchupPick franchise={franchise} rival={r.rival} away={r.away} onChange={(x) => setRival(r.date, { ...x, check: !x.rival, include: !!x.rival })} />
+                    {r.result ? <b className={r.result[0] > r.result[1] ? 'w' : 'l'}>{scoreText(r.result)}</b>
+                      : r.was && <small className="sy-was">{t('antes')} {r.was.away ? '@' : 'vs'} {r.was.rival}</small>}
+                  </li>
+                ))}
+              </ul>
+              {(calendar.length > calendarShown.length || allGames) && (
+                <MoreButton open={allGames} onClick={() => setAllGames(!allGames)}>
+                  {allGames ? t('Ver menos') : t('Ver los {n} partidos', { n: calendar.length })}
+                </MoreButton>
+              )}
+            </Section>
           )}
 
           {stand.length > 0 && (
@@ -571,7 +624,7 @@ function SyncSheet({ franchise, schedule, onChange, files, onClose }: {
             </Section>
           )}
 
-          {!reading && photos.length > 0 && !newDay && !stand.length && !results.length && !rosters.length && !stars.length && !finalList.length && !previewList.length && !league.length && !bracket.has && (
+          {!reading && photos.length > 0 && !calendar.length && !photos.some((p) => p.read?.known) && !newDay && !stand.length && !results.length && !rosters.length && !stars.length && !finalList.length && !previewList.length && !league.length && !bracket.has && (
             <p className="error">{t('No he reconocido ninguna pantalla. Prueba con una foto más recta y cercana, sin reflejos.')}</p>
           )}
           <p className="small-print muted sy-note">{t('Las fotos se leen en tu dispositivo, gratis, y no se guardan ni se envían. La primera vez se descarga el lector (unos 7 MB).')}</p>

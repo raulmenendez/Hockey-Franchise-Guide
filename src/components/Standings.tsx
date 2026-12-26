@@ -3,7 +3,8 @@ import { ArrowDown, ArrowUp, BellRing, ChevronDown, Gamepad2, Globe, PenLine, Tr
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import type { Franchise, Rec } from '../types';
 import { myTeam, nickname, teamByAbbr, teamsOf, type LeagueTeam } from '../league';
-import { OPENING_DAY, loadSchedule, longDate, played, points, shortDate, wlo, type Record3, type Schedule, seasonName } from '../schedule';
+import { OPENING_DAY, longDate, played, points, shortDate, wlo, type Record3, type Schedule, seasonName } from '../schedule';
+import { useSchedule } from '../mySchedule';
 import { byPts, placesOf, playoffPlaces, realLines, realPower, resultDays, savePower, type PowerLine, type RealGame, type RealLine } from '../realLeague';
 import { teamOvrs } from '../advisor';
 import TeamBadge from './TeamBadge';
@@ -46,13 +47,12 @@ export function showBracket() {
 export default function Standings({ franchise, onChange, landed = false }: {
   franchise: Franchise; onChange: (f: Franchise) => void; /** The app opened here on its own: on the results of your save, whatever you looked at last */ landed?: boolean;
 }) {
-  const [schedule, setSchedule] = useState<Schedule | null>(null);
-  useEffect(() => { loadSchedule(franchise.season).then(setSchedule); }, [franchise.season]);
+  const schedule = useSchedule(franchise);
   const me = myTeam(franchise);
   const teams = teamsOf(franchise);
   const day = franchise.currentDate ?? OPENING_DAY;
   const save = useMemo(() => (schedule && me ? saveRows(franchise, schedule[me.abbr] ?? []) : franchise.saveStandings?.rows), [franchise, schedule, me]);
-  // From the second season on there is no real league to look at: only yours, and the app has no schedule for it.
+  // From the second season on there is no real league to look at: only yours, with the calendar you upload.
   const first = isFirstSeason(franchise);
   const [world, setWorld] = useState<World>(() => (!landed && stored(WORLD_KEY) === 'real' ? 'real' : 'mine'));
   const inReal = first && world === 'real';
@@ -61,7 +61,7 @@ export default function Standings({ franchise, onChange, landed = false }: {
     if (!inReal && day >= playoffsStart(franchise.season)) return 'playoffs';
     return landed ? 'results' : TABS.find((x) => x === stored(TAB_KEY)) ?? 'table';
   });
-  const tabs = first || Object.keys(franchise.leagueResults ?? {}).length ? TABS : TABS.filter((x) => x !== 'results');
+  const tabs = first || (me && schedule?.[me.abbr]?.length) || Object.keys(franchise.leagueResults ?? {}).length ? TABS : TABS.filter((x) => x !== 'results');
   const tab = tabs.includes(picked) ? picked : 'table';
   // A real game opens in place of this screen; going back returns to its day, where you were.
   const [realGame, setRealGame] = useState<RealGame | null>(null);

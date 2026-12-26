@@ -34,7 +34,8 @@ export function lastLikelyDay(f: Franchise, read?: string): string | undefined {
 export interface LeagueRow extends Fixture { goals: [string, string]; ot: boolean; include: boolean; /** Not read clearly, not a game of that day in the calendar, or of a day too far ahead */ check: boolean }
 export function leagueRow(g: BoxGame, s: Schedule, last?: string): LeagueRow {
   const rival = opponentIn(s)(g.date, g.away);
-  const known = !Object.keys(s).length || (rival?.abbr === g.home && rival.home);
+  // From the second season on the calendar only has your games.
+  const known = !(s[g.away] || s[g.home]) || (rival?.abbr === g.home && rival.home);
   const check = !g.sure || !known || (!!last && g.date > last);
   return { date: g.date, away: g.away, home: g.home, goals: [String(g.goals?.[0] ?? ''), String(g.goals?.[1] ?? '')], ot: g.ot, include: !check, check };
 }
