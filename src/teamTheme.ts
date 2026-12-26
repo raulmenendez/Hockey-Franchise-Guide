@@ -25,5 +25,7 @@ export function teamTheme(color: string, color2: string) {
   for (let i = 0; i < 6 && contrast(ink, CREAM) < 4; i++) ink = mix(ink, '#000000', 0.2);
   // Text on an accent-coloured button.
   const onAccent = contrast(accent, WHITE) >= 3 ? WHITE : '#0b1628';
-  return { '--team-bg': bg, '--team-accent': accent, '--team-ink': ink, '--team-on-accent': onAccent } as Record<string, string>;
+  // Buttons on the cream cards: a white accent (Toronto, Detroit...) would not be seen there.
+  const cta = contrast(accent, CREAM) >= 1.4 ? accent : bg;
+  return { '--team-cta': cta, '--team-on-cta': cta === accent ? onAccent : WHITE, '--team-bg': bg, '--team-accent': accent, '--team-ink': ink, '--team-on-accent': onAccent } as Record<string, string>;
 }
