@@ -172,6 +172,18 @@ export interface ClosedSeason extends SeasonOutcome {
   note?: string;
 }
 
+/** What you ask of a season: rebuild, stay in the race, make the playoffs or win the Stanley Cup. */
+export type GoalId = 'rebuild' | 'fight' | 'playoffs' | 'cup';
+export interface SeasonGoal {
+  id: GoalId;
+  /** Games you had played when you set it */
+  from: number;
+  /** Place of your roster in the league that day, when every team's was known */
+  roster?: number;
+  /** Young players on your main roster when the season was closed (see src/board.ts) */
+  young?: number;
+}
+
 export interface Franchise {
   id: string;
   name: string;
@@ -226,8 +238,10 @@ export interface Franchise {
   franchisePlayers?: Record<string, string[]>;
   /** How the assistant weighs now vs. future */
   strategy?: Strategy;
+  /** The goal you set for this season, which the board judges you by (see src/board.ts) */
+  goal?: SeasonGoal;
   /** Seasons already played in this save */
-  past?: { season: number; team?: string; schedule?: Franchise['schedule']; results?: Franchise['results']; gameStats?: Franchise['gameStats']; leagueResults?: Franchise['leagueResults']; saveStandings?: Franchise['saveStandings']; playoffs?: SavePlayoffs; /** Missing in seasons left behind without closing them */ closed?: ClosedSeason }[];
+  past?: { season: number; team?: string; goal?: SeasonGoal; schedule?: Franchise['schedule']; results?: Franchise['results']; gameStats?: Franchise['gameStats']; leagueResults?: Franchise['leagueResults']; saveStandings?: Franchise['saveStandings']; playoffs?: SavePlayoffs; /** Missing in seasons left behind without closing them */ closed?: ClosedSeason }[];
   players: Player[];
   createdAt: string;
   updatedAt: string;
