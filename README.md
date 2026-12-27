@@ -3,7 +3,7 @@
 Guía no oficial para llevar el modo Franquicia de **NHL 27** al día con la temporada real 2026-27. Es la versión de hockey de Baseball Franchise Guide: una sola temporada, la actual, sin eras.
 
 - **Agenda y día de partido**: el calendario real de 84 partidos, con resultados, porteros probables, líneas y claves de cada partido.
-- **Liga**: clasificación (G-P-OTL y puntos) con el power ranking, resultados y cuadro de playoffs. La de tu partida es una opción del inicio (en ordenador, una sección); la liga real se abre con el trofeo.
+- **Liga**: clasificación (G-P-OTL y puntos) con el power ranking, resultados y cuadro de playoffs. La de tu partida es una opción del inicio (en ordenador, una sección); la liga real se abre desde su logo, después de Historia.
 - **Partido real**: en Liga real → Resultados, cada partido abre su página con goleadores, líderes, pabellón, público y cómo queda cada equipo. Los líderes salen de SportsDataverse (`scripts/build-games.mjs`, diario). El box score y el resumen en vídeo son búsquedas de Google: no se enlaza a la web de la NHL.
 - **Traspasos, fichajes, retiradas y draft de 2026**: los reales, para copiarlos en tu partida, y un asesor para los tuyos.
 - **Plantillas** de los 32 equipos. Las medias (OVR) son estimadas a partir de estadísticas reales y llevan `~` delante; las del juego las sustituyen al ponerlas con fotos de la pantalla, con un CSV o a mano.

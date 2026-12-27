@@ -135,7 +135,7 @@ export default function FranchiseView({ franchise, onChange, saves, onOpenSave, 
   const line = useMemo(() => teamLine(franchise, (me && calendar?.[me.abbr]) || []), [franchise, calendar, me?.abbr]);
   const [savesOpen, setSavesOpen] = useState(false);
 
-  const agendaEl = <Agenda franchise={franchise} onChange={onChange} mode={home} onModeChange={setHome} shown={shown} onShow={showDay} onAdvance={advance} onOpenCalendar={openCalendar} weekAbove={wide && tab === 'league'} wide={wide} goTo={go} onOpenBracket={openBracket} pending={follows && real?.moves ? pending : null} file={follows ? real?.moves ?? null : null} moveIndex={index} onOpenMoves={(section, pendingOnly) => openMoves(section, pendingOnly ? 'pending' : 'done')} onEvaluateTrade={() => openMoves('trades', 'trade')} onOpenAdvisor={() => openMoves('trades', 'advisor')} onOpenGameDay={(key) => { go('gameday'); setFocusGame(key); }} />;
+  const agendaEl = <Agenda franchise={franchise} onChange={onChange} mode={home} onModeChange={setHome} shown={shown} onShow={showDay} onAdvance={advance} onOpenCalendar={openCalendar} weekAbove={wide && tab === 'league'} wide={wide} goTo={go} onOpenBracket={openBracket} pending={follows && real?.moves ? pending : null} file={follows ? real?.moves ?? null : null} moveIndex={index} onOpenMoves={(section, pendingOnly) => openMoves(section, pendingOnly ? 'pending' : 'done')} onEvaluateTrade={() => openMoves('trades', 'trade')} onOpenAdvisor={() => openMoves('trades', 'advisor')} onOpenReal={() => go('standings')} realBadge={badges.standings} onOpenGameDay={(key) => { go('gameday'); setFocusGame(key); }} />;
 
   const navBtn = ({ id, short, icon }: (typeof BOTTOM)[number]) => (
     <NavBtn key={id} icon={icon!} label={short()} on={tab === id} onClick={() => go(id)} badge={badges[id]} />
@@ -225,7 +225,7 @@ const SECTIONS: (Section & { icon?: LucideIcon })[] = [
   { id: 'league', label: () => t('Tu liga'), short: () => t('Liga') },
   { id: 'standings', label: () => t('Liga real'), short: () => t('Real') },
 ];
-/** The bottom bar has the agenda in the middle; your league is one of its options and the real one is behind the cup of the header. */
+/** The bottom bar has the agenda in the middle; your league is one of its options and the real one behind its logo, after them. */
 const BOTTOM = SECTIONS.filter((x) => x.icon);
 
 function NavBtn({ icon: Icon, label, on, onClick, badge }: { icon: LucideIcon; label: string; on: boolean; onClick: () => void; badge?: NavBadge }) {
