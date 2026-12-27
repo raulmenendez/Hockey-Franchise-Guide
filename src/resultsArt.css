@@ -1,0 +1,93 @@
+/* The games of a day in the colours of the teams (ResultsArt.tsx). The same file in the Baseball, Hockey and Basketball apps. */
+.ra, .ra-week, .ra-day {
+  --ra-card: #fffdf8; --ra-text: #13233f; --ra-muted: #5f6677; --ra-line: #e6dece; --ra-foot: #3f4654; --ra-note: #fff4d1; --ra-same: #067647;
+  /* Your game: the accent of each app */
+  --ra-me: var(--ink, var(--color-brand-orange, #e8772e));
+  --ra-cond: 'Barlow Condensed', 'Arial Narrow', system-ui, sans-serif;
+  container-type: inline-size; color: var(--ra-text); font-variant-numeric: tabular-nums;
+}
+:is([data-theme='dark'], .dark) :is(.ra, .ra-week, .ra-day) { --ra-card: #17243a; --ra-text: #f4e9d4; --ra-muted: #9aa5ba; --ra-line: #2b3b58; --ra-foot: #4a566d; --ra-note: #3a3115; --ra-same: #4ade94; }
+:is(.ra, .ra-week, .ra-day) button { min-height: 0; margin: 0; padding: 0; border: 0; border-radius: 0; background: none; color: inherit; cursor: pointer; }
+
+/* The week */
+.ra-week { margin: 0 0 14px; }
+.ra-month { display: flex; align-items: center; justify-content: center; gap: 4px; margin-bottom: 4px; }
+.ra-month > b { min-width: 9.5rem; font-family: var(--ra-cond); font-size: 20px; font-weight: 800; line-height: 1; text-align: center; text-transform: uppercase; }
+.ra-week .ra-month > button { display: grid; place-items: center; width: 44px; height: 44px; }
+.ra-week button:disabled { cursor: default; }
+.ra-month > button:disabled { opacity: 0.3; }
+.ra-days { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; padding: 0 4px; }
+.ra-week .ra-days > button { position: relative; isolation: isolate; display: flex; flex-direction: column; align-items: center; justify-content: center; min-width: 0; height: 58px; font-family: var(--ra-cond); line-height: 1; opacity: 1; }
+.ra-days > button::before { content: ''; position: absolute; z-index: -1; inset: 0; box-sizing: border-box; border: 1px solid var(--ra-line); border-radius: 5px; background: var(--ra-card); transform: skewX(-8deg); }
+.ra-days > button:not(:disabled):hover::before { border-color: var(--ra-muted); }
+.ra-days small { color: var(--ra-muted); font-size: 12px; font-weight: 700; text-transform: uppercase; }
+.ra-days b { font-size: 23px; font-weight: 800; }
+.ra-days em { color: var(--ra-muted); font-size: 12px; font-style: normal; font-weight: 600; white-space: nowrap; }
+.ra-days .todo b { color: var(--ra-muted); font-weight: 600; }
+.ra-days > button:disabled > * { opacity: 0.5; }
+.ra-days > button.on::before { border-color: var(--ra-foot); background: var(--ra-foot); }
+.ra-days .on :is(small, b, em) { color: #fff; }
+
+/* The day */
+.ra-day { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; margin: 0 2px 11px; font-family: var(--ra-cond); }
+.ra-day > b { position: relative; isolation: isolate; padding: 6px 13px 7px; color: #fff; font-size: 17px; font-weight: 800; line-height: 1; text-transform: uppercase; white-space: nowrap; }
+.ra-day > b::before { content: ''; position: absolute; z-index: -1; inset: 0; border-radius: 3px; background: var(--ra-foot); transform: skewX(-14deg); }
+.ra-day::after { content: ''; order: 1; flex: 1; height: 2px; background: var(--ra-line); }
+.ra-day > small { order: 2; color: var(--ra-muted); font-size: 15px; font-weight: 600; white-space: nowrap; }
+/* The way back takes a line of its own, with the number of games. */
+.ra-day:has(> button)::after { flex-basis: 20%; }
+.ra-day:has(> button) > small { flex: 1 0 auto; min-width: 51%; padding-left: 4px; }
+.ra-day > button { order: 3; min-height: 32px; font: 700 15px var(--ra-cond); text-decoration: underline; text-underline-offset: 2px; white-space: nowrap; }
+
+/* The games */
+.ra-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; padding: 4px 4px 8px; }
+.ra-tile { position: relative; container-type: inline-size; overflow: hidden; display: flex; flex-direction: column; border: 1px solid var(--ra-line); border-radius: 13px; background: var(--ra-card); }
+.ra-tile.open:hover { border-color: var(--ra-muted); }
+.ra-tile.mine { box-shadow: 0 0 0 2px var(--ra-card), 0 0 0 4.5px var(--ra-me); }
+.ra-art { --cut: 14px; position: relative; isolation: isolate; flex: 1; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: center; font-family: var(--ra-cond); }
+.ra-art::before, .ra-art::after { content: ''; position: absolute; z-index: -1; inset: 0; }
+.ra-art::before { background: var(--a); clip-path: polygon(0 0, calc(50% + var(--cut) - 1.5px) 0, calc(50% - var(--cut) - 1.5px) 100%, 0 100%); }
+.ra-art::after { background: var(--h); clip-path: polygon(calc(50% + var(--cut) + 1.5px) 0, 100% 0, 100% 100%, calc(50% - var(--cut) + 1.5px) 100%); }
+.ra-half { min-width: 0; padding: 6px 10px 8px; }
+.ra-row { display: flex; align-items: center; height: 58px; }
+.ra-half.r .ra-row { flex-direction: row-reverse; }
+/* A white edge keeps the logo apart from a background of its own colour. */
+.ra-row > img { flex: none; width: 62px; height: 56px; object-fit: contain; filter: drop-shadow(1px 0 0 #fff) drop-shadow(-1px 0 0 #fff) drop-shadow(0 1px 0 #fff) drop-shadow(0 -1px 0 #fff); }
+.ra-row > i { flex: none; min-width: 56px; font-size: 32px; font-style: normal; font-weight: 800; line-height: 1; text-align: center; }
+.ra-row > strong { flex: 1; min-width: 0; font-size: 52px; font-weight: 800; line-height: 1; text-align: center; }
+.ra-half.r .ra-row > strong { padding-left: 6px; }
+.lost .ra-row > strong { opacity: 0.62; }
+.d2 .ra-row > strong { font-size: 46px; } .d3 .ra-row > strong { font-size: 39px; }
+.ra-name { display: flex; align-items: baseline; gap: 5px; margin-top: 2px; line-height: 1.1; white-space: nowrap; }
+.ra-half.r .ra-name { flex-direction: row-reverse; }
+.ra-name > b { font-size: 19px; font-weight: 800; text-transform: uppercase; }
+.ra-name > small { font-family: inherit; font-size: 14px; font-weight: 600; }
+/* Which one is at home, before the game: the visitor goes first. */
+.ra-at { position: absolute; top: 35px; left: calc(50% + var(--cut) * 0.25); transform: translate(-50%, -50%); padding: 3px 10px 5px; background: var(--ra-card); color: var(--ra-text); clip-path: polygon(6px 0, 100% 0, calc(100% - 6px) 100%, 0 100%); font-size: 20px; font-style: italic; font-weight: 800; line-height: 1; }
+.ra-note { margin: 0; padding: 7px 12px; border-bottom: 1px solid var(--ra-line); background: var(--ra-note); font-size: 12.5px; line-height: 1.3; }
+.ra-note.same { color: var(--ra-same); }
+.ra-foot { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 8px; min-height: 38px; padding: 0 12px; font-size: 12.5px; }
+.ra-foot > b { grid-column: 2; font-family: var(--ra-cond); font-size: 15px; font-weight: 800; line-height: 1; text-transform: uppercase; }
+.ra-foot > a { position: relative; z-index: 1; grid-column: 1; justify-self: start; display: inline-flex; align-items: center; gap: 4px; min-height: 38px; color: inherit; font-weight: 600; text-decoration: none; white-space: nowrap; }
+.ra-foot > a:hover { text-decoration: underline; }
+.ra .ra-foot > button { grid-column: 3; justify-self: end; display: inline-flex; align-items: center; gap: 2px; min-height: 38px; font-size: 12.5px; font-weight: 700; white-space: nowrap; }
+/* The whole tile opens the game; the video stays on top. */
+.ra .ra-foot > button::after { content: ''; position: absolute; inset: 0; border-radius: 13px; }
+.ra .ra-foot > button:focus-visible { outline: none; }
+.ra-foot > button:focus-visible::after { outline: 3px solid #3b82f6; outline-offset: -3px; }
+
+/* The name does not fit beside the W-L */
+@container (max-width: 345px) {
+  .ra-name { flex-direction: column; align-items: flex-start; gap: 0; }
+  .ra-half.r .ra-name { flex-direction: column; align-items: flex-end; }
+  .ra-foot { gap: 4px; padding: 0 9px; }
+}
+@container (max-width: 300px) {
+  .ra-days em { font-size: 10px; letter-spacing: -0.03em; }
+  .ra-half { padding-inline: 8px; }
+  .ra-row > img { width: 50px; }
+  .ra-row > strong { font-size: 42px; } .d2 .ra-row > strong { font-size: 38px; } .d3 .ra-row > strong { font-size: 32px; }
+  .ra-foot { font-size: 11.5px; } .ra .ra-foot > button { font-size: 11.5px; }
+}
+@container (min-width: 480px) { .ra-day:has(> button)::after { flex-basis: 0; } .ra-day:has(> button) > small { flex: none; min-width: 0; padding: 0; } }
+@container (min-width: 580px) { .ra-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } .ra-days { gap: 7px; } }

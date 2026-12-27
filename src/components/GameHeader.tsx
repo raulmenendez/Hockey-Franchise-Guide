@@ -54,7 +54,7 @@ const gap = (a: string, b: string) => { const [p, q] = [rgb(a), rgb(b)]; return 
 const isHex = (c?: string): c is string => /^#[0-9a-f]{6}$/i.test(c ?? '');
 
 /** Background of each half: when both teams wear nearly the same colour, the rival takes its second one. */
-function backgrounds(me: GameHeaderSide, rival: GameHeaderSide): [string, string] {
+export function gameColors(me: { color?: string; color2?: string }, rival: { color?: string; color2?: string }): [string, string] {
   const a = isHex(me.color) ? me.color : '#334155';
   const b = isHex(rival.color) ? rival.color : '#64748b';
   if (gap(a, b) >= 80) return [a, b];
@@ -82,7 +82,7 @@ function Half({ side, bg, mine, score, lost, labels }: { side: GameHeaderSide; b
 }
 
 export default function GameHeader({ icon, when, headline, outcome, action, me, rival, score, onScore, facts, below, resultIcon, labels }: GameHeaderProps) {
-  const [mine, theirs] = backgrounds(me, rival);
+  const [mine, theirs] = gameColors(me, rival);
   const resultLabel = outcome ? labels.editResult : labels.result;
   return (
     <div className="gh">
