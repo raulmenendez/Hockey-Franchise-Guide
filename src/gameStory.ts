@@ -1,9 +1,10 @@
 /** The preview of a game told as news: how each team comes into it, in a few sentences made from what your save knows. */
 import { getLang, tx } from './i18n';
+import { recall, trends } from './gamePlay';
 import { nickname, teamByAbbr, type LeagueTeam } from './league';
 import { leagueKey } from './leagueResults';
 import { byPts, realLines, toRecord } from './realLeague';
-import { OPENING_DAY, addDays, played, points, pointsPct, realResult, record, shortDate, wlo, won, type Game, type Record3, type Schedule } from './schedule';
+import { OPENING_DAY, addDays, played, points, pointsPct, realResult, record, gameKey, shortDate, wlo, won, type Game, type Record3, type Schedule } from './schedule';
 import { MIN_GAMES } from './headline';
 import { ownCalendar } from './mySchedule';
 import { placeText } from './preview';
@@ -209,7 +210,7 @@ function venueLine(form: TeamForm, home: boolean): string {
 }
 
 /** The opening: how their last meeting went, and what sets this one apart. */
-function leadOf(x: { me: LeagueTeam; rival?: LeagueTeam; game: Game; first: boolean; met?: Played; forms: { mine: TeamForm; theirs: TeamForm } }): string {
+function leadOf(x: { f: Franchise; me: LeagueTeam; rival?: LeagueTeam; game: Game; first: boolean; met?: Played; forms: { mine: TeamForm; theirs: TeamForm } }): string {
   const { me, rival, game, met, forms } = x;
   const [mine, them] = [nickname(me), rival ? nickname(rival) : game.rival];
   const out: string[] = [];
@@ -219,13 +220,26 @@ function leadOf(x: { me: LeagueTeam; rival?: LeagueTeam; game: Game; first: bool
     const city = g.away ? cityOf(rival, game.rival) : cityOf(me, me.abbr);
     const goals = score(won(r) ? r : [r[1], r[0], r[2]]);
     out.push(tx(`En su último duelo, el ${shortDate(g.date)} en ${city}, los ${w} ganaron a los ${l} (${goals}).`, `In their last meeting, on ${shortDate(g.date)} in ${city}, the ${w} beat the ${l} (${goals}).`));
+    out.push(recall(x.f.gameStats?.[gameKey(g)], r, [mine, them]));
   } else if (x.first) out.push(tx(`Los ${mine} y los ${them} se ven por primera vez esta temporada.`, `The ${mine} and the ${them} meet for the first time this season.`));
   // Real life's form says nothing about how both compare in your save.
   const [a, b] = [moodOf(forms.mine), forms.theirs.real ? null : moodOf(forms.theirs)];
   if (a && b) out.push(a !== b ? tx('Los dos llegan con dinámicas opuestas.', 'They come in heading opposite ways.') : a === 'up' ? tx('Los dos llegan en racha.', 'Both come in hot.') : tx('Ninguno de los dos pasa por un buen momento.', 'Neither is going through a good spell.'));
   else if (game.arena) out.push(tx(`El partido se juega en el ${game.arena}.`, `The game is at ${game.arena}.`));
   if (!out.length) out.push(game.away ? tx(`Los ${mine} visitan a los ${them}.`, `The ${mine} visit the ${them}.`) : tx(`Los ${mine} reciben a los ${them}.`, `The ${mine} host the ${them}.`));
-  return out.join(' ');
+  return out.filter(Boolean).join(' ');
+}
+
+/** What your reports say of your last games: how the last one went, unless it is the one the opening tells, and what repeats itself. */
+function recentPlay(f: Franchise, form: TeamForm, me: LeagueTeam, rival: string): string[] {
+  const stats = (p: Played) => f.gameStats?.[gameKey(p.game)];
+  const last = form.games[form.games.length - 1];
+  if (!last) return [];
+  const team = teamByAbbr(f, last.game.rival);
+  return [
+    last.game.rival === rival ? '' : recall(stats(last), last.result, [nickname(me), team ? nickname(team) : last.game.rival]),
+    ...trends(form.games.map((p) => ({ score: p.result, stats: stats(p) })), word),
+  ];
 }
 
 export function gameStory(f: Franchise, s: Schedule, x: {
@@ -247,6 +261,7 @@ export function gameStory(f: Franchise, s: Schedule, x: {
       title: real ? tx(`En la vida real, ${title[0].toLowerCase()}${title.slice(1)}`, `In real life, ${title[0].toLowerCase()}${title.slice(1)}`) : title,
       text: [
         lastGame(f, form, s[abbr] ?? [], game.date),
+        ...(mine ? recentPlay(f, form, me, game.rival) : []),
         place ? placeLine(place, !saved) : '',
         venueLine(form, mine !== game.away),
         statLine(preview, mine ? 0 : 1),
@@ -258,7 +273,7 @@ export function gameStory(f: Franchise, s: Schedule, x: {
   const known = met.filter((g) => x.resultOf(g));
   const last = known[known.length - 1];
   return {
-    lead: leadOf({ me, rival, game, forms, first: !met.length, met: last && last === met.filter((g) => g.date < (f.currentDate ?? OPENING_DAY) || x.resultOf(g)).pop() ? { game: last, result: x.resultOf(last)! } : undefined }),
+    lead: leadOf({ f, me, rival, game, forms, first: !met.length, met: last && last === met.filter((g) => g.date < (f.currentDate ?? OPENING_DAY) || x.resultOf(g)).pop() ? { game: last, result: x.resultOf(last)! } : undefined }),
     me: story('mine'), rival: story('theirs'), missing: forms.theirs.games.length > 0 && (forms.theirs.real || !rows),
   };
 }

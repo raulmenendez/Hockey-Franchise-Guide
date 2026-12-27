@@ -1,44 +1,22 @@
 /** The report of a game you played, told from its result and the stats of its last screen: only what they say, with nothing made up. */
 import { tx } from './i18n';
-import { STATS, statNumber } from './gameStats';
+import { ahead, clock, controlOf, pairOf, powerPlay, type Pair } from './gamePlay';
 import { cap, cityOf, lastOnes, placeLine, placeOf, runs, score, word, type Played } from './gameStory';
-import { nickname, teamByAbbr, type LeagueTeam } from './league';
+import { nickname, type LeagueTeam } from './league';
 import { isWhole, ownCalendar } from './mySchedule';
+import { nextStretch } from './nextStretch';
 import { toRecord } from './realLeague';
-import { gameKey, played, record, shortDate, wlo, won, type Game } from './schedule';
-import type { Franchise, GameStats, Rec, Score, StatKey } from './types';
+import { gameKey, played, record, wlo, won, type Game, type Schedule } from './schedule';
+import type { Franchise, GameStats, Rec, Score } from './types';
 
-export interface ReportPart { title: string; text: string; /** Your last results, up to this game */ last?: Score[] }
+export interface ReportPart { title: string; text: string; /** Your last results, up to this game */ last?: Score[]; /** The next ones */ next?: Game[] }
 export interface GameReport { lead: string; parts: ReportPart[] }
 
-type Pair = [number, number];
-/** Both numbers of a stat, or undefined when one is not known. */
-function pairOf(stats: GameStats, key: StatKey): Pair | undefined {
-  const own = stats[key];
-  const { format } = STATS.find((s) => s.key === key)!;
-  return own?.[0] && own[1] ? [statNumber(format, own[0]), statNumber(format, own[1])] : undefined;
-}
-/** Which side has clearly more of something: 0 yours, 1 the rival's, null when it is close. */
-const ahead = (p: Pair | undefined, share = 0.56): 0 | 1 | null => {
-  if (!p || p[0] + p[1] === 0) return null;
-  const x = p[0] / (p[0] + p[1]);
-  return x >= share ? 0 : x <= 1 - share ? 1 : null;
-};
-const clock = (seconds: number) => `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
 const goals = (n: number) => tx(n === 1 ? 'un gol' : `${word(n)} goles`, n === 1 ? 'one goal' : `${word(n)} goals`);
-
-/** Who carried the game, by shots and time on attack: 0 yours, 1 the rival, 'even', 'split' when each one led in one; undefined when neither is known. */
-type Control = 0 | 1 | 'even' | 'split' | undefined;
-function controlOf(shots?: Pair, attack?: Pair): Control {
-  if (!shots && !attack) return undefined;
-  const [a, b] = [ahead(shots), ahead(attack)];
-  if (a !== null && b !== null) return a === b ? a : 'split';
-  return a ?? b ?? 'even';
-}
 
 export function gameReport(f: Franchise, x: {
   game: Game; result: Score; stats: GameStats; me: LeagueTeam; rival?: LeagueTeam; teams: LeagueTeam[];
-  /** Your games of the season, oldest first */ games: Game[]; resultOf: (g: Game) => Score | null; /** Your standings */ rows?: Record<string, Rec>;
+  /** Your games of the season, oldest first */ games: Game[]; resultOf: (g: Game) => Score | null; schedule: Schedule; /** Your standings */ rows?: Record<string, Rec>;
 }): GameReport {
   const { game, result: r, stats, me, rival, games, resultOf } = x;
   const names = [nickname(me), rival ? nickname(rival) : game.rival];
@@ -117,8 +95,8 @@ export function gameReport(f: Franchise, x: {
     const line = (i: 0 | 1) => (r[i] ? tx(`los ${names[i]} hicieron ${goals(r[i])} con ${shotsOf(i)}`, `the ${names[i]} scored ${goals(r[i])} on ${shotsOf(i)}`) : tx(`los ${names[i]} se quedaron a cero con ${shotsOf(i)}`, `the ${names[i]} got nothing from ${shotsOf(i)}`));
     scoring.push(`${cap(line(winner))}; ${r[loser] ? tx(`los ${names[loser]}, ${goals(r[loser])} con ${shotsOf(loser)}`, `the ${names[loser]}, ${goals(r[loser])} on ${shotsOf(loser)}`) : line(loser)}.`);
   }
-  const pp = stats.powerPlays?.map((s) => (s ? (s.split('/').map(Number) as Pair) : undefined));
-  if (pp?.[0] && pp[1]) {
+  const pp = [powerPlay(stats, 0), powerPlay(stats, 1)];
+  if (pp[0] && pp[1]) {
     const line = (i: 0 | 1) => {
       const [g, n] = pp[i]!;
       if (!n) return tx(`los ${names[i]} no tuvieron ninguna`, `the ${names[i]} had none`);
@@ -137,14 +115,14 @@ export function gameReport(f: Franchise, x: {
   const again = after.find((g) => g.rival === game.rival);
   const later = again && f.previews?.[gameKey(again)];
   if (later?.star?.name && later.last?.[0] === r[0] && later.last[1] === r[1]) scoring.push(tx(`${later.star.name} fue la primera estrella del partido.`, `${later.star.name} was the first star of the game.`));
-  const byPower = !r[2] && pp?.[0] && pp[1] && pp[winner]![0] - pp[loser]![0] >= gap;
+  const byPower = !r[2] && pp[0] && pp[1] && pp[winner]![0] - pp[loser]![0] >= gap;
   const goalsTitle = byPower ? tx('La superioridad marcó la diferencia', 'The power play made the difference')
     : !r[2] && r[loser] === 0 ? tx(`Los ${names[loser]}, sin gol`, `No goals for the ${names[loser]}`)
     : rate && rate[winner] >= rate[loser] * 1.5 ? tx(`Más puntería de los ${names[winner]}`, `The ${names[winner]} finished better`)
     : rate && control === loser ? tx(`A los ${names[loser]} les faltó gol`, `The ${names[loser]} could not finish`)
     : tx('Los goles', 'The goals');
 
-  /* What it leaves: the run, the record, the meetings and what comes next. */
+  /* What it leaves: the run, the record, and the meetings. What comes next goes in its own part. */
   const leaves: string[] = [];
   const list: Played[] = lastOnes([...before, game], (g) => (g === game ? r : resultOf(g)));
   const [run, prior] = runs(list);
@@ -167,13 +145,7 @@ export function gameReport(f: Franchise, x: {
       : wins === 0 ? tx(`Han perdido los ${word(n)} duelos de la temporada con los ${them}.`, `They have lost all ${word(n)} meetings with the ${them} this season.`)
       : tx(`Han ganado ${wins === 1 ? 'uno' : word(wins)} de los ${word(n)} duelos de la temporada con los ${them}.`, `They have won ${word(wins)} of the ${word(n)} meetings with the ${them} this season.`));
   } else if (whole && !met.length) leaves.push(tx(`Era el primer duelo de la temporada con los ${them}.`, `It was the first meeting with the ${them} this season.`));
-  if (latest && after[0]) {
-    const [g] = after;
-    const team = teamByAbbr(f, g.rival);
-    const other = team ? nickname(team) : g.rival;
-    if (g.rival === game.rival) leaves.push(g.away ? tx(`Su próximo partido, el ${shortDate(g.date)}, es otra vez contra los ${them}, a domicilio.`, `Their next game, on ${shortDate(g.date)}, is against the ${them} again, on the road.`) : tx(`Su próximo partido, el ${shortDate(g.date)}, es otra vez contra los ${them}, en casa.`, `Their next game, on ${shortDate(g.date)}, is against the ${them} again, at home.`));
-    else leaves.push(g.away ? tx(`Lo siguiente, el ${shortDate(g.date)}, es la visita a los ${other}.`, `Next, on ${shortDate(g.date)}, they visit the ${other}.`) : tx(`Lo siguiente, el ${shortDate(g.date)}, es recibir a los ${other}.`, `Next, on ${shortDate(g.date)}, they host the ${other}.`));
-  }
+  const coming = nextStretch(f, x.schedule, game, games, latest ? x.rows : undefined);
 
   return {
     lead: [opening, verdict].filter(Boolean).join(' '),
@@ -181,6 +153,7 @@ export function gameReport(f: Franchise, x: {
       { title: playTitle, text: play.join(' ') },
       { title: goalsTitle, text: scoring.join(' ') },
       { title: run.n >= 3 ? win ? tx(`${cap(word(run.n))} victorias seguidas`, `${cap(word(run.n))} wins in a row`) : tx(`${cap(word(run.n))} derrotas seguidas`, `${cap(word(run.n))} losses in a row`) : tx(`Cómo quedan los ${mine}`, `Where it leaves the ${mine}`), text: leaves.join(' '), last: list.slice(-5).map((p) => p.result) },
+      ...(coming ? [{ title: coming.title, text: coming.text, next: coming.games }] : []),
     ].filter((p) => p.text),
   };
 }

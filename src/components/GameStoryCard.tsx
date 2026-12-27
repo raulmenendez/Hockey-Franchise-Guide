@@ -4,7 +4,8 @@ import { t } from '../i18n';
 import type { GameReport } from '../gameReport';
 import type { GameStory, TeamStory } from '../gameStory';
 import { won } from '../schedule';
-import type { Score } from '../types';
+import type { Franchise, Score } from '../types';
+import RivalStrip from './RivalStrip';
 import TeamBadge from './TeamBadge';
 
 /** The last results of a team, oldest first. */
@@ -61,15 +62,16 @@ export default function GameStoryCard({ story }: { story: GameStory }) {
   );
 }
 
-/** The report of a game you played: what happened, how the goals came and what it leaves. */
-export function GameReportCard({ report }: { report: GameReport }) {
+/** The report of a game you played: what happened, how the goals came, what it leaves and what comes next. */
+export function GameReportCard({ franchise, report }: { franchise: Franchise; report: GameReport }) {
   return (
     <NewsCard title={t('La crónica')} foldKey="hfg-report-folded" lead={report.lead}>
       <div className="nw-teams">
-        {report.parts.map((p) => (
-          <div key={p.title} className={`nw-team ${p.last ? 'nw-wide' : ''}`}>
+        {report.parts.map((p, i, all) => (
+          <div key={p.title} className={`nw-team ${i === all.length - 1 && i % 2 === 0 ? 'nw-wide' : ''}`}>
             <div className="nw-head"><h4>{p.title}</h4></div>
             {p.last ? <Last list={p.last} /> : null}
+            {p.next && <div className="nw-next" aria-label={t('Próximos rivales')}><RivalStrip franchise={franchise} games={p.next} /></div>}
             <p>{p.text}</p>
           </div>
         ))}
