@@ -916,9 +916,6 @@ table.standings { width: 100%; border-collapse: collapse; }
 .st-team span { vertical-align: middle; }
 .st-table tr.me td { background: color-mix(in srgb, var(--hw-orange) 10%, transparent); }
 .st-table tr.me .st-team { font-weight: 700; }
-.st-table tr.cut td { border-top: 2px dashed color-mix(in srgb, var(--hw-orange) 70%, transparent); }
-.st-table .spot { display: inline-flex; align-items: center; justify-content: center; width: 1.4rem; height: 1.4rem; border-radius: 6px; }
-.spot.div { background: #047857; color: #fff; font-weight: 700; } .spot.wc { background: #fbbf24; color: #13233f; font-weight: 700; }
 .st-legend { display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem 0.8rem; margin: 0 0.2rem 0.6rem; font-size: 0.76rem; color: var(--muted); }
 .st-legend span { display: inline-flex; align-items: center; gap: 0.4rem; } .st-legend i { width: 0.75rem; height: 0.75rem; border-radius: 4px; }
 .st-fold { display: flex; align-items: center; justify-content: center; gap: 0.4rem; width: 100%; min-height: 44px; padding: 0; border: none; border-top: 1px solid var(--line); border-radius: 0; background: none; color: var(--text); font-size: 0.82rem; font-weight: 600; }
@@ -941,8 +938,6 @@ table.standings { width: 100%; border-collapse: collapse; }
 .st-dayhead { display: flex; align-items: flex-end; justify-content: space-between; gap: 0.5rem; margin: 0 0.1rem 0.5rem; }
 .st-dayhead b { display: block; font-size: 0.92rem; } .st-dayhead b::first-letter { text-transform: uppercase; }
 .st-dayhead small { font-size: 0.76rem; color: var(--muted); } .st-dayhead .st-link { flex: none; min-height: 2rem; font-size: 0.8rem; }
-@media (max-width: 420px) { .st-power th { letter-spacing: 0.02em; } }
-@media (max-width: 374px) { .st-table .xsoff { display: none; } }
 /* Your save (team colour) or the real league (always blue): the two buttons on top and what belongs to each. */
 .st-real { --page-bg: #eaf5fc; padding: 0 0.75rem 0.1rem; border: 1px solid #bae6fd; border-radius: 16px; background: var(--page-bg); }
 [data-theme='dark'] .st-real { --page-bg: #10273c; border-color: rgba(14, 165, 233, 0.3); }
@@ -983,8 +978,6 @@ table.standings { width: 100%; border-collapse: collapse; }
 .st-more { width: 100%; margin-top: 0.6rem; border: none; background: none; color: var(--ink); font-weight: 700; font-size: 0.85rem; text-align: left; padding: 0.2rem 0; }
 /* your league (simulated), as in the basketball app */
 .st-tools { display: flex; gap: 0.4rem; flex: none; } .standings-page.ag-full { margin-top: -0.75rem; } .ag-full .st-tools { flex-direction: row; justify-content: flex-end; margin-bottom: 0.75rem; }
-.st-edit tbody tr { cursor: pointer; }
-.st-edit .st-team button { border: none; background: none; padding: 0; font: inherit; color: inherit; vertical-align: middle; }
 .st-card.st-empty { padding: 0.9rem 1rem 1rem; font-size: 0.88rem; line-height: 1.4; }
 .st-empty h2 { font-size: 0.98rem; margin: 0 0 0.4rem; }
 .st-empty ol { margin: 0; padding-left: 1.2rem; }
@@ -1339,7 +1332,7 @@ table.standings { width: 100%; border-collapse: collapse; }
   .st-modes button { font-size: 0.72rem; }
   .st-table { font-size: 0.68rem; }
   .st-table th, .st-table td { padding-left: 0.1rem; padding-right: 0.1rem; }
-  .st-table .spot { width: 1.2rem; height: 1.2rem; } .st-table th.c, .st-table td.c { width: 1.3rem; } .st-table .badge.sm { width: 1.5rem; margin-right: 0.05rem; }
+  .st-table th.c, .st-table td.c { width: 1.3rem; } .st-table .badge.sm { width: 1.5rem; margin-right: 0.05rem; }
 }
 
 /* Notifications, like the basketball app: badges on the navigation, notices with undo */
