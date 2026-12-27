@@ -922,22 +922,6 @@ table.standings { width: 100%; border-collapse: collapse; }
 .st-fold svg { transition: transform 0.15s; } .st-fold.open svg { transform: rotate(180deg); }
 @media (max-width: 420px) { .st-table .wide, .st-table th.wide { display: none; } }
 .st-note { font-size: 0.74rem; color: var(--muted); margin: 0.3rem 0.2rem 0.8rem; line-height: 1.4; }
-.st-week { margin: 0.1rem 0 0.7rem; }
-.st-week button { border: none; background: none; padding: 0; color: var(--text); }
-.st-month { display: flex; align-items: center; justify-content: center; gap: 0.25rem; }
-.st-month b { min-width: 9.5rem; text-align: center; font-size: 0.9rem; }
-.st-month .arrow { width: 44px; height: 40px; display: grid; place-items: center; border-radius: 9px; } .st-month .arrow:disabled { opacity: 0.3; }
-.st-month .arrow:not(:disabled):hover { background: var(--bg); }
-.st-seven { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); }
-.st-seven button { display: flex; flex-direction: column; align-items: center; gap: 0.1rem; min-width: 0; opacity: 1; }
-.st-seven small { font-size: 0.7rem; text-transform: uppercase; color: var(--muted); }
-.st-seven b { width: 36px; height: 36px; display: grid; place-items: center; border-radius: 50%; font-size: 0.95rem; font-variant-numeric: tabular-nums; }
-.st-seven .todo b { font-weight: 400; color: var(--muted); } .st-seven button:disabled b { font-weight: 400; color: var(--muted); opacity: 0.45; }
-.st-seven button:not(:disabled):hover b { background: var(--bg); }
-.st-seven .on b, .st-seven .on:hover b { background: var(--text) !important; color: var(--card); font-weight: 700; }
-.st-dayhead { display: flex; align-items: flex-end; justify-content: space-between; gap: 0.5rem; margin: 0 0.1rem 0.5rem; }
-.st-dayhead b { display: block; font-size: 0.92rem; } .st-dayhead b::first-letter { text-transform: uppercase; }
-.st-dayhead small { font-size: 0.76rem; color: var(--muted); } .st-dayhead .st-link { flex: none; min-height: 2rem; font-size: 0.8rem; }
 /* Your save (team colour) or the real league (always blue): the two buttons on top and what belongs to each. */
 .st-real { --page-bg: #eaf5fc; padding: 0 0.75rem 0.1rem; border: 1px solid #bae6fd; border-radius: 16px; background: var(--page-bg); }
 [data-theme='dark'] .st-real { --page-bg: #10273c; border-color: rgba(14, 165, 233, 0.3); }
@@ -945,36 +929,6 @@ table.standings { width: 100%; border-collapse: collapse; }
 [data-theme='dark'] .st-real .st-views { border-bottom-color: rgba(14, 165, 233, 0.3); } [data-theme='dark'] .st-real .st-views button.on { border-bottom-color: #38bdf8; color: #7dd3fc; }
 .st-real .st-news { background: var(--card); color: var(--text); }
 @media (max-width: 639px) { .st-real { margin: 0 -0.35rem; padding: 0 0.35rem 0.1rem; } }
-.st-results { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.5rem; padding-bottom: 0.4rem; }
-@media (min-width: 640px) { .st-results { grid-template-columns: 1fr 1fr; } }
-.rc { border: 1px solid var(--line); border-radius: 12px; padding: 0.5rem 0.7rem; font-size: 0.88rem; background: var(--card); }
-.rc.mine { border-color: #fcd34d; background: #fffbeb; }
-[data-theme='dark'] .rc.mine { border-color: rgba(245, 158, 11, 0.5); background: rgba(245, 158, 11, 0.12); }
-/* imported logos are drawn larger than their badge: here the badge takes the logo's size, so it keeps clear of the card's edge and of the name */
-.rc .badge.logo { width: var(--logo); height: var(--logo); }
-/* both teams side by side, the score around the «@» */
-.fx { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 0.5rem; min-height: 2.5rem; }
-.fx-side { display: flex; align-items: center; gap: 0.5rem; min-width: 0; line-height: 1.25; } .fx-side.right { flex-direction: row-reverse; text-align: right; }
-.fx-side > span:last-child { min-width: 0; } .fx-side .badge { flex: none; }
-.fx-side b, .fx-side small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .fx-side b { font-weight: 600; }
-.fx-side small { color: var(--muted); font-size: 0.74rem; font-variant-numeric: tabular-nums; }
-.fx-at { display: flex; align-items: center; gap: 0.45rem; color: var(--muted); font-size: 0.8rem; }
-@media (max-width: 359px) { .rc .fx { gap: 0.3rem; } .fx-side { gap: 0.3rem; } .fx-side b { font-size: 0.8rem; } .fx-at { gap: 0.25rem; } }
-.rc-score { display: grid; grid-template-columns: minmax(0, 1fr) auto auto auto minmax(0, 1fr); align-items: center; gap: 0.6rem; }
-.rc-score > b { font-family: var(--f-cond); font-size: 2.1rem; line-height: 1; color: var(--muted); font-variant-numeric: tabular-nums; } .rc-score > b.won { color: var(--text); }
-.rc-team { display: flex; flex-direction: column; align-items: center; min-width: 0; line-height: 1.2; text-align: center; }
-.rc-team b { margin-top: 0.3rem; font-family: var(--f-cond); font-size: 1rem; white-space: nowrap; } .rc-team small { font-size: 0.76rem; color: var(--muted); font-variant-numeric: tabular-nums; }
-.rc-end { display: inline-flex; align-items: center; gap: 0.25rem; font-size: 0.76rem; font-weight: 500; color: var(--muted); } .rc-end abbr { text-decoration: none; }
-.rc-end svg { fill: currentColor; color: var(--text); } .rc-end .back { transform: rotate(180deg); }
-@media (max-width: 359px) { .rc-score { gap: 0.35rem; } .rc-score > b { font-size: 1.75rem; } .rc-team b { font-size: 0.85rem; } .rc-end span { display: none; } }
-.rc.open { position: relative; padding-top: 0.75rem; padding-bottom: 0.2rem; } .rc.open:hover { border-color: var(--muted); }
-.rc-links { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; margin-top: 0.15rem; }
-.rc-links button { display: inline-flex; align-items: center; gap: 0.1rem; min-height: 2.25rem; padding: 0; border: none; background: none; font-size: 0.8rem; font-weight: 700; }
-.rc-links button::after { content: ''; position: absolute; inset: 0; border-radius: 12px; }
-.rc-hl { position: relative; z-index: 1; display: inline-flex; align-items: center; gap: 0.25rem; min-height: 2.25rem; font-size: 0.76rem; font-weight: 600; color: var(--ink); text-decoration: none; }
-.rc-hl:hover { text-decoration: underline; }
-.rc-mine { margin: 0.25rem 0 0; font-size: 0.76rem; color: var(--muted); }
-.rc-mine.same { color: #079455; }
 .st-more { width: 100%; margin-top: 0.6rem; border: none; background: none; color: var(--ink); font-weight: 700; font-size: 0.85rem; text-align: left; padding: 0.2rem 0; }
 /* your league (simulated), as in the basketball app */
 .st-tools { display: flex; gap: 0.4rem; flex: none; } .standings-page.ag-full { margin-top: -0.75rem; } .ag-full .st-tools { flex-direction: row; justify-content: flex-end; margin-bottom: 0.75rem; }

@@ -8,8 +8,8 @@ import { useSchedule } from '../mySchedule';
 import { byPts, placesOf, playoffPlaces, realLines, realPower, resultDays, savePower, type PowerLine, type RealGame, type RealLine } from '../realLeague';
 import { teamOvrs } from '../advisor';
 import TeamBadge from './TeamBadge';
-import TableArt, { TableDiff, type TableTeam } from './TableArt';
-import { useLogos } from '../logos';
+import TableArt, { TableDiff } from './TableArt';
+import { useTableTeam } from '../tableTeam';
 import SectionTabs from './SectionTabs';
 import LeagueHead from './LeagueHead';
 import { useLeagueLogo } from '../leagueLogo';
@@ -298,15 +298,6 @@ function MyTable({ franchise, title, rows, places, cut, onEdit }: {
 
 type Places = Record<string, 'div' | 'wc'>;
 const PLACE = { div: 'Entre los 3 primeros de su división', wc: 'Wild card' } as const;
-
-/** How the tables paint a team. */
-function useTableTeam(franchise: Franchise) {
-  const logos = useLogos();
-  return (abbr: string): TableTeam => {
-    const tm = teamByAbbr(franchise, abbr);
-    return { id: abbr, abbr, name: tm ? nickname(tm) : abbr, logo: logos[abbr], color: tm?.color, color2: tm?.color2 };
-  };
-}
 
 /** A row by its place in the playoffs. The cut goes below the last wild card: some leaders of a division may be under it. */
 function placed(places: Places, rows: (Record3 & { abbr: string })[], i: number, cut: boolean) {
