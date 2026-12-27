@@ -1168,6 +1168,8 @@ export const EN: Record<string, string> = {
   'Entrada (ELC)': 'Entry-level (ELC)',
   'Entre los 3 primeros de su división': 'Top 3 in its division',
   'Wild card': 'Wild card',
+  'Corte de playoffs': 'Playoff cut',
+  'pts': 'pts',
   'Revisa tus líneas y los huecos de tu equipo antes del primer partido.': 'Check your lines and your team\'s holes before the first game.',
   'Fin de semana de las Estrellas': 'All-Star weekend',
   'Empiezan los playoffs (fecha aproximada)': 'The playoffs start (approximate date)',
