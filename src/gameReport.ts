@@ -3,8 +3,9 @@ import { tx } from './i18n';
 import { STATS, statNumber } from './gameStats';
 import { cap, cityOf, lastOnes, placeLine, placeOf, runs, score, word, type Played } from './gameStory';
 import { nickname, teamByAbbr, type LeagueTeam } from './league';
+import { isWhole, ownCalendar } from './mySchedule';
 import { toRecord } from './realLeague';
-import { SEASON, gameKey, played, record, shortDate, wlo, won, type Game } from './schedule';
+import { gameKey, played, record, shortDate, wlo, won, type Game } from './schedule';
 import type { Franchise, GameStats, Rec, Score, StatKey } from './types';
 
 export interface ReportPart { title: string; text: string; /** Your last results, up to this game */ last?: Score[] }
@@ -150,20 +151,22 @@ export function gameReport(f: Franchise, x: {
   // From three on, the title says it.
   if (run.n === 2) leaves.push(win ? tx(`Los ${mine} suman ${word(run.n)} victorias seguidas.`, `The ${mine} have won ${word(run.n)} in a row.`) : tx(`Los ${mine} suman ${word(run.n)} derrotas seguidas.`, `The ${mine} have lost ${word(run.n)} in a row.`));
   else if (run.n === 1 && prior.n >= 2) leaves.push(win ? tx(`Los ${mine} cortan una racha de ${word(prior.n)} derrotas.`, `The ${mine} end a ${word(prior.n)}-game losing streak.`) : tx(`A los ${mine} se les acaba una racha de ${word(prior.n)} victorias.`, `The ${mine} see a ${word(prior.n)}-game winning streak end.`));
+  // From the second season on a month of your calendar may be missing: nothing is said that adds up every game before.
+  const whole = !ownCalendar(f) || isWhole(games);
   const latest = !after.some((g) => resultOf(g));
   // The standings are today's: they only go with your last game.
   const row = latest ? x.rows?.[me.abbr] : undefined;
-  const balance = row?.some((n) => n > 0) ? toRecord(row) : list.length === before.length + 1 ? record(list.map((p) => p.game), (g) => (g === game ? r : resultOf(g))) : undefined;
+  const balance = row?.some((n) => n > 0) ? toRecord(row) : whole && list.length === before.length + 1 ? record(list.map((p) => p.game), (g) => (g === game ? r : resultOf(g))) : undefined;
   if (balance && played(balance) > 1) leaves.push(tx(`Su balance queda en ${wlo(balance).replace(/-/g, '\u2011')}.`, `Their record is now ${wlo(balance).replace(/-/g, '\u2011')}.`));
   const spot = row && placeOf(x.teams, me, Object.entries(x.rows!).map(([abbr, y]) => ({ abbr, ...toRecord(y) })));
   if (spot) leaves.push(placeLine(spot, false));
   const met = before.filter((g) => g.rival === game.rival);
-  if (met.length && met.every((g) => resultOf(g))) {
+  if (whole && met.length && met.every((g) => resultOf(g))) {
     const wins = met.filter((g) => won(resultOf(g)!)).length + Number(win), n = met.length + 1;
     leaves.push(wins === n ? tx(`Han ganado los ${word(n)} duelos de la temporada con los ${them}.`, `They have won all ${word(n)} meetings with the ${them} this season.`)
       : wins === 0 ? tx(`Han perdido los ${word(n)} duelos de la temporada con los ${them}.`, `They have lost all ${word(n)} meetings with the ${them} this season.`)
       : tx(`Han ganado ${wins === 1 ? 'uno' : word(wins)} de los ${word(n)} duelos de la temporada con los ${them}.`, `They have won ${word(wins)} of the ${word(n)} meetings with the ${them} this season.`));
-  } else if (!met.length && f.season === SEASON) leaves.push(tx(`Era el primer duelo de la temporada con los ${them}.`, `It was the first meeting with the ${them} this season.`));
+  } else if (whole && !met.length) leaves.push(tx(`Era el primer duelo de la temporada con los ${them}.`, `It was the first meeting with the ${them} this season.`));
   if (latest && after[0]) {
     const [g] = after;
     const team = teamByAbbr(f, g.rival);
