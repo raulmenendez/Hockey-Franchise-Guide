@@ -37,6 +37,7 @@ import GameStoryCard, { SeriesNewsCard, GameReportCard } from './GameStoryCard';
 import { seriesNews } from '../seriesStory';
 import { gameReport } from '../gameReport';
 import { gameStory, moodOf, teamForms } from '../gameStory';
+import { specialGame } from '../special';
 import { previewKeys } from '../preview';
 import { contrast } from '../teamTheme';
 import { getLang, t } from '../i18n';
@@ -60,9 +61,10 @@ export function useMatchup(franchise: Franchise, schedule: Schedule | null, focu
     const duels = lineDuels(lines);
     const goalies = probableGoalies(franchise, playoffs ? { [me.abbr]: games, [game.rival]: games } : schedule, game, lines);
     const series = games.filter((g) => g.rival === game.rival);
+    const special = playoffs ? undefined : specialGame(franchise, schedule, { game, me, rival, games, resultOf, rows: saveRows(franchise, games) });
     const before = games.filter((g) => gameKey(g) !== gameKey(game) && g.date < game.date);
     return {
-      me, day, games, resultOf, playoffs, spot: playoffs?.spots[gameKey(game)], game, before, rival, lines, duels, goalies,
+      me, day, games, resultOf, playoffs, spot: playoffs?.spots[gameKey(game)], game, before, rival, lines, duels, goalies, special,
       keys: [...(playoffs ? [] : previewKeys(franchise.previews?.[gameKey(game)])), ...gameKeys(franchise, playoffs ? NO_SCHEDULE : schedule, game, duels, goalies)],
       // Of the regular season: in the playoffs the series tells it.
       forms: playoffs ? undefined : teamForms(franchise, schedule, game, me.abbr, before, resultOf),
@@ -91,6 +93,11 @@ function standingOf(f: Franchise, rows: Record<string, Rec> | undefined, abbr: s
   return { league: team.league === 'Conferencia Este' ? 'Este' : 'Oeste', division: team.division, rank: list.sort(byPts).findIndex((x) => x.abbr === abbr) + 1 };
 }
 
+/** Why the game is special, in a few words. */
+function SpecialStrip({ labels }: { labels: string[] }) {
+  return <p className="gd-special"><Star size={15} aria-hidden /><b>{t('Partido especial')}</b>{labels.map((x) => <span key={x}>{x}</span>)}</p>;
+}
+
 /** The header of a game, shared with the other sports: here goes what hockey puts in it. */
 function MatchHeader({ franchise, m, label, action, below, seriesScore, onScore }: {
   franchise: Franchise; m: Matchup; label: string; action?: ReactNode; /** Between the teams and the facts */ below?: ReactNode;
@@ -117,6 +124,7 @@ function MatchHeader({ franchise, m, label, action, below, seriesScore, onScore 
     mine: standingOf(franchise, save, m.me.abbr), theirs: standingOf(franchise, save, g.rival),
     // Real life's form is not the one of your save.
     moods: m.forms && !m.forms.theirs.real ? [moodOf(m.forms.mine), moodOf(m.forms.theirs)] : undefined,
+    special: m.special,
   });
   // Playoff games have no point for losing in overtime.
   const recordText = (abbr: string, or: Record3) => { if (playoffs) return playoffs.recordOf(abbr).join('-'); const wl = wlOf(abbr, or); return wl && wlo(wl); };
@@ -131,7 +139,7 @@ function MatchHeader({ franchise, m, label, action, below, seriesScore, onScore 
       rival={{ name: m.rival ? nickname(m.rival) : g.rival, abbr: g.rival, logo: logos[g.rival], color: m.rival?.color ?? '', color2: m.rival?.color2, home: g.away, record: recordText(g.rival, rf), average: theirAvg ?? undefined }}
       score={r ? [r[0], r[1]] : seriesScore}
       onScore={onScore}
-      below={below}
+      below={m.special ? <>{below}<SpecialStrip labels={m.special.labels} /></> : below}
       resultIcon={<Ic as={PenLine} />}
       facts={spot ? (seriesScore ? undefined : <span>{t('Serie')}: <b>{(spot.series.a === m.me.abbr ? [spot.series.x, spot.series.y] : [spot.series.y, spot.series.x]).join('-')}</b></span>) : <>
         {/* The real league only plays the first season with you. */}
@@ -669,9 +677,9 @@ export function GameDayPage({ franchise, onChange, onBack, showBack, onOpenBrack
 
       {playoffs && spot && newsOf(m.game, spot)}
 
-      {m.forms && !m.resultOf(m.game) && <GameStoryCard story={gameStory(franchise, schedule, { game: m.game, me: m.me, rival: m.rival, teams: teamsOf(franchise), before: m.before!, resultOf: m.resultOf, forms: m.forms, rows, preview: franchise.previews?.[gameKey(m.game)] })} />}
+      {m.forms && !m.resultOf(m.game) && <GameStoryCard special={m.special} story={gameStory(franchise, schedule, { game: m.game, me: m.me, rival: m.rival, teams: teamsOf(franchise), before: m.before!, resultOf: m.resultOf, forms: m.forms, venue: m.special?.venue, rows, preview: franchise.previews?.[gameKey(m.game)] })} />}
 
-      {!playoffs && result && stats && <GameReportCard franchise={franchise} report={gameReport(franchise, { game: m.game, result, stats, me: m.me, rival: m.rival, teams: teamsOf(franchise), games: m.games, resultOf: m.resultOf, schedule, rows })} />}
+      {!playoffs && result && stats && <GameReportCard franchise={franchise} special={m.special} report={gameReport(franchise, { game: m.game, result, stats, me: m.me, rival: m.rival, teams: teamsOf(franchise), games: m.games, resultOf: m.resultOf, schedule, rows, seriesTold: m.special?.series })} />}
 
       {!playoffs && stats && <GameStatsCard stats={stats} me={m.me} rival={m.rival} rivalAbbr={m.game.rival} ca={ca} cb={cb} />}
 

@@ -211,7 +211,7 @@ function venueLine(form: TeamForm, home: boolean): string {
 }
 
 /** The opening: how their last meeting went, and what sets this one apart. */
-function leadOf(x: { f: Franchise; me: LeagueTeam; rival?: LeagueTeam; game: Game; first: boolean; met?: Played; forms: { mine: TeamForm; theirs: TeamForm } }): string {
+function leadOf(x: { f: Franchise; me: LeagueTeam; rival?: LeagueTeam; game: Game; first: boolean; /** The arena is already told */ venue?: boolean; met?: Played; forms: { mine: TeamForm; theirs: TeamForm } }): string {
   const { me, rival, game, met, forms } = x;
   const [mine, them] = [nickname(me), rival ? nickname(rival) : game.rival];
   const out: string[] = [];
@@ -226,7 +226,7 @@ function leadOf(x: { f: Franchise; me: LeagueTeam; rival?: LeagueTeam; game: Gam
   // Real life's form says nothing about how both compare in your save.
   const [a, b] = [moodOf(forms.mine), forms.theirs.real ? null : moodOf(forms.theirs)];
   if (a && b) out.push(a !== b ? tx('Los dos llegan con dinámicas opuestas.', 'They come in heading opposite ways.') : a === 'up' ? tx('Los dos llegan en racha.', 'Both come in hot.') : tx('Ninguno de los dos pasa por un buen momento.', 'Neither is going through a good spell.'));
-  else if (game.arena) out.push(tx(`El partido se juega en el ${game.arena}.`, `The game is at ${game.arena}.`));
+  else if (game.arena && !x.venue) out.push(tx(`El partido se juega en el ${game.arena}.`, `The game is at ${game.arena}.`));
   if (!out.length) out.push(game.away ? tx(`Los ${mine} visitan a los ${them}.`, `The ${mine} visit the ${them}.`) : tx(`Los ${mine} reciben a los ${them}.`, `The ${mine} host the ${them}.`));
   return out.filter(Boolean).join(' ');
 }
@@ -245,7 +245,7 @@ function recentPlay(f: Franchise, form: TeamForm, me: LeagueTeam, rival: string)
 
 export function gameStory(f: Franchise, s: Schedule, x: {
   game: Game; me: LeagueTeam; rival?: LeagueTeam; teams: LeagueTeam[]; before: Game[]; resultOf: (g: Game) => Score | null;
-  forms: { mine: TeamForm; theirs: TeamForm }; /** Your standings */ rows?: Record<string, Rec>; preview?: GamePreview;
+  forms: { mine: TeamForm; theirs: TeamForm }; /** Your standings */ rows?: Record<string, Rec>; preview?: GamePreview; /** The arena is already told */ venue?: boolean;
 }): GameStory {
   const { game, me, rival, forms, rows, preview, teams } = x;
   const own = rows && Object.entries(rows).map(([abbr, r]) => ({ abbr, ...toRecord(r) }));
@@ -283,7 +283,7 @@ export function gameStory(f: Franchise, s: Schedule, x: {
   const known = met.filter((g) => x.resultOf(g));
   const last = known[known.length - 1];
   return {
-    lead: leadOf({ f, me, rival, game, forms, first: !met.length, met: last && last === met.filter((g) => g.date < (f.currentDate ?? OPENING_DAY) || x.resultOf(g)).pop() ? { game: last, result: x.resultOf(last)! } : undefined }),
+    lead: leadOf({ f, me, rival, game, forms, venue: x.venue, first: !met.length, met: last && last === met.filter((g) => g.date < (f.currentDate ?? OPENING_DAY) || x.resultOf(g)).pop() ? { game: last, result: x.resultOf(last)! } : undefined }),
     me: story('mine'), rival: story('theirs'), missing: forms.theirs.games.length > 0 && (forms.theirs.real || !rows),
   };
 }
