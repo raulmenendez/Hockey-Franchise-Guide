@@ -19,6 +19,7 @@ import { linesOf, playoffsStart } from '../playoffs';
 import { MyPlayoffs, RealPlayoffs } from './Playoffs';
 import RealGamePage, { streakText } from './RealGamePage';
 import LeagueStories from './LeagueStories';
+import YourTeam from './YourTeam';
 import { GoalPage } from './Board';
 import { StorylinePage } from './Storylines';
 import { expectedGoal, rosterRank, verdictOf } from '../board';
@@ -28,12 +29,14 @@ import { storylines } from '../storylines';
 import { MyResults, RealResults } from './StandingsResults';
 import { t } from '../i18n';
 
-type Mode = 'Conferencia Este' | 'Conferencia Oeste' | 'div';
+/** What the standings show: a conference, the divisions or the power ranking. */
+type Mode = 'Conferencia Este' | 'Conferencia Oeste' | 'div' | 'power';
+const MODE_LABEL: Record<Mode, string> = { 'Conferencia Este': 'Este', 'Conferencia Oeste': 'Oeste', div: 'Divisiones', power: 'Power' };
 /** Your save or the real league: both have the same tabs, and switching keeps the one you are on. */
 type World = 'mine' | 'real';
-type Tab = 'stories' | 'table' | 'results' | 'power' | 'playoffs';
-const TABS: Tab[] = ['stories', 'table', 'results', 'power', 'playoffs'];
-const TAB_LABEL: Record<Tab, string> = { stories: 'Historias', table: 'Clasificación', results: 'Resultados', power: 'Power', playoffs: 'Playoffs' };
+type Tab = 'team' | 'stories' | 'table' | 'results' | 'playoffs';
+const TABS: Tab[] = ['team', 'stories', 'table', 'results', 'playoffs'];
+const TAB_LABEL: Record<Tab, string> = { team: 'Tu equipo', stories: 'Historias', table: 'Clasificación', results: 'Resultados', playoffs: 'Playoffs' };
 const WORLD_KEY = 'hfg-standings-world';
 const TAB_KEY = 'hfg-standings-tab';
 const stored = (key: string) => { try { return localStorage.getItem(key); } catch { return null; } };
@@ -49,8 +52,8 @@ export function showBracket() {
   window.dispatchEvent(new Event(OPEN_BRACKET));
 }
 
-/** «Liga», like the basketball app: your save or the real league up to your day, each with its standings,
- * its games by day, played or to play, a power ranking and its bracket. */
+/** «Liga», like the basketball app: your save or the real league up to your day, each with its standings
+ * and power ranking, its games by day, played or to play, and its bracket. Yours has your season and its news too. */
 export default function Standings({ franchise, onChange, landed = false }: {
   franchise: Franchise; onChange: (f: Franchise) => void; /** The app opened here on its own: on the results of your save, whatever you looked at last */ landed?: boolean;
 }) {
@@ -69,8 +72,8 @@ export default function Standings({ franchise, onChange, landed = false }: {
     return landed ? 'results' : TABS.find((x) => x === stored(TAB_KEY)) ?? 'table';
   });
   const hasResults = first || !!(me && schedule?.[me.abbr]?.length) || Object.keys(franchise.leagueResults ?? {}).length > 0;
-  // The stories are your save's: real life has its own newspapers.
-  const tabs = TABS.filter((x) => (x !== 'results' || hasResults) && (x !== 'stories' || !inReal));
+  // Your team and the stories are your save's: real life has its own newspapers.
+  const tabs = TABS.filter((x) => (x !== 'results' || hasResults) && (x !== 'stories' || !inReal) && (x !== 'team' || (!inReal && !!me)));
   const tab = tabs.includes(picked) ? picked : 'table';
   // A real game opens in place of this screen; going back returns to its day, where you were.
   const [realGame, setRealGame] = useState<RealGame | null>(null);
@@ -90,7 +93,7 @@ export default function Standings({ franchise, onChange, landed = false }: {
   }, [page]);
   const pickWorld = (w: World) => { setWorld(w); store(WORLD_KEY, w); };
   const pickTab = (x: Tab) => { setTab(x); store(TAB_KEY, x); };
-  const [mode, setMode] = useState<Mode>((me?.league as Mode) ?? 'Conferencia Este');
+  const [mode, setMode] = useState<Mode>(() => (stored(TAB_KEY) === 'power' ? 'power' : (me?.league as Mode) ?? 'Conferencia Este')); // 'power' was a tab of its own
   useEffect(() => {
     const open = () => { setRealGame(null); setPage(null); setWorld('mine'); setTab('playoffs'); };
     window.addEventListener(OPEN_BRACKET, open);
@@ -153,9 +156,9 @@ export default function Standings({ franchise, onChange, landed = false }: {
 
   const modeTabs = (
     <div className="st-modes" role="tablist">
-      {(['Conferencia Este', 'Conferencia Oeste', 'div'] as Mode[]).map((m) => (
+      {(Object.keys(MODE_LABEL) as Mode[]).map((m) => (
         <button key={m} role="tab" aria-selected={mode === m} className={mode === m ? 'on' : ''} onClick={() => setMode(m)}>
-          {m === 'div' ? t('Divisiones') : t(m === 'Conferencia Este' ? 'Este' : 'Oeste')}
+          {t(MODE_LABEL[m])}
         </button>
       ))}
     </div>
@@ -191,7 +194,7 @@ export default function Standings({ franchise, onChange, landed = false }: {
       ))}
     </div></SectionTabs>
   );
-  const source = first && tab !== 'playoffs' && tab !== 'stories' && (
+  const source = first && (tab === 'table' || tab === 'results') && (
     <p className="st-note">
       {lastDay ? t('Liga real hasta el {date}', { date: longDate(lastDay) }) : t('La temporada real aún no ha empezado en tu día.')}
       {' · '}{t('Fuente: Wikipedia')}
@@ -204,14 +207,15 @@ export default function Standings({ franchise, onChange, landed = false }: {
       {first && worldSwitch}
       <div className={inReal ? 'st-real' : ''}>
         {tabBar}
-        {tab === 'stories' && <LeagueStories franchise={franchise} schedule={schedule} rows={save} ovrs={ovrs} onPower={() => pickTab('power')}
-          view={view} stories={stories} verdict={verdict} expected={verdict && expectedGoal(rosterRank(franchise, ovrs))} onGoal={() => openPage({ goal: true })} onStory={(id) => openPage({ story: id })} />}
+        {tab === 'team' && view && <YourTeam franchise={franchise} schedule={schedule} rows={save} ovrs={ovrs} view={view} stories={stories}
+          verdict={verdict} expected={verdict && expectedGoal(rosterRank(franchise, ovrs))} onGoal={() => openPage({ goal: true })} onStory={(id) => openPage({ story: id })} />}
+        {tab === 'stories' && <LeagueStories franchise={franchise} schedule={schedule} rows={save} ovrs={ovrs} onPower={() => { setMode('power'); pickTab('table'); window.scrollTo(0, 0); }} />}
         {tab === 'table' && inReal && <NewsStrip franchise={franchise} changes={changes} />}
         {tab === 'table' && modeTabs}
-        {tab === 'table' && !inReal && (
+        {tab === 'table' && mode !== 'power' && !inReal && (
           <MyLeague franchise={franchise} schedule={schedule} save={save} mode={mode} divisions={divisions} onEdit={(only) => setEditing({ only })} />
         )}
-        {tab === 'table' && inReal && (mode !== 'div' ? (
+        {tab === 'table' && mode !== 'power' && inReal && (mode !== 'div' ? (
           <section className="st-card">{table(teams.filter((x) => x.league === mode).map((x) => x.abbr), mode)}</section>
         ) : (
           divisions.map(({ lg, d }) => (
@@ -221,9 +225,9 @@ export default function Standings({ franchise, onChange, landed = false }: {
             </section>
           ))
         ))}
-        {tab === 'table' && inReal && <PlaceLegend />}
+        {tab === 'table' && mode !== 'power' && inReal && <PlaceLegend />}
         {tab === 'playoffs' && (inReal ? <RealPlayoffs franchise={franchise} lines={lines} /> : <MyPlayoffs franchise={franchise} rows={save} onChange={onChange} />)}
-        {tab === 'power' && (
+        {tab === 'table' && mode === 'power' && (
           <section className="st-card">
             {inReal ? <RealPower franchise={franchise} ranked={realRanked} places={save ? placesOf(ranked) : {}} /> : <MyPower franchise={franchise} ranked={ranked} places={placesOf(realRanked)} />}
           </section>

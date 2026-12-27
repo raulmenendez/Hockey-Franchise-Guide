@@ -9,12 +9,7 @@ import { myPlayoffs } from '../myPlayoffs';
 import { playoffPage } from '../seriesStory';
 import { shortDate, type Schedule } from '../schedule';
 import { teamTheme } from '../teamTheme';
-import type { SeasonView } from '../seasonView';
-import type { Storyline } from '../storylines';
-import type { Verdict } from '../board';
-import type { Franchise, GoalId, Rec } from '../types';
-import { BoardCard, VerdictCard } from './Board';
-import { StorylineCards } from './Storylines';
+import type { Franchise, Rec } from '../types';
 import DivisionTracks from './DivisionTracks';
 import TeamBadge from './TeamBadge';
 
@@ -23,14 +18,13 @@ const RACES = 2;
 /** Teams named one by one in a note. */
 const NAMED = 6;
 
-/** The front page of your league: its main story, yours, some more, the strongest teams and the closest races. */
-export default function LeagueStories({ franchise, schedule, rows, ovrs, onPower, view, stories, verdict, expected, onGoal, onStory }: {
+/** The front page of your league: its main story, some more, the strongest teams and the closest races. */
+export default function LeagueStories({ franchise, schedule, rows, ovrs, onPower }: {
   franchise: Franchise; schedule: Schedule; /** Your standings today */ rows?: Record<string, Rec>; ovrs: Record<string, number>; onPower: () => void;
-  view?: SeasonView; /** The ones of your season that go on */ stories: Storyline[]; /** What the board says of the season, once it is over */ verdict?: Verdict; /** The goal it expects from the next one */ expected?: GoalId; onGoal: () => void; onStory: (id: string) => void;
 }) {
   const page = useMemo(() => leagueStory(franchise, schedule, rows, ovrs), [franchise, schedule, rows, ovrs]);
   const [open, setOpen] = useState(false);
-  const { lead, mine, more, power, races, since, missing } = page;
+  const { lead, more, power, races, since, missing } = page;
   const date = franchise.saveStandings?.date;
   const me = myTeam(franchise)?.abbr;
   const series = useMemo(() => {
@@ -48,8 +42,6 @@ export default function LeagueStories({ franchise, schedule, rows, ovrs, onPower
   // In the playoffs the news are the series: the standings are already closed.
   if (series) return (
     <div className="ls">
-      {verdict && <VerdictCard season={franchise.season} verdict={verdict} next={expected} />}
-      {verdict && <StorylineCards list={stories} over onOpen={onStory} />}
       {series.lead && <Lead franchise={franchise} story={series.lead} label={t('Los playoffs')} />}
       {series.next && <section className="st-card ls-mine"><h2 className="sectiontitle">{t('Lo que viene')}</h2><Item franchise={franchise} story={series.next} teams={series.next.teams} /></section>}
       {series.more.length > 0 && <section className="st-card"><h2 className="sectiontitle">{series.lead?.abbr === me ? t('Las otras series') : t('Más historias')}</h2>{series.more.map((s) => <Item key={s.abbr} franchise={franchise} story={s} />)}</section>}
@@ -62,8 +54,6 @@ export default function LeagueStories({ franchise, schedule, rows, ovrs, onPower
   );
   return (
     <div className="ls">
-      {verdict ? <VerdictCard season={franchise.season} verdict={verdict} next={expected} /> : view && <BoardCard view={view} onGoal={onGoal} />}
-      <StorylineCards list={stories} over={!!verdict} onOpen={onStory} />
       {!rows && (
         <section className="st-card st-empty">
           <h2>{t('Tu liga aún no tiene historias')}</h2>
@@ -71,7 +61,6 @@ export default function LeagueStories({ franchise, schedule, rows, ovrs, onPower
         </section>
       )}
       {lead && <Lead franchise={franchise} story={lead} />}
-      {mine && !franchise.goal && <section className="st-card ls-mine"><h2 className="sectiontitle">{t('Tu equipo')}</h2><Item franchise={franchise} story={mine} /></section>}
       {more.length > 0 && (
         <section className="st-card"><h2 className="sectiontitle">{t('Más historias')}</h2>{more.map((s) => <Item key={s.abbr} franchise={franchise} story={s} />)}</section>
       )}
@@ -131,7 +120,7 @@ function Lead({ franchise, story, label }: { franchise: Franchise; story: Story;
   );
 }
 
-function Item({ franchise, story, teams = [story.abbr] }: { franchise: Franchise; story: Story; teams?: string[] }) {
+export function Item({ franchise, story, teams = [story.abbr] }: { franchise: Franchise; story: Story; teams?: string[] }) {
   return (
     <div className="ls-item"><div className="ls-crests">{teams.map((abbr) => <TeamBadge key={abbr} team={teamByAbbr(franchise, abbr)} size="sm" />)}</div><div><h3>{story.title}</h3>{story.text && <p>{story.text}</p>}</div></div>
   );
