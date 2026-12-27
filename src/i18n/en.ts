@@ -410,6 +410,13 @@ export const EN: Record<string, string> = {
   'igual que en la realidad': 'same as real life',
   'Últ. 10': 'L10',
   'Liga real': 'Real league',
+  'Logo de la {league} guardado.': '{league} logo saved.',
+  'El ZIP no tiene ninguna imagen llamada {file}.': 'The ZIP has no picture named {file}.',
+  'No se pudo leer o guardar esa imagen.': 'That picture could not be read or saved.',
+  'Logo de la {league}': '{league} logo',
+  'Sale en la liga real y en la tuya. Sube una imagen, o un ZIP con una llamada {file}.': 'It shows on the real league and on yours. Upload a picture, or a ZIP with one named {file}.',
+  'Cambiar el logo': 'Change the logo',
+  'Subir el logo': 'Upload the logo',
   'Logos de los equipos (opcional)': 'Team logos (optional)',
   'La app no incluye logos. Si tienes los tuyos, sube un .zip con una imagen por equipo y se verán en lugar de las siglas. Se guardan solo en este dispositivo y nunca se suben a ningún servidor.':
     'The app ships no logos. If you have your own, upload a .zip with one image per team and they will replace the abbreviations. They are saved on this device only and never uploaded to any server.',

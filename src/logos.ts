@@ -1,5 +1,6 @@
 import { useEffect, useSyncExternalStore } from 'react';
 import { defaultTeams, nickname } from './league';
+import { LEAGUE, leagueFromFilename, saveLeagueLogo } from './leagueLogo';
 
 /**
  * Team logos the player imports from a zip of their own. They stay on this device
@@ -207,7 +208,7 @@ function blobToLogoDataUrls(blob: Blob, sizes: number[], vector: boolean): Promi
   });
 }
 
-export interface LogoImportResult { imported: number; skipped: string[]; error?: string }
+export interface LogoImportResult { imported: number; skipped: string[]; /** The zip had the logo of the league too */ league?: boolean; error?: string }
 
 /** Reads every image of a zip whose file name matches a team. */
 export async function importLogosFromZip(file: File): Promise<{ logos: Record<string, string>; big: Record<string, string>; result: LogoImportResult }> {
@@ -217,12 +218,25 @@ export async function importLogosFromZip(file: File): Promise<{ logos: Record<st
   const out: Record<string, string> = {};
   const big: Record<string, string> = {};
   const skipped: string[] = [];
+  let league = false;
   for (const entry of entries) {
     if (entry.directory || !entry.getData) continue;
     const name = entry.filename;
     const base = name.split('/').pop() ?? '';
     if (name.startsWith('__MACOSX') || base.startsWith('.')) continue;
     if (!/\.(png|jpe?g|gif|svg|webp)$/i.test(name)) { skipped.push(base); continue; }
+    const of = leagueFromFilename(name);
+    if (of) {
+      // The logo of the league is kept apart; the ones of other leagues are not for this app.
+      if (of !== LEAGUE.name) continue;
+      try {
+        await saveLeagueLogo(await entry.getData(new BlobWriter(/\.svg$/i.test(name) ? 'image/svg+xml' : undefined)));
+        league = true;
+      } catch {
+        skipped.push(base);
+      }
+      continue;
+    }
     const abbr = teamFromFilename(name);
     if (!abbr) { skipped.push(base); continue; }
     try {
@@ -234,5 +248,5 @@ export async function importLogosFromZip(file: File): Promise<{ logos: Record<st
     }
   }
   await reader.close();
-  return { logos: out, big, result: { imported: Object.keys(out).length, skipped } };
+  return { logos: out, big, result: { imported: Object.keys(out).length, skipped, league } };
 }

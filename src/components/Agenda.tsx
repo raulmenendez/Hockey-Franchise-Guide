@@ -33,7 +33,7 @@ import { t } from '../i18n';
 
 export type HomeMode = 'date' | 'team' | 'league' | 'history';
 
-interface Props { franchise: Franchise; onChange: (f: Franchise) => void; /** Which of its options is open */ mode: HomeMode; onModeChange: (m: HomeMode) => void; /** Day on screen, which may not be the one of your save */ shown: string; /** Null goes back to the day of the save */ onShow: (day: string | null) => void; onAdvance: (day: string) => void; onOpenCalendar: (day?: string) => void; /** The week is over both columns, not here */ weekAbove: boolean; /** Your league opens in the main column, not here */ wide: boolean; goTo: (tab: 'setup' | 'league') => void; onOpenBracket: () => void; pending: PendingMoves | null; /** Real moves of the season, when your save follows them */ file: MovesFile | null; moveIndex: MoveIndex; onOpenMoves: (section: MovesSection, pendingOnly: boolean) => void; onEvaluateTrade: () => void; /** A game of yours, or the next one */ onOpenGameDay: (key?: string) => void; onOpenAdvisor: () => void }
+interface Props { franchise: Franchise; onChange: (f: Franchise) => void; /** Which of its options is open */ mode: HomeMode; onModeChange: (m: HomeMode) => void; /** Day on screen, which may not be the one of your save */ shown: string; /** Null goes back to the day of the save */ onShow: (day: string | null) => void; onAdvance: (day: string) => void; onOpenCalendar: (day?: string) => void; /** The week is over both columns, not here */ weekAbove: boolean; /** Your league opens in the main column, not here */ wide: boolean; goTo: (tab: 'setup' | 'league' | 'standings') => void; onOpenBracket: () => void; pending: PendingMoves | null; /** Real moves of the season, when your save follows them */ file: MovesFile | null; moveIndex: MoveIndex; onOpenMoves: (section: MovesSection, pendingOnly: boolean) => void; onEvaluateTrade: () => void; /** A game of yours, or the next one */ onOpenGameDay: (key?: string) => void; onOpenAdvisor: () => void }
 
 const NO_MOVES: MovesFile['moves'] = [];
 
@@ -68,7 +68,7 @@ export default function Agenda({ franchise, onChange, mode, onModeChange, shown,
 
   const options: [HomeMode, string][] = [['date', wide ? t('Tu día') : t('Día')], ['team', t('Tu equipo')], ['league', t('Liga')], ['history', t('Historia')]];
   const tabs = <Pills className="big ag-tabs" label={t('Agenda de la temporada')} value={mode} onChange={onModeChange} options={options.filter(([x]) => x !== 'league' || !wide)} />;
-  if (mode === 'league') return <>{tabs}<Standings world="mine" inHome franchise={franchise} onChange={onChange} /></>;
+  if (mode === 'league') return <>{tabs}<Standings world="mine" onWorld={() => goTo('standings')} inHome franchise={franchise} onChange={onChange} /></>;
   if (mode === 'team') return <>{tabs}<YourTeam franchise={franchise} schedule={schedule} rows={rows} games={games} onChange={onChange} onAdd={() => onModeChange('date')} /></>;
   if (mode === 'history') return <>{tabs}<Seasons franchise={franchise} onChange={onChange} moves={file?.moves ?? NO_MOVES} index={moveIndex} onOpenTrades={() => onOpenMoves('trades', false)} /></>;
 

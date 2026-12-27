@@ -169,8 +169,8 @@ export default function FranchiseView({ franchise, onChange, saves, onOpenSave, 
           )}
           {tab === 'setup' && <GameSetup />}
           {tab === 'log' && <MoveLog franchise={franchise} onChange={onChange} onOpenMoves={() => go('trades')} />}
-          {tab === 'league' && wide && <Standings key="mine" world="mine" franchise={franchise} onChange={onChange} landed={landed} shown={shown} />}
-          {tab === 'standings' && first && <Standings key="real" world="real" franchise={franchise} onChange={onChange} />}
+          {tab === 'league' && wide && <Standings key="mine" world="mine" onWorld={() => go('standings')} franchise={franchise} onChange={onChange} landed={landed} shown={shown} />}
+          {tab === 'standings' && first && <Standings key="real" world="real" onWorld={() => go('league')} franchise={franchise} onChange={onChange} />}
           {tab === 'gameday' && <GameDayPage key={focusGame} focus={focusGame} franchise={franchise} onChange={onChange} onBack={() => go('agenda')} showBack={!wide} onOpenBracket={openBracket} />}
         </main>
         {/* PC and landscape tablet: the whole agenda, fixed beside every section; its left edge can be dragged */}

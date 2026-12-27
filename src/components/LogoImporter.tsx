@@ -1,5 +1,7 @@
 import { useRef, useState } from 'react';
 import { clearLogos, importLogosFromZip, saveLogos, useLogoIsSmall, useLogos, type LogoImportResult } from '../logos';
+import { LEAGUE } from '../leagueLogo';
+import LeagueLogoImporter from './LeagueLogoImporter';
 import { t } from '../i18n';
 
 /** Optional: each player can add the team logos they have on their device, from a zip. */
@@ -59,7 +61,7 @@ export default function LogoImporter({ myAbbr }: { /** Your team, whose logo goe
         <p className={result.error ? 'error' : 'muted'}>
           {result.error
             ? t('Error al importar: {msg}', { msg: result.error })
-            : <>✓ {t('{n} logos importados.', { n: result.imported })}{result.skipped.length > 0 && ' ' + t('{n} archivos ignorados (no se reconoce el equipo): {list}', { n: result.skipped.length, list: result.skipped.slice(0, 5).join(', ') + (result.skipped.length > 5 ? '…' : '') })}</>}
+            : <>✓ {(result.imported > 0 || !result.league) && t('{n} logos importados.', { n: result.imported })}{result.league && `${result.imported > 0 ? ' ' : ''}${t('Logo de la {league} guardado.', { league: LEAGUE.name })}`}{result.skipped.length > 0 && ' ' + t('{n} archivos ignorados (no se reconoce el equipo): {list}', { n: result.skipped.length, list: result.skipped.slice(0, 5).join(', ') + (result.skipped.length > 5 ? '…' : '') })}</>}
         </p>
       )}
       <p className="muted small-print">{t('Nombra cada imagen con el equipo, por ejemplo:')}</p>
@@ -73,6 +75,7 @@ export default function LogoImporter({ myAbbr }: { /** Your team, whose logo goe
           {Object.entries(logos).sort().map(([abbr, src]) => <img key={abbr} src={src} alt={abbr} title={abbr} />)}
         </div>
       )}
+      <LeagueLogoImporter />
     </section>
   );
 }

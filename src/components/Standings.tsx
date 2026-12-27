@@ -9,6 +9,9 @@ import { byPts, placesOf, playoffPlaces, realLines, realPower, resultDays, saveP
 import { teamOvrs } from '../advisor';
 import TeamBadge from './TeamBadge';
 import SectionTabs from './SectionTabs';
+import LeagueSwitch from './LeagueSwitch';
+import { TeamCrest } from './TeamHero';
+import { useLeagueLogo } from '../leagueLogo';
 import SyncPhotos from './SyncPhotos';
 import StandingsEditor from './StandingsEditor';
 import { compareWithReal, saveRows, type RealCompare } from '../saveStandings';
@@ -44,8 +47,8 @@ export function showBracket() {
 
 /** A league with its standings and power ranking, its games by day, played or to play, and its bracket: yours, which has
  * its news too, or the real one up to your day. */
-export default function Standings({ franchise, onChange, world, inHome = false, landed = false, shown }: {
-  franchise: Franchise; onChange: (f: Franchise) => void; world: World; /** Inside the home screen, whose options already say what this is */ inHome?: boolean;
+export default function Standings({ franchise, onChange, world, onWorld, inHome = false, landed = false, shown }: {
+  franchise: Franchise; onChange: (f: Franchise) => void; world: World; /** Goes to the other league */ onWorld: () => void; /** Inside the home screen, whose options already say what this is */ inHome?: boolean;
   /** The app opened here on its own: on the results of your save, whatever you looked at last */ landed?: boolean;
   /** Your league on a wide screen: the day picked in the week above, whose games are the first tab. On a phone they are in the agenda. */ shown?: string;
 }) {
@@ -108,7 +111,15 @@ export default function Standings({ franchise, onChange, world, inHome = false, 
       <SyncPhotos franchise={franchise} schedule={schedule} onChange={onChange} compact />
     </div>
   );
-  const head = !inHome && (
+  const logo = useLeagueLogo();
+  const head = logo ? (
+    <>
+      <LeagueSwitch logo={logo} crest={me && <TeamCrest team={me} />} onReal={() => !inReal && onWorld()} onMine={() => inReal && onWorld()}
+        real={first ? { title: t('Liga real'), text: lastDay ? t('Hasta el {date}', { date: shortDate(lastDay) }) : t('Sin empezar'), on: inReal } : undefined}
+        mine={{ title: t('Tu liga'), text: shortDate(day), on: !inReal }} />
+      {!inHome && tools && <div className="lgs-tools">{tools}</div>}
+    </>
+  ) : !inHome && (
     <header className="pagehead hwhead st-head">
       <div>
         <small><Ic as={Trophy} />{t('Temporada')} {seasonName(franchise.season)}{inReal && ` · ${lastDay ? t('Hasta el {date}', { date: shortDate(lastDay) }) : t('Sin empezar')}`}</small>
