@@ -17,6 +17,8 @@ import type { PendingMoves } from '../badges';
 import { isKeyMove, moveTitle, undoMove, type MoveIndex, type MovesFile, type MovesSection } from '../moves';
 import { Pills } from './FilterBar';
 import PageHead from './PageHead';
+import TeamHero from './TeamHero';
+import { teamLine } from '../teamLine';
 import Seasons from './Seasons';
 import YourTeam from './YourTeam';
 import { byPts, toRecord } from '../realLeague';
@@ -90,47 +92,65 @@ export default function Agenda({ franchise, onChange, mode, onModeChange, wide, 
   if (mode === 'team') return <>{tabs}<YourTeam franchise={franchise} schedule={schedule} rows={rows} games={games} onChange={onChange} onAdd={() => onModeChange('date')} /></>;
   if (mode === 'history') return <>{tabs}<Seasons franchise={franchise} onChange={onChange} moves={file?.moves ?? NO_MOVES} index={moveIndex} onOpenTrades={() => onOpenMoves('trades', false)} /></>;
 
+  const synced = file && <span className="ag-sync"><RefreshCw size={12} aria-hidden />{t('Al día con la liga real · datos del {d} (Wikipedia)', { d: shortDate(file.built) })}</span>;
+  // The day of the save: inside the header of your team on phones, on a card of its own beside the sections
+  const saveDay = (
+    <>
+      {(wide || !franchise.currentDate) && <div className="sc-eyebrow">{franchise.currentDate ? t('Tu partida está en') : `${t('Temporada')} ${seasonName(franchise.season)} · ${t('División {d}', { d: t(me.division) })}`}</div>}
+      {franchise.currentDate ? (
+        <div className="sc-row">
+          <button className="sc-arrow" aria-label={prevMove ? t('Día anterior con movimientos') : t('Día anterior')} onClick={() => setDay(prevMove ?? addDays(day, -1))}>‹</button>
+          <button className="sc-date" onClick={() => setCalOpen(true)} aria-label={t('Cambiar el día')}>
+            <span className="sc-big">{longDay(day)} <i aria-hidden>▾</i></span>
+            <small>{longWeekday(day)} · {phaseOf(day, dates)}</small>
+          </button>
+          <button className="sc-arrow" aria-label={nextMove ? t('Día siguiente con movimientos') : t('Día siguiente')} onClick={() => setDay(nextMove ?? addDays(day, 1))}>›</button>
+        </div>
+      ) : (
+        <div className="sc-intro">
+          <b>{t('¿En qué día está tu partida?')}</b>
+          <p>{t('En la primera temporada el juego sigue el calendario real. Pon el día de tu partida y te digo qué toca.')}</p>
+          <button className="sc-pick" onClick={() => setCalOpen(true)}><Ic as={CalendarDays} />{t('Elegir el día')}</button>
+        </div>
+      )}
+      {onPath ? <PlayoffPath franchise={franchise} run={run!} /> : <div className="rail">
+        <div className="rail-track" />
+        {day >= dates[0].date && (
+          <>
+            <div className="rail-fill" style={{ width: `calc(${(100 * (dates.length - 1)) / dates.length}% * ${progress})` }} />
+            <div className="rail-dot" style={{ left: `calc(${50 / dates.length}% + ${(100 * (dates.length - 1)) / dates.length}% * ${progress} - 8.5px)` }} />
+          </>
+        )}
+        <div className="rail-stops">
+          {dates.map((k) => (
+            <button key={k.date} className={k.date <= day ? 'past' : ''} onClick={() => setDay(k.date)} title={keyText(k).long}>
+              <span className="rd" /><b>{keyText(k).label}</b><small>{shortDate(k.date)}</small>
+            </button>
+          ))}
+        </div>
+      </div>}
+    </>
+  );
+
   return (
     <>
-      <PageHead icon={CalendarDays} eyebrow={`${t('Temporada')} ${seasonName(franchise.season)}`} title={t('Agenda de la temporada')}
-        text={file && <span className="ag-sync"><RefreshCw size={12} aria-hidden />{t('Al día con la liga real · datos del {d} (Wikipedia)', { d: shortDate(file.built) })}</span>} />
+      {!wide ? <TeamHero team={me} line={teamLine(franchise, games, rows)}>{saveDay}</TeamHero> : <PageHead icon={CalendarDays} eyebrow={`${t('Temporada')} ${seasonName(franchise.season)}`} title={t('Agenda de la temporada')}
+        text={synced} />}
       {tabs}
-      <section className="savecard" aria-label={t('Tu partida está en')}>
-        <div className="sc-eyebrow">{franchise.currentDate ? t('Tu partida está en') : `${t('Temporada')} ${seasonName(franchise.season)} · ${t('División {d}', { d: t(me.division) })}`}</div>
-        {franchise.currentDate ? (
-          <div className="sc-row">
-            <button className="sc-arrow" aria-label={prevMove ? t('Día anterior con movimientos') : t('Día anterior')} onClick={() => setDay(prevMove ?? addDays(day, -1))}>‹</button>
-            <button className="sc-date" onClick={() => setCalOpen(true)} aria-label={t('Cambiar el día')}>
-              <span className="sc-big">{longDay(day)} <i aria-hidden>▾</i></span>
-              <small>{longWeekday(day)} · {phaseOf(day, dates)}</small>
-            </button>
-            <button className="sc-arrow" aria-label={nextMove ? t('Día siguiente con movimientos') : t('Día siguiente')} onClick={() => setDay(nextMove ?? addDays(day, 1))}>›</button>
-          </div>
-        ) : (
-          <div className="sc-intro">
-            <b>{t('¿En qué día está tu partida?')}</b>
-            <p>{t('En la primera temporada el juego sigue el calendario real. Pon el día de tu partida y te digo qué toca.')}</p>
-            <button className="sc-pick" onClick={() => setCalOpen(true)}><Ic as={CalendarDays} />{t('Elegir el día')}</button>
-          </div>
-        )}
-        {onPath ? <PlayoffPath franchise={franchise} run={run!} /> : <div className="rail">
-          <div className="rail-track" />
-          {day >= dates[0].date && (
-            <>
-              <div className="rail-fill" style={{ width: `calc(${(100 * (dates.length - 1)) / dates.length}% * ${progress})` }} />
-              <div className="rail-dot" style={{ left: `calc(${50 / dates.length}% + ${(100 * (dates.length - 1)) / dates.length}% * ${progress} - 8.5px)` }} />
-            </>
-          )}
-          <div className="rail-stops">
-            {dates.map((k) => (
-              <button key={k.date} className={k.date <= day ? 'past' : ''} onClick={() => setDay(k.date)} title={keyText(k).long}>
-                <span className="rd" /><b>{keyText(k).label}</b><small>{shortDate(k.date)}</small>
-              </button>
-            ))}
-          </div>
-        </div>}
-      </section>
+      {wide && <section className="savecard" aria-label={t('Tu partida está en')}>{saveDay}</section>}
 
+      {first && day <= OPENING_DAY && (
+        <section className="card clickable setuplink" onClick={() => goTo('setup')}>
+          <h3 className="sectiontitle" style={{ margin: 0 }}><Ic as={SlidersHorizontal} />{t('Antes de empezar: configura tu partida')}</h3>
+          <p className="muted" style={{ margin: '0.3rem 0 0' }}>{t('Ajustes y sliders recomendados para que la simulación se parezca a la temporada real.')}</p>
+        </section>
+      )}
+
+      {/* The game first, and then what is due in your save */}
+      {playoffs ? <PlayoffCard franchise={franchise} schedule={schedule} rows={rows} playoffs={playoffs} onChange={onChange} onOpen={onOpenGameDay} onOpenBracket={onOpenBracket} />
+        : (first || next || isWhole(games)) && <GameDayCard franchise={franchise} schedule={schedule} onChange={onChange} onOpen={onOpenGameDay} />}
+      {seasonIsOver(franchise) && !(onPath && (run!.stage === 'playing' || run!.stage === 'waiting')) && <CloseSeasonCard franchise={franchise} onChange={onChange} />}
+      {!first && !playoffs && <UploadSchedule franchise={franchise} schedule={schedule} onChange={onChange} onOpenCalendar={() => setCalOpen(true)} />}
       {nextKey && (
         <div className="nexthint">
           <span className="nh-icon" aria-hidden>▶</span>
@@ -142,19 +162,6 @@ export default function Agenda({ franchise, onChange, mode, onModeChange, wide, 
           </p>
         </div>
       )}
-
-      {first && day <= OPENING_DAY && (
-        <section className="card clickable setuplink" onClick={() => goTo('setup')}>
-          <h3 className="sectiontitle" style={{ margin: 0 }}><Ic as={SlidersHorizontal} />{t('Antes de empezar: configura tu partida')}</h3>
-          <p className="muted" style={{ margin: '0.3rem 0 0' }}>{t('Ajustes y sliders recomendados para que la simulación se parezca a la temporada real.')}</p>
-        </section>
-      )}
-
-      {/* The game first, and then what is due in your save */}
-      {playoffs ? <PlayoffCard franchise={franchise} schedule={schedule} rows={rows} playoffs={playoffs} onChange={onChange} onOpen={onOpenGameDay} onOpenBracket={onOpenBracket} />
-        : (first || next || isWhole(games)) && <GameDayCard franchise={franchise} schedule={schedule} onChange={onChange} onOpen={onOpenGameDay} onOpenCalendar={() => setCalOpen(true)} />}
-      {seasonIsOver(franchise) && !(onPath && (run!.stage === 'playing' || run!.stage === 'waiting')) && <CloseSeasonCard franchise={franchise} onChange={onChange} />}
-      {!first && !playoffs && <UploadSchedule franchise={franchise} schedule={schedule} onChange={onChange} onOpenCalendar={() => setCalOpen(true)} />}
       <SyncPhotos franchise={franchise} schedule={schedule} onChange={onChange} />
       {pending && <PendingTasks franchise={franchise} onChange={onChange} day={day} pending={pending} index={moveIndex} hasGame={!!next} onOpen={onOpenMoves} />}
       <AdvisorCard franchise={franchise} onOpen={onOpenAdvisor} />
@@ -200,6 +207,7 @@ export default function Agenda({ franchise, onChange, mode, onModeChange, wide, 
 
       {calOpen && <SeasonCalendar franchise={franchise} schedule={schedule} onChange={onChange} onClose={() => setCalOpen(false)} />}
 
+      {!wide && synced && <p className="ag-foot">{synced}</p>}
     </>
   );
 }

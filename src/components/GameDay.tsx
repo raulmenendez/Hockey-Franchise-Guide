@@ -537,8 +537,8 @@ export function PlayoffCard({ franchise, schedule, rows, playoffs, onChange, onO
 }
 
 /** The game in the Agenda: header, the duels at a glance, a key and the next games. */
-export function GameDayCard({ franchise, schedule, onChange, onOpen, onOpenCalendar }: {
-  franchise: Franchise; schedule: Schedule; onChange: (f: Franchise) => void; onOpen: () => void; onOpenCalendar: () => void;
+export function GameDayCard({ franchise, schedule, onChange, onOpen }: {
+  franchise: Franchise; schedule: Schedule; onChange: (f: Franchise) => void; onOpen: () => void;
 }) {
   const m = useMatchup(franchise, schedule);
   const stars = useFranchiseIds(franchise);
@@ -547,10 +547,11 @@ export function GameDayCard({ franchise, schedule, onChange, onOpen, onOpenCalen
   if (!m.game) return <section className="card"><h2 style={{ marginTop: 0 }}>{t('Temporada regular terminada')}</h2><p className="muted">{t('Tu equipo ya ha jugado sus {n} partidos.', { n: GAMES })}</p></section>;
   const { ca, cb } = sideColors(m.me, m.rival);
   const shown = m.duels!.filter((d) => d.mine?.overall || d.theirs?.overall);
+  const today = m.game.date === m.day;
   return (
-    <section className="gdcard" aria-label="Game Day">
-      <MatchHeader franchise={franchise} m={m} label={gameLabel(m.game, m.day)}
-        action={<button onClick={onOpenCalendar}><Ic as={CalendarDays} />{t('Calendario')}</button>} />
+    // The day is right above, so the card opens with the headline: only a game of another day says when it is.
+    <section className={`gdcard gd-bare ${today && !m.resultOf(m.game) ? 'gd-today' : ''}`} aria-label="Game Day">
+      <MatchHeader franchise={franchise} m={m} label={today ? '' : gameLabel(m.game, m.day)} />
       <CardActions onPreview={onOpen} report={!!m.resultOf(m.game) && !!franchise.gameStats?.[gameKey(m.game)]} onNote={() => setScoring(true)} note={<><Ic as={PenLine} />{m.resultOf(m.game) ? t('Cambiar') : t('Resultado')}</>} />
       {(m.goalies!.mine || m.goalies!.theirs) && (
         <div className="gd-sp">

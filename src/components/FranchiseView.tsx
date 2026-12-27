@@ -12,15 +12,15 @@ import { isFirstSeason } from '../season';
 import { useNewRumors } from '../hooks/useNewRumors';
 import { hasLiveRumors } from '../rumors';
 import { inRealSeason, indexMoves, loadMoves, type MovesFile, type MovesSection } from '../moves';
-import { OPENING_DAY, loadSchedule, type Schedule } from '../schedule';
-import { ownCalendar } from '../mySchedule';
+import { OPENING_DAY, loadSchedule, seasonName, type Schedule } from '../schedule';
+import { ownCalendar, useSchedule } from '../mySchedule';
 import { newResults, useRealSeen } from '../realNews';
 import { navBadges, pendingMoves, type NavBadge } from '../badges';
 import { notify } from '../notices';
 import Badge from './Badge';
 import Notices from './Notices';
 import { leagueStars, pendingStarMoves } from '../stars';
-import { rivalTeams, teamColors } from '../league';
+import { myTeam, rivalTeams, teamColors } from '../league';
 import Agenda, { type HomeMode } from './Agenda';
 import AgendaResizer from './AgendaResizer';
 import GameSetup from './GameSetup';
@@ -28,6 +28,8 @@ import { GameDayPage } from './GameDay';
 import RealRosters from './RealRosters';
 import LogoImporter from './LogoImporter';
 import Standings, { showBracket } from './Standings';
+import TeamHero from './TeamHero';
+import { teamLine } from '../teamLine';
 import Header, { type Section, type Tab } from './Header';
 import MoveLog from './MoveLog';
 import { logChange } from '../log';
@@ -112,6 +114,12 @@ export default function FranchiseView({ franchise, onChange, saves, onOpenSave, 
     return () => { for (const k of Object.keys(vars)) root.removeProperty(k); };
   }, [tc?.color, tc?.color2]);
 
+  // Your team and how it is doing, for the header
+  const me = myTeam(franchise);
+  const calendar = useSchedule(franchise);
+  const line = useMemo(() => teamLine(franchise, (me && calendar?.[me.abbr]) || []), [franchise, calendar, me?.abbr]);
+  const [savesOpen, setSavesOpen] = useState(false);
+
   const agendaEl = <Agenda franchise={franchise} onChange={onChange} mode={home} onModeChange={setHome} wide={wide} goTo={go} onOpenBracket={openBracket} pending={follows && real?.moves ? pending : null} file={follows ? real?.moves ?? null : null} moveIndex={index} onOpenMoves={(section, pendingOnly) => openMoves(section, pendingOnly ? 'pending' : 'done')} onEvaluateTrade={() => openMoves('trades', 'trade')} onOpenAdvisor={() => openMoves('trades', 'advisor')} onOpenGameDay={() => go('gameday')} calendarSignal={calSignal} />;
 
   const navBtn = ({ id, short, icon }: (typeof BOTTOM)[number]) => (
@@ -120,9 +128,10 @@ export default function FranchiseView({ franchise, onChange, saves, onOpenSave, 
 
   return (
     <div className={`page hw hwbg ${wide ? 'layout-wide' : 'layout-narrow'}`}>
-      <Header franchise={franchise} onChange={onChange} saves={saves} onOpenSave={onOpenSave} onBack={onBack} onDelete={onDelete} wide={wide} tab={tab} go={go} sections={SECTIONS.filter((x) => x.id !== 'standings' || first)} badges={badges}
+      <Header line={line} savesOpen={savesOpen} onSavesOpen={setSavesOpen} franchise={franchise} onChange={onChange} saves={saves} onOpenSave={onOpenSave} onBack={onBack} onDelete={onDelete} wide={wide} tab={tab} go={go} sections={SECTIONS.filter((x) => x.id !== 'standings' || first)} badges={badges}
         strip={reality ? <RealityStripMeter r={reality} /> : !follows && <span className="muted">{t('Desde la segunda temporada, tu liga sigue su propio camino.')}</span>}
-        stripSide={reality && <RealityGapsButton r={reality} onOpen={() => setGapsOpen(true)} />} />
+        stripSide={reality && <RealityGapsButton r={reality} onOpen={() => setGapsOpen(true)} />}
+        hero={wide && tab === 'league' && me && <TeamHero key={me.id} team={me} line={line} season={seasonName(franchise.season)} onSeason={() => setSavesOpen(true)} />} />
       <div className="shell">
         <main className={`content ${wide ? '' : 'withnav'}`}>
           {tab === 'agenda' && !wide && <div className="agenda hw">{agendaEl}</div>}
@@ -139,7 +148,7 @@ export default function FranchiseView({ franchise, onChange, saves, onOpenSave, 
           {tab === 'data' && (
             <>
               <RealRosters franchise={franchise} onChange={onChange} />
-              <LogoImporter />
+              <LogoImporter myAbbr={me?.abbr} />
               <ImportExport franchise={franchise} onChange={onChange} />
             </>
           )}

@@ -4,7 +4,7 @@ import type { Franchise } from '../types';
 import { byDivision, myTeam, nickname, switchTeam, teamsOf } from '../league';
 import { downloadJson } from '../storage';
 import { APP_VERSION } from '../pwaUpdate';
-import { seasonName } from '../schedule';
+import { seasonName, wlo } from '../schedule';
 import { isFirstSeason } from '../season';
 import { t } from '../i18n';
 import { Ic } from './Icon';
@@ -19,6 +19,8 @@ import SaveInfo from './SaveInfo';
 import InstallButton from './InstallButton';
 import { Legal } from './SourcesDialog';
 import TeamBadge from './TeamBadge';
+import { TeamCrest, useHeroInView } from './TeamHero';
+import type { TeamLine } from '../teamLine';
 
 export type Tab = 'agenda' | 'trades' | 'signings' | 'retirements' | 'roster' | 'freeAgents' | 'draft' | 'photo' | 'data' | 'setup' | 'gameday' | /** The real league */ 'standings' | /** Yours, on a wide screen */ 'league' | 'log';
 
@@ -46,19 +48,25 @@ interface Props {
   /** PC: how close your league is to the real one, beside the season pill, and what is missing, over the agenda */
   strip: ReactNode;
   stripSide: ReactNode;
+  /** PC: the band of your team, on the first screen */
+  hero: ReactNode;
+  line: TeamLine;
+  savesOpen: boolean;
+  onSavesOpen: (open: boolean) => void;
 }
 
 const nameOf = (f: Franchise) => { const tm = myTeam(f); return tm ? nickname(tm) : f.team; };
 
 /**
- * Header like the basketball app's. Phone: menu, season pill and the cup (standings).
- * Tablet: the same plus the brand and the settings icon. PC: brand, sections and settings, and a strip
- * under it with the season pill and how close your league is to the real one.
+ * Phone: menu, your team (it opens your saves) and the cup (standings). Tablet: the same plus the settings
+ * icon. PC: your team, sections and settings, and a strip under it with how close your league is to the real one.
+ * While the big header of the first screen is in view, which already says the team, the bar only has the season
+ * (phones) or the name of the app (PC).
  */
-export default function Header({ franchise, onChange, saves, onOpenSave, onBack, onDelete, wide, tab, go, sections, badges, strip, stripSide }: Props) {
+export default function Header({ franchise, onChange, saves, onOpenSave, onBack, onDelete, wide, tab, go, sections, badges, strip, stripSide, hero, line, savesOpen, onSavesOpen }: Props) {
   const [drawer, setDrawer] = useState(false);
   const [settings, setSettings] = useState(false);
-  const [sheet, setSheet] = useState<'saves' | 'team' | null>(null);
+  const [sheet, setSheet] = useState<'team' | null>(null);
   const settingsRef = useRef<HTMLDivElement>(null);
   useEffect(() => { if (wide) setDrawer(false); }, [wide]);
   useEscape(settings, () => setSettings(false));
@@ -99,24 +107,33 @@ export default function Header({ franchise, onChange, saves, onOpenSave, onBack,
     </>
   );
 
-  const pill = (
-    <button className="tb-pill" onClick={() => setSheet('saves')} aria-haspopup="dialog" aria-label={t('Cambiar de partida ({team} · {season})', { team: nameOf(franchise), season: seasonName(franchise.season) })}>
-      <span>{nameOf(franchise)}</span><b>{seasonName(franchise.season)}</b><ChevronDown size={16} aria-hidden />
-    </button>
-  );
+  const over = useHeroInView();
+  const me = myTeam(franchise);
+  const season = seasonName(franchise.season);
+  const savesLabel = { onClick: () => onSavesOpen(true), 'aria-haspopup': 'dialog' as const, 'aria-label': t('Cambiar de partida ({team} · {season})', { team: nameOf(franchise), season }) };
+  const team = over
+    ? <div className="tb-center"><button className="tb-season" {...savesLabel}>{season}<ChevronDown size={16} aria-hidden /></button></div>
+    : (
+      <button className="tb-team" {...savesLabel}>
+        {me && <TeamCrest team={me} />}
+        <span><b>{nameOf(franchise)}</b><small>{season}{line.record && ` · ${wlo(line.record)}`}<ChevronDown size={14} aria-hidden /></small></span>
+      </button>
+    );
 
   return (
     <>
-      <header className="topbar">
+      <header className={`topbar ${over ? 'over-hero' : ''}`}>
+        <span className="slab" aria-hidden />
         <div className="topbar-in">
           {!wide && (
             <button className="tb-round" onClick={() => setDrawer(true)} aria-haspopup="dialog" aria-expanded={drawer} aria-label={t('Abrir menú')}><MenuIcon size={22} aria-hidden /></button>
           )}
-          <button className="tb-brand" onClick={() => go(wide ? 'trades' : 'agenda')}>
-            <small>Franchise Guide</small>
-            <b>Hockey</b>
-          </button>
-          {!wide && <div className="tb-center">{pill}</div>}
+          {wide && over ? (
+            <button className="tb-brand" onClick={() => go('trades')}>
+              <small>Franchise Guide</small>
+              <b>Hockey</b>
+            </button>
+          ) : team}
           {wide && (
             <nav className="topnav" aria-label={t('Secciones')}>
               {sections.map((x) => {
@@ -135,7 +152,7 @@ export default function Header({ franchise, onChange, saves, onOpenSave, onBack,
               <div className="tb-drop">
                 <nav aria-label={t('Ajustes')}>
                   {pages}
-                  {wide && <button className="mn-item" onClick={() => { close(); setSheet('saves'); }}><Ic as={FolderOpen} />{t('Tus partidas')}</button>}
+                  {wide && <button className="mn-item" onClick={() => { close(); onSavesOpen(true); }}><Ic as={FolderOpen} />{t('Tus partidas')}</button>}
                 </nav>
                 <div className="mn-prefs">{prefs}</div>
               </div>
@@ -145,12 +162,12 @@ export default function Header({ franchise, onChange, saves, onOpenSave, onBack,
             <button className={`tb-round ${tab === 'standings' ? 'on' : ''}`} onClick={() => go('standings')} aria-current={tab === 'standings' ? 'page' : undefined} aria-label={cupLabel} title={cupLabel}><Trophy size={20} aria-hidden /><Badge badge={badges.standings} /></button>
           )}
         </div>
-        <div className="tb-stripes" aria-hidden />
       </header>
+      {hero}
       {wide && (
         <div className="strip">
           <div className="strip-in">
-            <div className="strip-main">{pill}{strip}</div>
+            <div className="strip-main">{strip}</div>
             <div className="strip-side">{stripSide}</div>
           </div>
         </div>
@@ -164,12 +181,12 @@ export default function Header({ franchise, onChange, saves, onOpenSave, onBack,
           <div className="mn-prefs phoneonly">{prefs}</div>
         </Overlay>
       )}
-      {sheet === 'saves' && (
-        <Overlay className="sheet" label={t('Tus partidas')} onClose={() => setSheet(null)}>
-          <div className="mn-head"><h2>{t('Tus partidas')}</h2><CloseButton onClick={() => setSheet(null)} /></div>
+      {savesOpen && (
+        <Overlay className="sheet" label={t('Tus partidas')} onClose={() => onSavesOpen(false)}>
+          <div className="mn-head"><h2>{t('Tus partidas')}</h2><CloseButton onClick={() => onSavesOpen(false)} /></div>
           <div className="saves">
             {saves.map((f) => (
-              <button key={f.id} className="save" aria-current={f.id === franchise.id} style={{ borderLeftColor: myTeam(f)?.color }} onClick={() => { setSheet(null); if (f.id !== franchise.id) onOpenSave(f.id); }}>
+              <button key={f.id} className="save" aria-current={f.id === franchise.id} style={{ borderLeftColor: myTeam(f)?.color }} onClick={() => { onSavesOpen(false); if (f.id !== franchise.id) onOpenSave(f.id); }}>
                 <TeamBadge team={myTeam(f)} />
                 <SaveInfo save={f} />
                 {f.id === franchise.id && <span className="go"><Check size={20} aria-hidden /></span>}

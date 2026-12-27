@@ -1,4 +1,4 @@
-import { useSyncExternalStore } from 'react';
+import { useEffect, useSyncExternalStore } from 'react';
 import { defaultTeams, nickname } from './league';
 
 /**
@@ -6,18 +6,21 @@ import { defaultTeams, nickname } from './league';
  * (IndexedDB) and are never part of the app or the repository. Keyed by team abbreviation.
  */
 const DB_NAME = 'hfg-logos';
+/** The same logos at the size of the header, read one at a time. */
+const BIG_DB_NAME = 'hfg-logos-big';
 const STORE = 'logos';
 const MAX_LOGO_PX = 128;
+const BIG_LOGO_PX = 480;
 
 let logos: Record<string, string> = {};
 let loaded = false;
 const listeners = new Set<() => void>();
 const emit = () => listeners.forEach((l) => l());
 
-function openDb(): Promise<IDBDatabase> {
+function openDb(name = DB_NAME): Promise<IDBDatabase> {
   return new Promise((resolve, reject) => {
     if (typeof indexedDB === 'undefined') return reject(new Error('indexedDB'));
-    const req = indexedDB.open(DB_NAME, 1);
+    const req = indexedDB.open(name, 1);
     req.onupgradeneeded = () => {
       if (!req.result.objectStoreNames.contains(STORE)) req.result.createObjectStore(STORE);
     };
@@ -47,9 +50,9 @@ async function readAll(): Promise<Record<string, string>> {
   }
 }
 
-async function write(next: Record<string, string>): Promise<boolean> {
+async function write(next: Record<string, string>, name = DB_NAME): Promise<boolean> {
   try {
-    const db = await openDb();
+    const db = await openDb(name);
     await new Promise<void>((resolve, reject) => {
       const tx = db.transaction(STORE, 'readwrite');
       const store = tx.objectStore(STORE);
@@ -83,9 +86,51 @@ function subscribe(l: () => void) {
 /** All imported logos by team abbreviation (empty until the player imports a zip). */
 export const useLogos = () => useSyncExternalStore(subscribe, () => logos, () => logos);
 
+async function readBig(abbr: string): Promise<string | null> {
+  try {
+    const db = await openDb(BIG_DB_NAME);
+    return await new Promise((resolve, reject) => {
+      const tx = db.transaction(STORE, 'readonly');
+      const req = tx.objectStore(STORE).get(abbr);
+      tx.oncomplete = () => { db.close(); resolve((req.result as string | undefined) ?? null); };
+      tx.onerror = () => reject(tx.error);
+    });
+  } catch {
+    return null;
+  }
+}
+
+// The big logo of the last team asked for: null when it is not on this device (imported before there were big ones).
+let big: { abbr: string; of: Record<string, string>; src?: string | null } | null = null;
+function askBig(abbr: string) {
+  if (big?.abbr === abbr && big.of === logos) return;
+  const asked: typeof big = { abbr, of: logos };
+  big = asked;
+  void readBig(abbr).then((src) => { if (big === asked) { big = { ...asked, src }; emit(); } });
+}
+const bigOf = (abbr?: string) => (abbr && big?.abbr === abbr && big.of === logos ? big.src : undefined);
+
+/** Your team's logo for the header: the big one, or the small one while there is no other. */
+export function useBigLogo(abbr: string): string | undefined {
+  const small = useLogos()[abbr];
+  const src = useSyncExternalStore(subscribe, () => bigOf(abbr), () => undefined);
+  useEffect(() => { if (small) askBig(abbr); }, [abbr, small]);
+  return small && (src ?? small);
+}
+
+/** True when your team's logo was imported before the app kept the big one: importing the zip again brings it. */
+export function useLogoIsSmall(abbr?: string): boolean {
+  const small = useLogos()[abbr ?? ''];
+  const src = useSyncExternalStore(subscribe, () => bigOf(abbr), () => undefined);
+  useEffect(() => { if (abbr && small) askBig(abbr); }, [abbr, small]);
+  return !!small && src === null;
+}
+
 /** Keeps these logos in place of the ones there were: none of the previous zip stays. */
-export async function saveLogos(next: Record<string, string>): Promise<boolean> {
+export async function saveLogos(next: Record<string, string>, bigOnes: Record<string, string> = {}): Promise<boolean> {
   if (!(await write(next))) return false;
+  // Without room for the big ones the header uses the small one.
+  if (!(await write(bigOnes, BIG_DB_NAME))) await write({}, BIG_DB_NAME);
   logos = next;
   emit();
   return true;
@@ -93,6 +138,7 @@ export async function saveLogos(next: Record<string, string>): Promise<boolean> 
 
 export async function clearLogos(): Promise<void> {
   await write({});
+  await write({}, BIG_DB_NAME);
   logos = {};
   emit();
 }
@@ -131,23 +177,30 @@ export function teamFromFilename(name: string): string | null {
   return idx[trimmed] ?? null;
 }
 
-function blobToLogoDataUrl(blob: Blob): Promise<string> {
+/** The logo centred in a square, at each size. A vector one is drawn as big as it is asked for. */
+function blobToLogoDataUrls(blob: Blob, sizes: number[], vector: boolean): Promise<string[]> {
   return new Promise((resolve, reject) => {
     const url = URL.createObjectURL(blob);
     const img = new Image();
     img.onload = () => {
-      const scale = Math.min(1, MAX_LOGO_PX / Math.max(img.width || 1, img.height || 1));
-      const w = Math.max(1, Math.round((img.width || MAX_LOGO_PX) * scale));
-      const h = Math.max(1, Math.round((img.height || MAX_LOGO_PX) * scale));
-      const canvas = document.createElement('canvas');
-      canvas.width = MAX_LOGO_PX;
-      canvas.height = MAX_LOGO_PX;
-      const ctx = canvas.getContext('2d');
       URL.revokeObjectURL(url);
-      if (!ctx) return reject(new Error('canvas'));
-      ctx.imageSmoothingQuality = 'high';
-      ctx.drawImage(img, (MAX_LOGO_PX - w) / 2, (MAX_LOGO_PX - h) / 2, w, h);
-      resolve(canvas.toDataURL('image/png'));
+      const out: string[] = [];
+      for (const size of sizes) {
+        const fit = size / Math.max(img.width || 1, img.height || 1);
+        // Small pictures are not enlarged in their box, except in the big size, where the header sizes the box.
+        const scale = vector || size > MAX_LOGO_PX ? fit : Math.min(1, fit);
+        const w = Math.max(1, Math.round((img.width || size) * scale));
+        const h = Math.max(1, Math.round((img.height || size) * scale));
+        const canvas = document.createElement('canvas');
+        canvas.width = size;
+        canvas.height = size;
+        const ctx = canvas.getContext('2d');
+        if (!ctx) return reject(new Error('canvas'));
+        ctx.imageSmoothingQuality = 'high';
+        ctx.drawImage(img, (size - w) / 2, (size - h) / 2, w, h);
+        out.push(canvas.toDataURL('image/png'));
+      }
+      resolve(out);
     };
     img.onerror = () => { URL.revokeObjectURL(url); reject(new Error('image')); };
     img.src = url;
@@ -157,11 +210,12 @@ function blobToLogoDataUrl(blob: Blob): Promise<string> {
 export interface LogoImportResult { imported: number; skipped: string[]; error?: string }
 
 /** Reads every image of a zip whose file name matches a team. */
-export async function importLogosFromZip(file: File): Promise<{ logos: Record<string, string>; result: LogoImportResult }> {
+export async function importLogosFromZip(file: File): Promise<{ logos: Record<string, string>; big: Record<string, string>; result: LogoImportResult }> {
   const { BlobReader, ZipReader, BlobWriter } = await import('@zip.js/zip.js');
   const reader = new ZipReader(new BlobReader(file), { useWebWorkers: false });
   const entries = await reader.getEntries();
   const out: Record<string, string> = {};
+  const big: Record<string, string> = {};
   const skipped: string[] = [];
   for (const entry of entries) {
     if (entry.directory || !entry.getData) continue;
@@ -172,12 +226,13 @@ export async function importLogosFromZip(file: File): Promise<{ logos: Record<st
     const abbr = teamFromFilename(name);
     if (!abbr) { skipped.push(base); continue; }
     try {
-      const raw = await entry.getData(new BlobWriter(/\.svg$/i.test(name) ? 'image/svg+xml' : undefined));
-      out[abbr] = await blobToLogoDataUrl(raw);
+      const vector = /\.svg$/i.test(name);
+      const raw = await entry.getData(new BlobWriter(vector ? 'image/svg+xml' : undefined));
+      [out[abbr], big[abbr]] = await blobToLogoDataUrls(raw, [MAX_LOGO_PX, BIG_LOGO_PX], vector);
     } catch {
       skipped.push(base);
     }
   }
   await reader.close();
-  return { logos: out, result: { imported: Object.keys(out).length, skipped } };
+  return { logos: out, big, result: { imported: Object.keys(out).length, skipped } };
 }

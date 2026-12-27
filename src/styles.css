@@ -543,6 +543,9 @@ table.standings { width: 100%; border-collapse: collapse; }
 
 /* Game Day card and header, NBA style */
 .hw .gdcard { border-radius: 18px; }
+/* In the agenda the headline comes first: no puck, and no line at all over it for a game of today still to play */
+.gd-bare .gh .gh-top { min-height: 0; padding-top: 0.75rem; } .gd-bare .gh-when > svg, .gd-bare .gh-when:has(> span:empty), .gd-today .gh .gh-top { display: none; }
+.gd-today .gh .gh-head { padding-top: 0.9rem; }
 .hw .gd-sp { background: linear-gradient(90deg, color-mix(in srgb, var(--red) 6%, transparent), transparent 50%, color-mix(in srgb, var(--hw-navy) 6%, transparent)); }
 .mstrip { display: block; width: 100%; border: none; border-top: 1px solid var(--line); border-radius: 0; background: none; padding: 0.55rem 0.9rem 0.7rem; text-align: left; }
 /* Line by line: who wins each line and pair, then its players */
@@ -715,22 +718,17 @@ table.standings { width: 100%; border-collapse: collapse; }
 
 /* Header like the basketball app's: menu, season pill and cup on phones; sections as text tabs on PC.
    Sizes in px, so the text size setting doesn't push anything out of the bar. */
-.topbar { position: sticky; top: 0; z-index: 6; padding-top: env(safe-area-inset-top); background: var(--team-bg, var(--navy)); color: #fff; box-shadow: 0 1px 2px rgba(0, 0, 0, 0.15); }
-.topbar-in { max-width: 1440px; height: 56px; margin: 0 auto; padding: 0 12px; display: flex; align-items: center; gap: 8px; }
+.topbar { position: sticky; top: 0; z-index: 6; overflow-x: clip; padding-top: env(safe-area-inset-top); background: var(--team-bg, var(--navy)); color: #fff; box-shadow: 0 1px 2px rgba(0, 0, 0, 0.15); }
+.topbar-in { position: relative; max-width: 1440px; height: 60px; margin: 0 auto; padding: 0 12px; display: flex; align-items: center; gap: 8px; }
 .tb-round { flex: none; width: 40px; height: 40px; padding: 0; border-radius: 50%; border: 1px solid rgba(255, 255, 255, 0.2); background: rgba(255, 255, 255, 0.1); color: #fff; display: grid; place-items: center; }
 .tb-round:hover { background: rgba(255, 255, 255, 0.16); }
 .tb-round.on { background: var(--team-accent, #e8772e); border-color: var(--team-accent, #e8772e); color: var(--team-on-accent, #13233f); }
 .topbar button:focus-visible { outline: 2px solid var(--team-accent, #e8772e); outline-offset: 2px; }
-.tb-brand { display: none; flex: none; border: none; background: none; color: #fff; padding: 0; text-align: left; line-height: 1; }
+.tb-brand { flex: none; border: none; background: none; color: #fff; padding: 0; text-align: left; line-height: 1; }
 .tb-brand small { display: block; font-family: var(--f-cond); font-size: 11px; font-weight: 600; letter-spacing: 0.18em; text-transform: uppercase; color: var(--team-accent, #e8772e); }
 .tb-brand b { display: block; font-family: var(--f-disp); font-size: 18px; font-weight: 700; letter-spacing: -0.01em; margin-top: 3px; white-space: nowrap; }
 .tb-brand b span { font-weight: 500; opacity: 0.6; }
-.tb-center { flex: 1; min-width: 0; display: flex; justify-content: center; }
-.tb-pill { display: inline-flex; align-items: center; gap: 6px; min-width: 0; height: 40px; padding: 0 8px 0 12px; border-radius: 99px; border: 1px solid rgba(255, 255, 255, 0.2); background: rgba(255, 255, 255, 0.1); color: #fff; font-family: var(--f-cond); line-height: 1; white-space: nowrap; }
-.tb-pill:hover { background: rgba(255, 255, 255, 0.16); }
-.tb-pill span { min-width: 0; overflow: hidden; text-overflow: ellipsis; font-size: 15px; font-weight: 700; letter-spacing: 0.03em; text-transform: uppercase; color: color-mix(in srgb, var(--team-accent, #e8772e) 65%, #fff); }
-.tb-pill b { font-size: 19px; font-weight: 800; }
-.tb-pill svg { flex: none; }
+.tb-center { flex: 1; min-width: 0; display: flex; }
 .tb-settings { display: none; position: relative; }
 .topnav { flex: 1; min-width: 0; display: flex; align-items: stretch; gap: 14px; height: 100%; margin-left: 10px; font-family: var(--f-sans); }
 .topnav button { position: relative; border: none; border-radius: 0; background: none; color: rgba(255, 255, 255, 0.6); font-size: 13.5px; font-weight: 500; padding: 0 1px; white-space: nowrap; }
@@ -738,10 +736,70 @@ table.standings { width: 100%; border-collapse: collapse; }
 .topnav .nl-full { display: none; }
 @media (min-width: 1280px) { .topnav .nl-short { display: none; } .topnav .nl-full { display: inline; } }
 .topnav button.on::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 3px; border-radius: 3px 3px 0 0; background: var(--team-accent, #e8772e); }
-.tb-stripes { height: 4px; background: linear-gradient(to bottom, var(--team-accent, #e8772e) 0 50%, color-mix(in srgb, var(--team-accent, #e8772e) 45%, var(--team-bg, #13233f)) 50% 100%); }
-@media (min-width: 640px) { .topbar-in { padding: 0 24px; gap: 12px; } .tb-brand, .tb-settings { display: block; } }
-@media (min-width: 1024px) { .topbar-in { height: 64px; } }
+@media (min-width: 640px) { .topbar-in { padding: 0 24px; gap: 12px; } .tb-settings { display: block; } }
+@media (min-width: 1024px) { .topbar-in { height: 68px; } }
 @media (min-width: 1280px) { .topnav { gap: 28px; margin-left: 30px; } .topnav button { font-size: 14.4px; } }
+
+/* Your team in the bar and, on the first screen, in a big header under it. Its slanted block goes on into the bar,
+   so both lean from the line where they meet. */
+.slab { position: absolute; top: 0; bottom: 0; right: -30px; width: 104px; background: var(--team-slab, #e8772e); transform: skewX(-14deg); pointer-events: none; }
+.slab::before { content: ''; position: absolute; top: 0; bottom: 0; left: -15px; width: 6px; background: inherit; }
+.topbar .slab { transform-origin: bottom; }
+.topbar.over-hero { box-shadow: none; }
+.topbar.over-hero .slab { right: max(-17.5vw, -90px); width: min(60.7vw, 340px); }
+.topbar .tb-round:not(.on) { background: color-mix(in srgb, var(--team-bg, #13233f) 84%, #000); border-color: rgba(255, 255, 255, 0.35); }
+.crest { flex: none; object-fit: contain; filter: drop-shadow(0 0 0.8px #fff) drop-shadow(1.5px 0 0 #fff) drop-shadow(-1.5px 0 0 #fff) drop-shadow(0 1.5px 0 #fff) drop-shadow(0 -1.5px 0 #fff) drop-shadow(0 3px 6px rgba(0, 0, 0, 0.35)); }
+.crest-tile { border-radius: 12%; filter: drop-shadow(0 3px 6px rgba(0, 0, 0, 0.35)); }
+.crest-abbr { font-family: var(--f-cond); font-weight: 800; line-height: 1; filter: none; }
+.tb-season { flex: none; display: inline-flex; align-items: center; gap: 6px; height: 40px; padding: 0 10px 0 14px; border-radius: 99px; border: 1px solid rgba(255, 255, 255, 0.35); background: color-mix(in srgb, var(--team-bg, #13233f) 84%, #000); color: #fff; font-family: var(--f-cond); font-size: 19px; font-weight: 800; line-height: 1; white-space: nowrap; }
+.tb-team { flex: 1; min-width: 0; height: 100%; display: flex; align-items: center; gap: 11px; padding: 0 0 0 2px; border: none; border-radius: 0; background: none; color: #fff; text-align: left; }
+.tb-team .crest { width: 56px; height: 52px; }
+.tb-team .crest-abbr { display: grid; place-items: center; width: 50px; height: 42px; border: 2px solid #fff; border-radius: 10px; background: rgba(0, 0, 0, 0.2); font-size: 22px; }
+.tb-team > span:last-child { min-width: 0; }
+.tb-team b { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-family: var(--f-cond); font-size: 22px; font-weight: 800; line-height: 1; text-transform: uppercase; }
+.tb-team small { display: flex; align-items: center; gap: 4px; margin-top: 3px; font-size: 13px; font-weight: 500; line-height: 1.1; white-space: nowrap; }
+.teamhero { background: var(--team-bg, var(--navy)); color: #fff; }
+.th-id { position: relative; overflow: hidden; display: flex; align-items: center; min-height: 158px; padding: 0 16px; }
+.th-id .slab { right: max(-17.5vw, -90px); width: min(60.7vw, 340px); transform-origin: top; }
+.th-id .crest { position: absolute; right: max(-4.9vw, -20px); top: 0; width: min(47.5vw, 230px); height: 152px; }
+.th-id .crest-abbr { right: 3vw; top: 14px; width: auto; height: auto; font-size: min(34vw, 150px); letter-spacing: -0.02em; line-height: 0.9; color: var(--team-on-slab, #fff); }
+.th-text { position: relative; }
+.th-text small { display: block; font-size: 14px; color: rgba(255, 255, 255, 0.9); }
+.th-text h1 { margin: 4px 0 0; font-family: var(--f-cond); font-size: min(56px, 92vw / var(--len)); font-weight: 800; line-height: 0.93; letter-spacing: 0; text-transform: uppercase; white-space: pre-line; }
+.th-text p { margin: 9px 0 0; font-size: 15px; font-weight: 600; }
+/* Phones: edge to edge, right under the bar, with the day of the save inside */
+.agenda > .teamhero { margin: -1rem calc(50% - 50vw) 1rem; }
+.savecard.th-day { --hw-navy: color-mix(in srgb, var(--team-bg, #13233f) 78%, #000); --hw-orange: #fff; --hw-on-accent: var(--hw-navy); margin: 0; padding: 0.7rem 1rem 0.95rem; border-radius: 0; box-shadow: none; }
+.th-day > .sc-eyebrow { text-align: center; }
+.th-day :is(.sc-eyebrow, .sc-date small, .sc-intro p, .rail-stops button) { color: rgba(255, 255, 255, 0.86); }
+@media (min-width: 640px) {
+  .topbar:not(.over-hero) .slab { width: 172px; }
+  .agenda > .teamhero { margin-top: -1.25rem; }
+  .th-id { min-height: 176px; padding: 0 24px; }
+  .th-id .crest { right: 24px; height: 168px; } .th-id .crest-abbr { height: auto; }
+  .th-text h1 { font-size: 64px; }
+}
+@media (max-width: 379px) { .th-text p { font-size: 13px; } }
+.ag-foot { margin: 0.4rem 0 0; font-size: 0.8rem; color: var(--muted); text-align: center; }
+/* PC: a band between the bar and the strip, with the logo on the left */
+.topbar .tb-brand { position: relative; }
+@media (min-width: 1024px) {
+  .topbar .slab { display: none; }
+  .topbar .tb-team { flex: none; }
+  .th-wide { border-top: 1px solid rgba(255, 255, 255, 0.22); }
+  .th-wide .th-id { max-width: 1440px; min-height: 0; height: 132px; margin: 0 auto; gap: 1.75rem; padding: 0 2.5rem 0 250px; overflow: visible; }
+  .th-wide { overflow: hidden; }
+  .th-wide .slab { right: auto; left: -50vw; width: calc(50vw + 216px); transform-origin: center; }
+  .th-wide .slab::before { left: auto; right: -15px; }
+  .th-wide .crest { left: 26px; right: auto; top: 6px; width: 180px; height: 120px; }
+  .th-wide .crest-abbr { top: 24px; left: 30px; width: auto; font-size: 96px; }
+  .th-wide h1 { font-size: 56px; white-space: nowrap; }
+  .th-wide dl { display: flex; gap: 2.1rem; margin: 0 0 0 auto; text-align: center; }
+  .th-wide dl div { display: flex; flex-direction: column; }
+  .th-wide dd { margin: 0; font-family: var(--f-cond); font-size: 34px; font-weight: 800; line-height: 1; white-space: nowrap; } .th-wide dt { font-size: 13px; }
+  /* The column is as tall as the window under the bars: the band pushes its end out of sight */
+  .page:has(.th-wide) .agendascroll { padding-bottom: calc(2rem + 133px); }
+}
 
 /* Menu: drawer from the left on phones and tablets, panel under the settings icon from 640px */
 .modal.left { align-items: stretch; justify-content: flex-start; }
@@ -1531,9 +1589,6 @@ table.standings { width: 100%; border-collapse: collapse; }
 .strip-main { flex: 1; min-width: 0; display: flex; align-items: center; gap: 1.5rem; padding: 0 2rem; }
 .strip-side { flex: none; width: var(--agenda-w, 380px); padding: 0 1.1rem; border-left: 1px solid var(--line); }
 @media (min-width: 1280px) { .strip-main { padding: 0 2.5rem; } .strip-side { width: var(--agenda-w, 420px); } }
-.strip .tb-pill { flex: none; border-color: var(--line); background: var(--card); color: var(--text); }
-.strip .tb-pill:hover { background: var(--soft); }
-.strip .tb-pill span { color: var(--ink); }
 .rl-meter { flex: 1; min-width: 0; display: flex; align-items: center; gap: 1rem; --tone: #b42318; }
 .rl-meter.good { --tone: #067647; } .rl-meter.mid { --tone: #b54708; }
 [data-theme='dark'] .rl-meter.good { --tone: #32d583; } [data-theme='dark'] .rl-meter.mid { --tone: #f2b450; } [data-theme='dark'] .rl-meter.bad { --tone: #ef8a45; }
