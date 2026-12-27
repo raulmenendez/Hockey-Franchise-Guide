@@ -33,14 +33,14 @@ export interface MonthDay {
   };
 }
 
-const isHex = (c?: string): c is string => /^#[0-9a-f]{6}$/i.test(c ?? '');
+export const isHex = (c?: string): c is string => /^#[0-9a-f]{6}$/i.test(c ?? '');
 const rgb = (h: string) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
 const lum = (h: string) => {
   const [r, g, b] = rgb(h).map((v) => { const s = v / 255; return s <= 0.03928 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4; });
   return 0.2126 * r + 0.7152 * g + 0.0722 * b;
 };
 /** White or black, whichever reads better on that colour. */
-const inkOn = (c: string) => (1.05 / (lum(c) + 0.05) >= (lum(c) + 0.05) / 0.056 ? '#fff' : '#111');
+export const inkOn = (c: string) => (1.05 / (lum(c) + 0.05) >= (lum(c) + 0.05) / 0.056 ? '#fff' : '#111');
 const gap = (a: string, b: string) => { const [p, q] = [rgb(a), rgb(b)]; return Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]); };
 
 export function MonthCover({ team, eyebrow, month, facts, onClose, closeLabel }: { team: MonthTeam; eyebrow: string; month: string; facts: string[]; onClose: () => void; closeLabel: string }) {
