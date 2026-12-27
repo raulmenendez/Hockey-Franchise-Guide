@@ -70,13 +70,15 @@ export interface ResultSide {
   score?: number;
 }
 
-export function ResultTile({ away, home, me, status, note, video, open }: {
+export function ResultTile({ away, home, me, status, tag, note, video, open }: {
   away: ResultSide;
   home: ResultSide;
   /** Your team: its game stands out */
   me?: string | null;
   /** How it ended, or that it is still to be played */
   status?: string;
+  /** The same in short, on the colours: for the small tiles */
+  tag?: { text: string; title: string };
   /** Your result of the same game */
   note?: { text: string; same: boolean };
   video?: { href: string; label: string; /** For screen readers */ hint: string };
@@ -109,6 +111,7 @@ export function ResultTile({ away, home, me, status, note, video, open }: {
         {half(away, home, left)}
         {half(home, away, right)}
         {!played && <span className="ra-at" aria-hidden>@</span>}
+        {tag && <abbr className="ra-tag" title={tag.title}>{tag.text}</abbr>}
       </div>
       {note && <p className={`ra-note ${note.same ? 'same' : ''}`}>{note.text}</p>}
       {(status || video || open) && (
@@ -122,6 +125,7 @@ export function ResultTile({ away, home, me, status, note, video, open }: {
   );
 }
 
-export function ResultsGrid({ children }: { children: ReactNode }) {
-  return <div className="ra"><div className="ra-grid">{children}</div></div>;
+/** `compact`: two to a row on phones, for the list below your game. */
+export function ResultsGrid({ compact, children }: { compact?: boolean; children: ReactNode }) {
+  return <div className={`ra ${compact ? 'ra-small' : ''}`}><div className="ra-grid">{children}</div></div>;
 }

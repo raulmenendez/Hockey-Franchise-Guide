@@ -1,3 +1,5 @@
+import type { CSSProperties } from 'react';
+import { inkOn, isHex } from './SeasonMonth';
 import '../nextGames.css';
 
 interface NextGameProps {
@@ -13,18 +15,16 @@ interface NextGameProps {
 }
 
 /**
- * One of your next games with the rival's logo. Used only when some rival in the list has a logo:
- * otherwise each app shows its own small labels. Same file in the baseball, hockey and basketball apps.
+ * One of your next games: a tile in the rival's colours with its logo, like the days of the week in the header. Used only
+ * when some rival in the list has a logo: otherwise each app shows its own small labels. Same file in the baseball, hockey
+ * and basketball apps.
  */
 export default function NextGame({ abbr, name, color, color2, logo, away, date }: NextGameProps) {
+  const c = isHex(color) ? color : '#334155';
   return (
-    <span className="nx" title={name}>
-      <span className="nx-logo">
-        {logo
-          ? <img src={logo} alt="" draggable={false} />
-          : <span className="nx-chip" style={{ background: color ?? '#555', boxShadow: `inset 0 -2px 0 ${color2 ?? 'transparent'}` }} aria-hidden>{abbr}</span>}
-      </span>
-      <b className="nx-abbr">{away && <i>@</i>}{abbr}</b>
+    <span className="nx" title={name} style={{ '--c1': c, '--c2': isHex(color2) ? color2 : '#64748b', '--on': inkOn(c) } as CSSProperties}>
+      <span className="nx-art">{logo ? <img src={logo} alt="" draggable={false} /> : <i aria-hidden>{abbr}</i>}</span>
+      <b className="nx-abbr">{away && '@'}{abbr}</b>
       <span className="nx-date">{date}</span>
     </span>
   );
