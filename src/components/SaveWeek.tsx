@@ -1,5 +1,5 @@
 import { CalendarDays, ChevronDown, ChevronLeft, ChevronRight } from 'lucide-react';
-import { useMemo } from 'react';
+import { useMemo, type CSSProperties } from 'react';
 import { myTeam, nickname, teamByAbbr } from '../league';
 import { savedResult } from '../gameday';
 import { isKeyMove, type MoveIndex, type MovesFile } from '../moves';
@@ -12,7 +12,7 @@ import { useLogos } from '../logos';
 import { getLang, t } from '../i18n';
 import { Ic } from './Icon';
 import { playoffSteps } from './PlayoffRun';
-import TeamBadge from './TeamBadge';
+import { inkOn, isHex } from './SeasonMonth';
 
 const daysBetween = (a: string, b: string) => Math.round((Date.parse(b) - Date.parse(a)) / 86400000);
 /** Monday of that day's week. */
@@ -36,8 +36,11 @@ export default function SaveWeek({ franchise, schedule, shown, onShow, onOpenCal
     const m = new Map<string, { game: Game; result: Score | null }>();
     for (const game of games) m.set(game.date, { game, result: savedResult(franchise, game) });
     for (const game of playoffs?.games ?? []) m.set(game.date, { game, result: playoffs!.results[gameKey(game)] ?? null });
+    for (const { game } of playoffs?.upcoming ?? []) if (game && !m.has(game.date)) m.set(game.date, { game, result: null });
     return m;
   }, [franchise, games, playoffs]);
+  // The playoff games still to come, on their proposed days
+  const coming = useMemo(() => new Map((playoffs?.upcoming ?? []).map((g) => [g.date, g])), [playoffs]);
   const moveDays = useMemo(() => new Set((file?.moves ?? []).filter((m) => isKeyMove(m, moveIndex, me?.abbr)).map((m) => m.d)), [file, moveIndex, me?.abbr]);
   if (!me) return null;
 
@@ -63,15 +66,22 @@ export default function SaveWeek({ franchise, schedule, shown, onShow, onOpenCal
     const rival = mine && teamByAbbr(franchise, mine.game.rival);
     const place = mine && (mine.game.away ? t('Fuera') : t('Casa'));
     const score = r && `${won(r) ? t('G') : t('P')} ${r[0]}-${r[1]}`;
+    const next = coming.get(d);
+    // A playoff game with its rival still to be known
+    const open = !!next && !mine;
+    const maybe = !!next && !next.sure;
+    const c1 = isHex(rival?.color) ? rival.color : '#334155';
+    const style = (mine || open) && ({ '--c1': c1, '--c2': rival?.color2, '--ink': inkOn(c1) } as CSSProperties);
     const moves = moveDays.has(d);
-    const label = [d === today && t('Hoy'), longDate(d), mine && `${place}, ${rival ? nickname(rival) : mine.game.rival}`, score, moves && t('Movimientos reales')].filter(Boolean).join(' · ');
+    const label = [d === today && t('Hoy'), longDate(d), mine && `${place}, ${rival ? nickname(rival) : mine.game.rival}`, score, open && `${t('Playoffs')}, ${t('Por decidir')}`, maybe && t('Si hace falta'), moves && t('Movimientos reales')].filter(Boolean).join(' · ');
     return (
-      <button key={d} className={`wk-day ${d === shown ? 'on' : ''} ${d === today ? 'today' : ''}`} aria-pressed={d === shown} aria-label={label} onClick={() => onShow(d)}>
-        {/* The word only where it fits: on a phone, your day is the one with the ring */}
+      <button key={d} style={style || undefined} className={`wk-day ${mine || open ? 'game' : ''} ${maybe ? 'maybe' : ''} ${d === shown ? 'on' : ''} ${d === today ? 'today' : ''}`} aria-pressed={d === shown} aria-label={label} onClick={() => onShow(d)}>
+        {/* The word only where it fits: on a phone, your day is the one with its number on white */}
         <small>{d === today && <span className="wk-word">{t('Hoy')}</span>}<span className="wk-letter">{dayLetter(d)}</span></small>
         <b>{Number(d.slice(8))}</b>
-        {mine && <span className={`wk-rival ${logos[mine.game.rival] ? 'logo' : ''}`}><TeamBadge team={rival} size="sm" /></span>}
-        {mine && <span className="wk-note">{score ?? place}</span>}
+        {mine && (logos[mine.game.rival] ? <img className="wk-logo" src={logos[mine.game.rival]} alt="" draggable={false} /> : <span className="wk-abbr">{mine.game.rival}</span>)}
+        {mine && <span className={`wk-note ${r ? (won(r) ? 'w' : 'l') : ''}`}>{score ?? place}</span>}
+        {open && <span className="wk-abbr">?</span>}
         {moves && <i className="wk-moves" title={t('Movimientos reales')} />}
       </button>
     );

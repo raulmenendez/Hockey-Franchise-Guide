@@ -88,9 +88,11 @@ export default function Agenda({ franchise, onChange, mode, onModeChange, shown,
 
   // Another day: what you and the league did or will do then, without moving the save
   if (shown !== day) {
-    const own = playoffs?.games.find((g) => g.date === shown);
-    const game = own ?? games.find((g) => g.date === shown);
-    const idle = !game && (first || isWhole(games));
+    const planned = games.find((g) => g.date === shown);
+    const coming = planned ? undefined : playoffs?.upcoming.find((g) => g.date === shown);
+    const own = playoffs?.games.find((g) => g.date === shown) ?? coming?.game;
+    const game = own ?? planned;
+    const idle = !game && !coming && (first || isWhole(games));
     return (
       <>
         {top}
@@ -102,6 +104,7 @@ export default function Agenda({ franchise, onChange, mode, onModeChange, shown,
           {shown > day ? <button className="ag-go" onClick={() => onAdvance(shown)}>{t('Avanzar aquí')}</button> : <button onClick={() => onShow(null)}>{t('Volver a hoy')}</button>}
         </section>
         {game && <DayGameCard key={shown} franchise={franchise} schedule={schedule} rows={rows} playoffs={own && playoffs} game={game} onChange={onChange} onOpen={() => onOpenGameDay(gameKey(game))} />}
+        {coming && !coming.game && <p className="ag-coming"><b>{t('Playoffs')}</b> · {t('Por decidir')}{!coming.sure && ` · ${t('Si hace falta')}`}</p>}
         {league}
       </>
     );
