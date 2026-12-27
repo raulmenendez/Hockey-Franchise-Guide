@@ -1,0 +1,87 @@
+/* The month of the season with your rivals in their colours (SeasonMonth.tsx). The same file in the three apps. */
+.sm {
+  --sm-card: #fffdf8; --sm-text: #13233f; --sm-muted: #5f6677; --sm-line: #e4dac6; --sm-soft: #faf6ee;
+  --sm-bg: var(--hero-bg, var(--team-bg, #13233f)); --sm-slab: var(--hero-slab, var(--team-slab, #e8772e));
+  --sm-cond: 'Barlow Condensed', 'Arial Narrow', system-ui, sans-serif;
+  color: var(--sm-text);
+}
+[data-theme='dark'] .sm, .dark .sm { --sm-card: #17243a; --sm-text: #f4e9d4; --sm-muted: #9aa5ba; --sm-line: #2a3a57; --sm-soft: #0e1828; }
+/* A white edge keeps the logo apart from a background of its own colour. */
+.sm-logo { display: block; object-fit: contain; filter: drop-shadow(1px 0 0 #fff) drop-shadow(-1px 0 0 #fff) drop-shadow(0 1px 0 #fff) drop-shadow(0 -1px 0 #fff); }
+
+/* Sheet: the cover goes from edge to edge */
+.sm-sheet.sm-sheet.sm-sheet { padding: 0 0 calc(env(safe-area-inset-bottom) + 0.25rem); overflow-x: hidden; }
+.sm-close-row { position: sticky; top: 0; z-index: 5; height: 0; }
+.sm .sm-close { position: absolute; top: 8px; right: 8px; display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 50%; background: rgba(0, 0, 0, 0.55); color: #fff; cursor: pointer; }
+.sm-hero { position: relative; overflow: hidden; display: flex; align-items: center; min-height: 122px; padding: 10px 16px; background: var(--sm-bg); color: #fff; }
+.sm-slab { position: absolute; top: 0; bottom: 0; right: max(-17.5vw, -90px); width: min(60.7vw, 270px); background: var(--sm-slab); transform: skewX(-14deg); transform-origin: top; pointer-events: none; }
+.sm-slab::before { content: ''; position: absolute; top: 0; bottom: 0; left: -15px; width: 6px; background: inherit; }
+.sm-crest { position: absolute; top: 11px; right: min(12vw, 50px); width: min(26vw, 108px); height: 100px; }
+.sm-words { position: relative; }
+.sm-hero .sm-words small { display: block; margin: 0; font-size: 14px; font-weight: 400; line-height: 1.3; letter-spacing: 0; text-transform: none; color: #fff; }
+.sm-hero .sm-words h2 { margin: 2px 0 4px; font-family: var(--sm-cond); font-size: min(46px, 98vw / var(--len)); font-weight: 800; line-height: 0.95; letter-spacing: 0; text-transform: uppercase; color: #fff; }
+.sm-hero .sm-words p { display: flex; flex-direction: column; margin: 0; font-size: 14px; font-weight: 600; line-height: 1.3; color: #fff; }
+.sm-hero .sm-words p span { white-space: nowrap; }
+.sm-months { display: flex; gap: 2px; overflow-x: auto; padding: 5px 8px; scrollbar-width: none; background: color-mix(in srgb, var(--sm-bg) 76%, #000); }
+.sm-months::-webkit-scrollbar { display: none; }
+.sm .sm-months button { flex: 1 0 60px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; height: 46px; padding: 0; border: 0; border-radius: 9px; background: none; color: #fff; font-family: var(--sm-cond); font-size: 18px; font-weight: 800; line-height: 1; text-transform: uppercase; cursor: pointer; }
+.sm-months small { font-family: var(--sm-cond); font-size: 12.5px; font-weight: 600; line-height: 1; letter-spacing: 0; text-transform: none; white-space: nowrap; }
+.sm .sm-months button:hover { background: rgba(255, 255, 255, 0.14); }
+.sm .sm-months button.on { background: #fff; color: #14213d; }
+
+.sm-cols > div { padding: 10px 12px 0; }
+.sm-cols > div + div { padding-bottom: 12px; }
+.sm-grid { container-type: inline-size; }
+.sm-days { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; }
+.sm-wd { height: 17px; font-size: 12px; font-weight: 600; line-height: 1.2; text-align: center; color: var(--sm-muted); }
+.sm .sm-day { position: relative; overflow: hidden; min-width: 0; height: 72px; padding: 0; border: 0; border-radius: 10px; background: var(--sm-soft); color: var(--sm-muted); cursor: pointer; }
+.sm .sm-day:disabled { opacity: 0.35; cursor: default; }
+.sm-day > b { position: absolute; z-index: 2; left: 3px; top: 3px; padding: 2px 3px; border-radius: 5px; font-family: var(--sm-cond); font-size: 15px; font-weight: 800; line-height: 1; }
+/* The day your save is on */
+.sm-day.save > b, .sm-key.save { background: var(--sm-bg); color: #fff; box-shadow: 0 0 0 1.5px #fff; }
+.sm .sm-day.game { background: var(--c1); color: var(--ink); }
+.sm-day.game::before { content: ''; position: absolute; top: 0; bottom: 0; right: -14px; width: 24px; background: var(--c2); transform: skewX(-14deg); }
+.sm-day .sm-chip { position: absolute; z-index: 2; right: 3px; top: 3px; padding: 1px 3px 2px; border-radius: 4px; background: rgba(0, 0, 0, 0.68); color: #fff; font-family: var(--sm-cond); font-size: 12.5px; font-weight: 700; line-height: 1; }
+.sm-day .sm-logo { position: absolute; left: 50%; top: 19px; width: 40px; max-width: 86%; height: 33px; transform: translateX(-50%); }
+.sm-abbr { position: absolute; left: 0; right: 0; top: 25px; font-family: var(--sm-cond); font-size: 20px; font-weight: 800; line-height: 1; text-align: center; }
+.sm-foot { position: absolute; left: 0; right: 0; bottom: 0; padding: 2px 0 3px; border-top: 1px solid rgba(255, 255, 255, 0.55); background: #3f4654; color: #fff; font-family: var(--sm-cond); font-size: 13px; font-weight: 700; line-height: 1; white-space: nowrap; text-align: center; font-variant-numeric: tabular-nums; }
+.sm .sm-foot.w { background: #067647; color: #fff; } .sm .sm-foot.l { background: #b42318; color: #fff; }
+.sm-marks { position: absolute; z-index: 2; left: 50%; bottom: 8px; display: flex; gap: 5px; transform: translateX(-50%); }
+/* With a game, the marks go over its strip */
+.game .sm-marks { left: 4px; bottom: 20px; flex-direction: column; gap: 2px; transform: none; }
+.sm-star { display: block; width: 15px; height: 15px; padding: 2px; border-radius: 50%; background: #ffd34d; color: #14213d; }
+.sm-dot { display: block; width: 8px; height: 8px; border-radius: 50%; background: #ffd34d; box-shadow: 0 0 0 1.5px rgba(0, 0, 0, 0.6); }
+.sm-dot.late { background: #dc2626; box-shadow: 0 0 0 1.5px #fff; }
+.sm .sm-day:focus-visible { outline: none; box-shadow: 0 0 0 2px var(--sm-card), 0 0 0 4.5px #3b82f6; }
+.sm .sm-day.sel { box-shadow: 0 0 0 2px var(--sm-card), 0 0 0 4.5px var(--sm-text); }
+@container (max-width: 455px) { .sm-foot.long i { display: none; } .sm-foot.long { font-size: 12px; } }
+@container (max-width: 330px) { .sm-days { gap: 3px; } .sm-foot { font-size: 12px; letter-spacing: -0.01em; } .sm-foot.long { font-size: 11px; } .sm-day > b { font-size: 14px; left: 1px; } .sm-day .sm-chip { right: 1px; font-size: 11px; } }
+.sm-foot i { font-style: normal; }
+.sm-legend { display: flex; flex-wrap: wrap; gap: 4px 14px; margin: 9px 2px 0; font-size: 12.5px; color: var(--sm-muted); }
+.sm-legend span { display: inline-flex; align-items: center; gap: 5px; }
+.sm-key { font-style: normal; display: inline-grid; place-items: center; min-width: 17px; height: 17px; padding: 0 3px; border-radius: 5px; font-family: var(--sm-cond); font-size: 12px; font-weight: 800; line-height: 1; }
+
+/* The game of the day picked: your colour against the rival's */
+.sm-match { position: relative; overflow: hidden; isolation: isolate; display: flex; align-items: center; justify-content: space-between; height: 76px; margin: 6px 0; padding: 0 14px; border-radius: 12px; background: var(--mine); }
+.sm-match::before { content: ''; position: absolute; z-index: -1; top: 0; bottom: 0; left: 50%; right: -30px; background: var(--theirs); border-left: 5px solid var(--sm-card); transform: skewX(-14deg); }
+.sm-match .sm-logo { width: 66px; height: 58px; }
+.sm-match > b { font-family: var(--sm-cond); font-size: 34px; font-weight: 800; line-height: 1; }
+.sm-match > .sm-vs { position: absolute; left: 50%; top: 50%; padding: 6px 10px; border-radius: 4px; background: var(--sm-card); color: var(--sm-text); font-size: 18px; transform: translate(-50%, -50%) skewX(-14deg); white-space: nowrap; }
+
+@media (max-width: 374px) { .sm-hero { min-height: 104px; } .sm-crest { height: 86px; } .sm-cols > div { padding-inline: 8px; } }
+/* Room for the month and the day side by side */
+@media (min-width: 1000px) {
+  .sm-sheet.sm-sheet.sm-sheet { max-width: 940px; padding: 0; }
+  .sm-cols { display: grid; grid-template-columns: minmax(0, 1fr) 340px; }
+  .sm-cols > div { padding: 14px 18px 18px; }
+  .sm-cols > div + div { padding: 16px 18px 18px; border-left: 1px solid var(--sm-line); background: var(--sm-soft); }
+  .sm-hero { padding-inline: 22px; }
+  .sm-hero .sm-words p { flex-direction: row; gap: 1em; }
+  .sm-slab { width: 330px; right: -72px; }
+  .sm-crest { right: 70px; }
+  .sm-months { padding-inline: 18px; }
+  .sm .sm-day { height: 76px; }
+  .sm-day .sm-logo { top: 12px; width: 52px; height: 42px; }
+  .sm-abbr { top: 22px; font-size: 26px; }
+  .sm-foot, .sm-foot.long { font-size: 14px; }
+}
