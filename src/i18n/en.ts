@@ -1459,6 +1459,10 @@ export const EN: Record<string, string> = {
   'Las historias de toda la liga empiezan cuando cada equipo lleva {n} partidos.': 'The stories of the whole league start once every team has played {n} games.',
   'Con la clasificación de tu partida del {date}.': 'With the standings of your save on {date}.',
   'Las flechas comparan con la del {date}.': 'The arrows compare with the ones on {date}.',
-  'Las flechas saldrán cuando leas otra clasificación unos días después.': 'The arrows will show once you read other standings a few days later.',
+  'Las flechas y la progresión de los equipos salen de comparar las clasificaciones que leas: con otra dentro de unos días empezarás a verlas.': 'The arrows and the progress of the teams come from comparing the standings you read: read them again in a few days to start seeing them.',
+  'La progresión': 'The progress',
+  'Puesto en la división en cada clasificación que has leído. Toca un equipo para seguirlo.': 'Place in the division in every standings you have read. Tap a team to follow it.',
+  'Conferencia y división': 'Conference and division',
+  '{date}: {team}, {place}.º con {pts} puntos': '{date}: {team}, no. {place} with {pts} points',
   'Con fotos de Box Scores (Entire League) hay también rachas de los demás equipos.': 'Photos of Box Scores (Entire League) also bring the streaks of the other teams.',
 };

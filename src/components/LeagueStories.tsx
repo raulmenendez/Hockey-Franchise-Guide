@@ -8,6 +8,7 @@ import { ownCalendar } from '../mySchedule';
 import { shortDate, type Schedule } from '../schedule';
 import { teamTheme } from '../teamTheme';
 import type { Franchise, Rec } from '../types';
+import DivisionTracks from './DivisionTracks';
 import TeamBadge from './TeamBadge';
 
 /** Races shown before unfolding the rest. */
@@ -29,7 +30,7 @@ export default function LeagueStories({ franchise, schedule, rows, ovrs, onPower
     missing.length > 0 && t('Faltan equipos por leer: {teams}. Con la clasificación entera salen todas las historias y las carreras.', { teams: names }),
     page.young && t('Las historias de toda la liga empiezan cuando cada equipo lleva {n} partidos.', { n: MIN_GAMES }),
     date && t('Con la clasificación de tu partida del {date}.', { date: shortDate(date) }),
-    since ? t('Las flechas comparan con la del {date}.', { date: shortDate(since) }) : t('Las flechas saldrán cuando leas otra clasificación unos días después.'),
+    since ? t('Las flechas comparan con la del {date}.', { date: shortDate(since) }) : t('Las flechas y la progresión de los equipos salen de comparar las clasificaciones que leas: con otra dentro de unos días empezarás a verlas.'),
     !ownCalendar(franchise) && !Object.keys(franchise.leagueResults ?? {}).length && t('Con fotos de Box Scores (Entire League) hay también rachas de los demás equipos.'),
   ].filter(Boolean) : [];
   return (
@@ -74,6 +75,7 @@ export default function LeagueStories({ franchise, schedule, rows, ovrs, onPower
           )}
         </section>
       )}
+      {page.tracks.length > 0 && <DivisionTracks franchise={franchise} tracks={page.tracks} me={me} />}
       {notes.length > 0 && <p className="st-note">{notes.join(' ')}</p>}
     </div>
   );

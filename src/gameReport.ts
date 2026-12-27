@@ -5,8 +5,9 @@ import { cap, cityOf, lastOnes, placeLine, placeOf, runs, score, word, type Play
 import { nickname, type LeagueTeam } from './league';
 import { isWhole, ownCalendar } from './mySchedule';
 import { nextStretch } from './nextStretch';
+import { progress, rowsAfter } from './progress';
 import { toRecord } from './realLeague';
-import { gameKey, played, record, wlo, won, type Game, type Schedule } from './schedule';
+import { addDays, gameKey, played, points, record, wlo, won, type Game, type Schedule } from './schedule';
 import type { Franchise, GameStats, Rec, Score } from './types';
 
 export interface ReportPart { title: string; text: string; /** Your last results, up to this game */ last?: Score[]; /** The next ones */ next?: Game[] }
@@ -133,11 +134,26 @@ export function gameReport(f: Franchise, x: {
   const whole = !ownCalendar(f) || isWhole(games);
   const latest = !after.some((g) => resultOf(g));
   // The standings are today's: they only go with your last game.
-  const row = latest ? x.rows?.[me.abbr] : undefined;
+  // For an earlier one, the ones you read when you had played no other since.
+  const then = !latest && whole ? rowsAfter(f, me.abbr, before.length + 1) : undefined;
+  const table = latest ? x.rows : then?.rows;
+  const row = table?.[me.abbr];
   const balance = row?.some((n) => n > 0) ? toRecord(row) : whole && list.length === before.length + 1 ? record(list.map((p) => p.game), (g) => (g === game ? r : resultOf(g))) : undefined;
   if (balance && played(balance) > 1) leaves.push(tx(`Su balance queda en ${wlo(balance).replace(/-/g, '\u2011')}.`, `Their record is now ${wlo(balance).replace(/-/g, '\u2011')}.`));
-  const spot = row && placeOf(x.teams, me, Object.entries(x.rows!).map(([abbr, y]) => ({ abbr, ...toRecord(y) })));
-  if (spot) leaves.push(placeLine(spot, false));
+  const spot = row && placeOf(x.teams, me, Object.entries(table!).map(([abbr, y]) => ({ abbr, ...toRecord(y) })));
+  const moves = progress(f, x.teams, table, latest ? f.currentDate ?? addDays(game.date, 1) : then?.date ?? game.date);
+  const climb = spot && moves.climb(me.abbr);
+  if (spot) leaves.push(climb ? climb.text : placeLine(spot, false));
+  const other = table?.[game.rival];
+  if (spot && other && rival?.league === me.league && rival.division === me.division) {
+    const lead = points(toRecord(row!)) - points(toRecord(other));
+    const n = Math.abs(lead);
+    const pts = tx(n === 1 ? 'un punto' : `${n} puntos`, n === 1 ? 'one point' : `${n} points`);
+    leaves.push(!lead ? tx(`En la división están empatados a puntos con los ${them}.`, `They are level on points with the ${them} in the division.`)
+      : lead > 0 ? tx(`En la división sacan ${pts} a los ${them}.`, `They are ${pts} ahead of the ${them} in the division.`) : tx(`En la división tienen a los ${them} a ${pts}.`, `They are ${pts} behind the ${them} in the division.`));
+  }
+  const news = moves.playoffs(me.abbr) ?? moves.pace(me.abbr);
+  if (news) leaves.push(news.text);
   const met = before.filter((g) => g.rival === game.rival);
   if (whole && met.length && met.every((g) => resultOf(g))) {
     const wins = met.filter((g) => won(resultOf(g)!)).length + Number(win), n = met.length + 1;
