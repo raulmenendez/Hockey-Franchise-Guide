@@ -5,6 +5,7 @@ import { byDivision, myTeam, nickname, switchTeam, teamsOf } from '../league';
 import { downloadJson } from '../storage';
 import { APP_VERSION } from '../pwaUpdate';
 import { seasonName } from '../schedule';
+import { isFirstSeason } from '../season';
 import { t } from '../i18n';
 import { Ic } from './Icon';
 import { badgeLabel, type NavBadges } from '../badges';
@@ -19,7 +20,7 @@ import InstallButton from './InstallButton';
 import { Legal } from './SourcesDialog';
 import TeamBadge from './TeamBadge';
 
-export type Tab = 'agenda' | 'trades' | 'signings' | 'retirements' | 'roster' | 'freeAgents' | 'draft' | 'photo' | 'data' | 'setup' | 'gameday' | 'standings' | 'log';
+export type Tab = 'agenda' | 'trades' | 'signings' | 'retirements' | 'roster' | 'freeAgents' | 'draft' | 'photo' | 'data' | 'setup' | 'gameday' | /** The real league */ 'standings' | /** Yours, on a wide screen */ 'league' | 'log';
 
 export interface Section {
   id: Tab;
@@ -68,7 +69,9 @@ export default function Header({ franchise, onChange, saves, onOpenSave, onBack,
     return () => document.removeEventListener('pointerdown', onDown);
   }, [settings]);
 
-  const cupLabel = badges.standings ? `${t('Liga')}, ${badgeLabel(badges.standings)}` : t('Liga');
+  // From the second season on there is no real league to follow.
+  const later = !isFirstSeason(franchise);
+  const cupLabel = badges.standings ? `${t('Liga real')}, ${badgeLabel(badges.standings)}` : t('Liga real');
   const close = () => { setDrawer(false); setSettings(false); };
   const item = (id: Tab, icon: typeof Trophy, label: string) => (
     <button key={id} className={`mn-item ${tab === id ? 'on' : ''}`} aria-current={tab === id ? 'page' : undefined} onClick={() => { close(); go(id); }}>
@@ -138,7 +141,7 @@ export default function Header({ franchise, onChange, saves, onOpenSave, onBack,
               </div>
             )}
           </div>
-          {!wide && (
+          {!wide && !later && (
             <button className={`tb-round ${tab === 'standings' ? 'on' : ''}`} onClick={() => go('standings')} aria-current={tab === 'standings' ? 'page' : undefined} aria-label={cupLabel} title={cupLabel}><Trophy size={20} aria-hidden /><Badge badge={badges.standings} /></button>
           )}
         </div>
@@ -156,7 +159,7 @@ export default function Header({ franchise, onChange, saves, onOpenSave, onBack,
       {drawer && (
         <Overlay className="drawer" label={t('Menú')} onClose={() => setDrawer(false)}>
           <div className="mn-head"><h2>{t('Menú')}</h2><CloseButton onClick={() => setDrawer(false)} /></div>
-          <nav aria-label={t('Menú')}>{item('standings', Trophy, t('Liga'))}{pages}</nav>
+          <nav aria-label={t('Menú')}>{!later && item('standings', Trophy, t('Liga real'))}{pages}</nav>
           {/* Phones only: from 640px these are behind the settings icon of the header */}
           <div className="mn-prefs phoneonly">{prefs}</div>
         </Overlay>

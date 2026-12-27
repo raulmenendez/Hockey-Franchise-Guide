@@ -199,7 +199,7 @@ export function boardAfter(v: SeasonView, goal: SeasonGoal, n: number): NewsPart
       : left === 0 ? tx(`Se quedan en ${ptsWord(have)} de los ${before.points} que les pidieron.`, `They end with ${ptsWord(have)} of the ${before.points} they were asked for.`)
       : tx(`Llevan ${have} de los ${before.points} puntos que les piden, y ${left === 1 ? 'queda un partido' : `quedan ${word(left)} partidos`}.`, `They have ${have} of the ${before.points} points they are asked for, with ${left === 1 ? 'one game' : `${word(left)} games`} left.`));
   }
-  if (before?.exam && left === 0) texts.push(tx(`Era el partido de ${examName(before.exam)}: la directiva está ${moodName(is.mood).toLowerCase()}.`, `It was the game of ${examName(before.exam)}: the board is ${moodName(is.mood).toLowerCase()}.`));
+  if (before?.exam && left === 0) texts.push(tx(`Llega ${examName(before.exam)} y la directiva está ${moodName(is.mood).toLowerCase()}.`, `It is time for ${examName(before.exam)}, and the board is ${moodName(is.mood).toLowerCase()}.`));
   if (!texts.length) texts.push(tx(`El objetivo sigue siendo ${goalText(goal.id).short}.`, `The goal is still to ${goalText(goal.id).short}.`));
   return {
     label: tx('La directiva', 'The board'), mood: is.mood, text: texts.join(' '),

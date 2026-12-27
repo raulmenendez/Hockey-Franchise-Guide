@@ -846,14 +846,6 @@ table.standings { width: 100%; border-collapse: collapse; }
 @media (max-width: 420px) { .st-power th { letter-spacing: 0.02em; } }
 @media (max-width: 374px) { .st-table .xsoff { display: none; } }
 /* Your save (team colour) or the real league (always blue): the two buttons on top and what belongs to each. */
-.st-worlds { display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem; margin-bottom: 0.75rem; }
-.st-worlds button { display: flex; align-items: center; gap: 0.6rem; min-width: 0; min-height: 3.5rem; padding: 0.4rem 0.75rem; border: 2px solid var(--line); border-radius: 16px; background: var(--card); color: var(--text); text-align: left; }
-.st-worlds svg { flex: none; } .st-worlds button > span { min-width: 0; line-height: 1.25; }
-.st-worlds b, .st-worlds small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .st-worlds b { font-size: 0.92rem; } .st-worlds small { font-size: 0.74rem; opacity: 0.85; }
-.st-worlds .on { border-color: var(--hw-navy); background: var(--hw-navy); color: #fff; } [data-theme='dark'] .st-worlds .on:not(.real) { border-color: var(--hw-orange); }
-.st-worlds .real.on { border-color: #0369a1; background: #0369a1; color: #fff; }
-@media (max-width: 359px) { .st-worlds svg { display: none; } }
-.st-worlds .lbl { display: flex; align-items: center; gap: 0.4rem; } .st-worlds .nbadge { flex: none; }
 .st-real { --page-bg: #eaf5fc; padding: 0 0.75rem 0.1rem; border: 1px solid #bae6fd; border-radius: 16px; background: var(--page-bg); }
 [data-theme='dark'] .st-real { --page-bg: #10273c; border-color: rgba(14, 165, 233, 0.3); }
 .st-real .sectabs { border-radius: 16px 16px 0 0; } .st-real .st-views { border-bottom-color: #bae6fd; } .st-real .st-views button.on { border-bottom-color: #0369a1; color: #075985; }
@@ -894,7 +886,7 @@ table.standings { width: 100%; border-collapse: collapse; }
 .rc-mine.same { color: #079455; }
 .st-more { width: 100%; margin-top: 0.6rem; border: none; background: none; color: var(--ink); font-weight: 700; font-size: 0.85rem; text-align: left; padding: 0.2rem 0; }
 /* your league (simulated), as in the basketball app */
-.st-tools { display: flex; gap: 0.4rem; flex: none; }
+.st-tools { display: flex; gap: 0.4rem; flex: none; } .standings-page.ag-full { margin-top: -0.75rem; } .ag-full .st-tools { flex-direction: row; justify-content: flex-end; margin-bottom: 0.75rem; }
 .st-edit tbody tr { cursor: pointer; }
 .st-edit .st-team button { border: none; background: none; padding: 0; font: inherit; color: inherit; vertical-align: middle; }
 .st-card.st-empty { padding: 0.9rem 1rem 1rem; font-size: 0.88rem; line-height: 1.4; }
@@ -1748,7 +1740,7 @@ button.ln-spot:hover { background: color-mix(in srgb, var(--muted) 12%, transpar
 .gd-norate { margin: 0; padding: 0.6rem 0.9rem; border-top: 1px solid var(--line); }
 
 
-/* A real game (Liga → Liga real → Resultados), like the basketball app's */
+/* A real game (Liga real → Resultados), like the basketball app's */
 .rg { max-width: 780px; }
 .rg-back { display: inline-flex; align-items: center; gap: 0.2rem; min-height: 2.5rem; padding: 0 0.8rem 0 0; border: none; background: none; color: var(--muted); font-size: 0.9rem; }
 .rg-back:hover { color: var(--text); }
@@ -1857,7 +1849,7 @@ button.ln-spot:hover { background: color-mix(in srgb, var(--muted) 12%, transpar
 .hw .nw-fold { display: flex; align-items: center; gap: 0.35rem; width: calc(100% + 1rem); min-height: 44px; margin: -0.6rem -0.5rem 0; padding: 0 0.5rem; border: none; background: none; color: var(--muted); text-align: left; }
 .nw-fold .sectiontitle { flex: 1; margin: 0; } .nw-fold small { font-size: 0.8rem; } .nw-fold svg { transform: rotate(180deg); transition: transform 0.15s; } .folded .nw-fold svg { transform: none; } .folded .nw-fold { margin-bottom: -0.6rem; }
 
-/* The stories of your league (Liga → Tu partida → Historias) */
+/* The stories of your league (Tu liga → Historias) */
 .ls { container-type: inline-size; }
 .ls .st-card { padding: 0.85rem 1rem; } .hw .ls .sectiontitle { margin: 0 0 0.3rem; }
 .ls h3 { margin: 0; font-family: var(--f-cond); font-size: 1.25rem; font-weight: 700; line-height: 1.15; text-wrap: balance; }
