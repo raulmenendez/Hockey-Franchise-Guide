@@ -203,6 +203,8 @@ export interface Franchise {
     sorted?: boolean;
     /** Your team's results that `rows` already count (set when typed by hand); later ones are added on top. */
     counted?: { team: string; results: Record<string, Score> };
+    /** The standings you had before these, oldest first: about a week of them, to tell who goes up and down */
+    before?: { date: string; rows: Record<string, Rec> }[];
   };
   /** Playoffs of the season being played */
   playoffs?: SavePlayoffs;

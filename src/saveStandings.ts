@@ -2,7 +2,7 @@ import type { Franchise, Rec, Score } from './types';
 import { myTeam, teamsOf, type LeagueTeam } from './league';
 import { byPts } from './realLeague';
 import { isWhole, ownCalendar } from './mySchedule';
-import { gameKey, played, points, pointsPct, realResult, record, type Game, type Record3 } from './schedule';
+import { addDays, gameKey, played, points, pointsPct, realResult, record, type Game, type Record3 } from './schedule';
 
 type Rows = Record<string, Rec>;
 
@@ -152,11 +152,32 @@ export function placed(rows: Rows, teams: LeagueTeam[], lists: string[][] = [], 
   return { ...out, ...rows };
 }
 
+/** Days between two standings to compare them. */
+const WEEK = 5;
+type Snapshot = { date: string; rows: Rows };
+const weekOld = (list: Snapshot[], date: string) => list.filter((x) => x.date <= addDays(date, -WEEK)).pop();
+
+/** The standings to keep when new ones, of this day, take their place: those of the last days and the ones before them. */
+export function olderStandings(f: Franchise, date: string): Snapshot[] | undefined {
+  const snap = f.saveStandings;
+  if (!snap?.date || !date) return snap?.before;
+  const list = [...(snap.before ?? []), { date: snap.date, rows: snap.rows }].filter((x) => x.date < date);
+  const from = weekOld(list, date);
+  const kept = from ? list.slice(list.indexOf(from)) : list;
+  return kept.length ? kept : undefined;
+}
+
+/** Your standings of about a week before the last ones, if you had noted them. */
+export function weekBefore(f: Franchise): Snapshot | undefined {
+  const { date, before } = f.saveStandings ?? {};
+  return date && before ? weekOld(before, date) : undefined;
+}
+
 /** Replaces your league's records with these rows, as they stand now (they already count every result you noted). `lists` and `before`: order of the level teams, see `placed`. */
 export function withRows(f: Franchise, rows: Rows, lists: string[][] = [], before?: Rows): Franchise {
   if (!Object.keys(rows).length) return { ...f, saveStandings: undefined };
   const me = myTeam(f);
-  return { ...f, saveStandings: { date: f.currentDate ?? '', rows: placed(rows, teamsOf(f), lists, before), sorted: true, ...(me ? { counted: { team: me.abbr, results: { ...(f.results ?? {}) } } } : {}) } };
+  return { ...f, saveStandings: { date: f.currentDate ?? '', rows: placed(rows, teamsOf(f), lists, before), sorted: true, before: olderStandings(f, f.currentDate ?? ''), ...(me ? { counted: { team: me.abbr, results: { ...(f.results ?? {}) } } } : {}) } };
 }
 
 export interface RealCompare {

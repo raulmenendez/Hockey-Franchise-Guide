@@ -100,7 +100,7 @@ const WORDS = {
 };
 export const word = (n: number) => WORDS[getLang()][n] ?? String(n);
 export const cap = (s: string) => s[0].toUpperCase() + s.slice(1);
-const PLACES = {
+export const PLACES = {
   es: ['', 'líderes', 'segundos', 'terceros', 'cuartos', 'quintos', 'sextos', 'séptimos', 'octavos'],
   en: ['', 'first', 'second', 'third', 'fourth', 'fifth', 'sixth', 'seventh', 'eighth'],
 };
@@ -159,11 +159,15 @@ export function placeOf(teams: LeagueTeam[], team: LeagueTeam | undefined, rows:
   const at = list.findIndex((r) => r.abbr === team.abbr);
   return list.length < own.length || at < 0 ? undefined : { rank: at + 1, size: own.length, division: team.division, pts: points(list[at]) };
 }
-export function placeLine(p: Place, real: boolean): string {
+export const shortDivision = (d: string) => tx(d, ({ Atlántico: 'Atlantic', Metropolitana: 'Metropolitan', Pacífico: 'Pacific' } as Record<string, string>)[d] ?? d);
+/** «División Pacífico» */
+export const divisionName = (d: string) => tx(`División ${d}`, `${shortDivision(d)} Division`);
+/** `pts`: false when the points are already said. */
+export function placeLine(p: Place, real: boolean, pts = true): string {
   const last = p.rank === p.size;
-  const div = tx(p.division, ({ Atlántico: 'Atlantic', Metropolitana: 'Metropolitan', Pacífico: 'Pacific' } as Record<string, string>)[p.division] ?? p.division);
-  const text = tx(`${real ? 'en la vida real ' : ''}son ${last ? 'últimos' : PLACES.es[p.rank] ?? `${p.rank}.º`} de la División ${div}, con ${p.pts} puntos.`,
-    `${real ? 'in real life ' : ''}they are ${last ? 'last' : PLACES.en[p.rank] ?? placeText(p.rank)} in the ${div} Division, with ${p.pts} points.`);
+  const div = divisionName(p.division);
+  const text = tx(`${real ? 'en la vida real ' : ''}son ${last ? 'últimos' : PLACES.es[p.rank] ?? `${p.rank}.º`} de la ${div}${pts ? `, con ${p.pts} puntos` : ''}.`,
+    `${real ? 'in real life ' : ''}they are ${last ? 'last' : PLACES.en[p.rank] ?? placeText(p.rank)} in the ${div}${pts ? `, with ${p.pts} points` : ''}.`);
   return cap(text);
 }
 
