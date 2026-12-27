@@ -184,6 +184,10 @@ export interface SeasonGoal {
   young?: number;
 }
 
+export type LeaderStat = 'points' | 'goals' | 'assists' | 'plusMinus' | 'wins' | 'savePct' | 'gaa';
+/** One of the best of the league in a stat. `team`: its abbreviation · `value`: as the game writes it */
+export interface LeaderLine { name: string; team: string; gp: number; value: string }
+
 export interface Franchise {
   id: string;
   name: string;
@@ -207,6 +211,8 @@ export interface Franchise {
   gameStats?: Record<string, GameStats>;
   /** What the game says before your games, keyed by gameKey() */
   previews?: Record<string, GamePreview>;
+  /** League leaders of your save by stat, read from a photo (see src/leaders.ts) */
+  leaders?: Partial<Record<LeaderStat, { date: string; rows: LeaderLine[] }>>;
   /** Standings of your save, read from a photo or typed: W-L-OTL by team abbreviation */
   saveStandings?: {
     date: string;
@@ -241,7 +247,7 @@ export interface Franchise {
   /** The goal you set for this season, which the board judges you by (see src/board.ts) */
   goal?: SeasonGoal;
   /** Seasons already played in this save */
-  past?: { season: number; team?: string; goal?: SeasonGoal; schedule?: Franchise['schedule']; results?: Franchise['results']; gameStats?: Franchise['gameStats']; leagueResults?: Franchise['leagueResults']; saveStandings?: Franchise['saveStandings']; playoffs?: SavePlayoffs; /** Missing in seasons left behind without closing them */ closed?: ClosedSeason }[];
+  past?: { season: number; team?: string; goal?: SeasonGoal; schedule?: Franchise['schedule']; results?: Franchise['results']; gameStats?: Franchise['gameStats']; leagueResults?: Franchise['leagueResults']; leaders?: Franchise['leaders']; saveStandings?: Franchise['saveStandings']; playoffs?: SavePlayoffs; /** Missing in seasons left behind without closing them */ closed?: ClosedSeason }[];
   players: Player[];
   createdAt: string;
   updatedAt: string;

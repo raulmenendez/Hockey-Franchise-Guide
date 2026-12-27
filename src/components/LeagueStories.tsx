@@ -4,6 +4,7 @@ import { MIN_GAMES } from '../headline';
 import { t } from '../i18n';
 import { myTeam, nickname, teamByAbbr } from '../league';
 import { leagueStory, type PowerRow, type Race, type Story } from '../leagueStory';
+import { leadersRead } from '../leaders';
 import { ownCalendar } from '../mySchedule';
 import { myPlayoffs } from '../myPlayoffs';
 import { playoffPage } from '../seriesStory';
@@ -11,6 +12,7 @@ import { shortDate, type Schedule } from '../schedule';
 import { teamTheme } from '../teamTheme';
 import type { Franchise, Rec } from '../types';
 import DivisionTracks from './DivisionTracks';
+import LeagueLeaders from './LeagueLeaders';
 import TeamBadge from './TeamBadge';
 
 /** Races shown before unfolding the rest. */
@@ -38,6 +40,7 @@ export default function LeagueStories({ franchise, schedule, rows, ovrs, onPower
     date && t('Con la clasificación de tu partida del {date}.', { date: shortDate(date) }),
     since ? t('Las flechas comparan con la del {date}.', { date: shortDate(since) }) : t('Las flechas y la progresión de los equipos salen de comparar las clasificaciones que leas: con otra dentro de unos días empezarás a verlas.'),
     !ownCalendar(franchise) && !Object.keys(franchise.leagueResults ?? {}).length && t('Con fotos de Box Scores (Entire League) hay también rachas de los demás equipos.'),
+    !leadersRead(franchise).length && t('Con una foto de League Leaders, a la derecha en el inicio del juego, verás aquí a los máximos goleadores y asistentes.'),
   ].filter(Boolean) : [];
   // In the playoffs the news are the series: the standings are already closed.
   if (series) return (
@@ -45,6 +48,7 @@ export default function LeagueStories({ franchise, schedule, rows, ovrs, onPower
       {series.lead && <Lead franchise={franchise} story={series.lead} label={t('Los playoffs')} />}
       {series.next && <section className="st-card ls-mine"><h2 className="sectiontitle">{t('Lo que viene')}</h2><Item franchise={franchise} story={series.next} teams={series.next.teams} /></section>}
       {series.more.length > 0 && <section className="st-card"><h2 className="sectiontitle">{series.lead?.abbr === me ? t('Las otras series') : t('Más historias')}</h2>{series.more.map((s) => <Item key={s.abbr} franchise={franchise} story={s} />)}</section>}
+      <LeagueLeaders franchise={franchise} />
       {page.tracks.length > 0 && <DivisionTracks franchise={franchise} tracks={page.tracks} me={me} />}
       <p className="st-note">{[
         series.waiting.length > 0 && t('Sin partidos apuntados: {list}.', { list: series.waiting.map((x) => x.map((abbr) => { const team = teamByAbbr(franchise, abbr); return team ? nickname(team) : abbr; }).join('-')).join(', ') }),
@@ -93,6 +97,7 @@ export default function LeagueStories({ franchise, schedule, rows, ovrs, onPower
           )}
         </section>
       )}
+      <LeagueLeaders franchise={franchise} />
       {page.tracks.length > 0 && <DivisionTracks franchise={franchise} tracks={page.tracks} me={me} />}
       {notes.length > 0 && <p className="st-note">{notes.join(' ')}</p>}
     </div>
