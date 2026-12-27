@@ -8,6 +8,7 @@ import { OPENING_DAY, addDays, played, points, pointsPct, realResult, record, ga
 import { MIN_GAMES } from './headline';
 import { ownCalendar } from './mySchedule';
 import { placeText } from './preview';
+import { progress } from './progress';
 import type { Franchise, GamePreview, PreviewStat, Rec, Score } from './types';
 
 /** How a team is doing lately. */
@@ -248,21 +249,30 @@ export function gameStory(f: Franchise, s: Schedule, x: {
 }): GameStory {
   const { game, me, rival, forms, rows, preview, teams } = x;
   const own = rows && Object.entries(rows).map(([abbr, r]) => ({ abbr, ...toRecord(r) }));
+  const today = f.currentDate ?? OPENING_DAY;
+  const moves = progress(f, teams, rows, today);
   const story = (side: 'mine' | 'theirs'): TeamStory => {
     const mine = side === 'mine';
     const form = forms[side];
     const [team, abbr] = mine ? [me, me.abbr] : [rival, game.rival];
     const saved = own && placeOf(teams, team, own);
     const place = saved ?? (mine ? undefined : placeOf(teams, team, realLines(s, game.date)));
-    const title = titleOf(form);
     const real = form.real && form.games.length > 0;
+    // Without the rival's results, its standings say how it is doing in your save.
+    const lately = !mine && (real || !form.games.length) ? moves.lately(abbr) : undefined;
+    const title = lately && !real ? tx(`Un ${wlo(lately.record)} desde el ${shortDate(lately.date)}`, `${wlo(lately.record)} since ${shortDate(lately.date)}`) : titleOf(form);
+    const climb = saved && moves.climb(abbr);
+    const pace = moves.pace(abbr);
     return {
       team, abbr, real, last: form.games.slice(-5).map((g) => g.result),
       title: real ? tx(`En la vida real, ${title[0].toLowerCase()}${title.slice(1)}`, `In real life, ${title[0].toLowerCase()}${title.slice(1)}`) : title,
       text: [
         lastGame(f, form, s[abbr] ?? [], game.date),
         ...(mine ? recentPlay(f, form, me, game.rival) : []),
-        place ? placeLine(place, !saved) : '',
+        lately && real ? tx(`En tu partida, desde el ${shortDate(lately.date)} llevan un ${wlo(lately.record)}.`, `In your save they are ${wlo(lately.record)} since ${shortDate(lately.date)}.`) : '',
+        climb ? climb.text : place ? placeLine(place, !saved) : '',
+        moves.playoffs(abbr)?.text ?? '',
+        pace && !lately ? pace.text : '',
         venueLine(form, mine !== game.away),
         statLine(preview, mine ? 0 : 1),
         ...peopleLine(f, team, mine, preview),

@@ -5,6 +5,7 @@ import { MIN_GAMES } from './headline';
 import { leagueKey } from './leagueResults';
 import { LEAGUES, myTeam, nickname, teamsOf, type LeagueTeam } from './league';
 import { ownCalendar } from './mySchedule';
+import { progress, tracks, type Track } from './progress';
 import { byPts, conferencePlaces, placesOf, savePower, toRecord } from './realLeague';
 import { compareWithReal, weekBefore } from './saveStandings';
 import { OPENING_DAY, addDays, gameKey, played, points, pointsPct, record, shortDate, wlo, type Game, type Record3, type Schedule } from './schedule';
@@ -22,6 +23,8 @@ export interface LeagueStory {
   power: PowerRow[];
   /** The closest first; yours goes ahead when it is close */
   races: Race[];
+  /** How each division has moved, yours first */
+  tracks: Track[];
   /** Day of the standings the arrows compare with */
   since?: string;
   /** Teams without a record yet */
@@ -31,7 +34,7 @@ export interface LeagueStory {
 }
 
 type Row = Record3 & { abbr: string };
-type Kind = 'run' | 'last10' | 'roster' | 'real' | 'power' | 'first' | 'runaway' | 'leader';
+type Kind = 'climb' | 'playoffs' | 'pace' | 'run' | 'last10' | 'roster' | 'real' | 'power' | 'first' | 'runaway' | 'leader';
 interface Fact { kind: Kind; up: boolean; score: number; titles: string[]; text: string; versus?: [number, number] }
 
 /** Days without results of the league after which its streaks are old news. */
@@ -113,6 +116,8 @@ export function leagueStory(f: Franchise, s: Schedule, rows: Record<string, Rec>
     return { league, division, all, list };
   }));
 
+  const moves = progress(f, teams, rows, day);
+
   /** How the team did since the standings of a week ago. */
   const week = (abbr: string): Record3 | undefined => {
     const [a, b] = [comparable?.rows[abbr], rows?.[abbr]];
@@ -122,6 +127,10 @@ export function leagueStory(f: Franchise, s: Schedule, rows: Record<string, Rec>
   };
 
   const formLine = (abbr: string): string => {
+    const move = moves.playoffs(abbr) ?? moves.pace(abbr);
+    return [recently(abbr), move?.text].filter(Boolean).join(' ');
+  };
+  const recently = (abbr: string): string => {
     const run = runOf(abbr), ten = last10(abbr), w = week(abbr);
     if (run && run.n >= 3) return tx(`Llevan ${runText(run)}.`, `They have ${runText(run)}.`);
     if (ten) return tx(`En los 10 últimos llevan un ${wlo(ten)}.`, `They are ${wlo(ten)} in their last 10.`);
@@ -202,6 +211,21 @@ export function leagueStory(f: Franchise, s: Schedule, rows: Record<string, Rec>
       add('power', move > 0, 20 + 2 * Math.abs(move), move > 0 ? [tx(`Los ${x} escalan puestos`, `The ${x} are climbing`)] : [tx(`Los ${x} pierden terreno`, `The ${x} are losing ground`)],
         tx(`En el power ranking ${move > 0 ? 'suben' : 'bajan'} del puesto ${was[abbr]} al ${place[abbr]}.`, `They go from ${was[abbr]} to ${place[abbr]} in the power ranking.`));
     }
+    const climb = moves.climb(abbr);
+    if (climb && (climb.size >= 3 || leads.has(abbr))) {
+      add('climb', climb.up, 26 + 5 * climb.size, climb.up
+        ? leads.has(abbr) ? [tx(`Los ${x} asaltan el liderato`, `The ${x} storm into first place`)] : [tx(`La remontada de los ${x}`, `The ${x} are on the way back`), tx(`Los ${x} no dejan de subir`, `The ${x} keep climbing`)]
+        : [tx(`Los ${x} se desinflan`, `The ${x} are fading`), tx(`La caída de los ${x}`, `The fall of the ${x}`)], climb.text);
+    }
+    const cross = moves.playoffs(abbr);
+    if (cross) {
+      add('playoffs', cross.up, 28, cross.up ? [tx(`Los ${x} se meten en los playoffs`, `The ${x} move into a playoff place`)] : [tx(`Los ${x} se caen de los playoffs`, `The ${x} drop out of the playoff places`)], cross.text);
+    }
+    const pace = moves.pace(abbr);
+    if (pace) {
+      add('pace', pace.up, 20 + Math.round(50 * pace.size), pace.up ? [tx(`Los ${x} son otro equipo`, `The ${x} are a different team`), tx(`Los ${x} cambian de marcha`, `The ${x} shift gears`)]
+        : [tx(`A los ${x} se les tuerce la temporada`, `The season is turning on the ${x}`), tx(`Los ${x} pierden el rumbo`, `The ${x} lose their way`)], pace.text);
+    }
     const lead = leads.get(abbr) ?? 0;
     if (lead >= CLEAR) {
       add('runaway', true, lasting(abbr, 'runaway', 16 + lead), [tx(`Nadie sigue a los ${x}`, `Nobody keeps up with the ${x}`)],
@@ -214,8 +238,12 @@ export function leagueStory(f: Franchise, s: Schedule, rows: Record<string, Rec>
   const tell = ({ r, facts }: (typeof told)[number], extra: number): Story => {
     const [first, ...rest] = facts;
     // The rest of the story points the same way, or it would contradict its headline.
-    const lines = [first.text, ...rest.filter((x) => x.up === first.up && x.kind !== 'leader').map((x) => x.text)].slice(0, 1 + extra);
-    const at = lines.length < 2 && first.kind !== 'leader' && first.kind !== 'runaway' && placeOf(teams, teams.find((x) => x.abbr === r.abbr), table);
+    // One line about the last weeks is enough, and one about places: two would tell the same with other numbers.
+    const about = (k: Kind) => (k === 'run' || k === 'last10' || k === 'pace' ? 'weeks' : k === 'climb' || k === 'playoffs' ? 'places' : k);
+    const also: Fact[] = [];
+    for (const x of rest) if (x.up === first.up && x.kind !== 'leader' && ![first, ...also].some((y) => about(y.kind) === about(x.kind))) also.push(x);
+    const lines = [first, ...also].slice(0, 1 + extra).map((x) => x.text);
+    const at = lines.length < 2 && first.kind !== 'leader' && first.kind !== 'runaway' && first.kind !== 'climb' && placeOf(teams, teams.find((x) => x.abbr === r.abbr), table);
     if (at) lines.push(placeLine(at, false, first.kind !== 'real'));
     return { abbr: r.abbr, title: first.titles[hash(`${r.abbr}${turn}`) % first.titles.length], text: lines.join(' '), versus: facts.find((x) => x.versus && x.up === first.up && lines.includes(x.text))?.versus };
   };
@@ -268,13 +296,16 @@ export function leagueStory(f: Franchise, s: Schedule, rows: Record<string, Rec>
   }
   races.sort((a, b) => a.gap - b.gap);
 
+  const own = teams.find((x) => x.abbr === me);
+  const moved = tracks(f, teams, rows, day).sort((a, b) => Number(b.division === own?.division && b.league === own.league) - Number(a.division === own?.division && a.league === own?.league));
+
   /* Your team ---------------------------------------------------------------------- */
   const mineOf = (): Story | undefined => {
     const r = me ? rowOf(me) : undefined;
     if (!r || !me) return undefined;
     const team = teams.find((x) => x.abbr === me)!;
     const at = placeOf(teams, team, table);
-    const line = at ? placeLine(at, false) : '';
+    const line = moves.climb(me)?.text ?? (at ? placeLine(at, false) : '');
     if (!cut) return at ? { abbr: me, title: tx(`Así van los ${name(me)}`, `How the ${name(me)} are doing`), text: [line, formLine(me)].filter(Boolean).join(' ') } : undefined;
     const side = conference(cut.league);
     if (!cut.inside.has(me)) {
@@ -297,6 +328,6 @@ export function leagueStory(f: Franchise, s: Schedule, rows: Record<string, Rec>
 
   return {
     lead: picked[0] && tell(picked[0], 2), mine: mineOf(), more: picked.slice(1).map((x) => tell(x, 1)),
-    power, races, since: comparable?.date, missing, young: !missing.length && !wholeLeague,
+    power, races, tracks: moved, since: comparable?.date, missing, young: !missing.length && !wholeLeague,
   };
 }

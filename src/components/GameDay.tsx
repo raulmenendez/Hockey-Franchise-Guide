@@ -24,7 +24,7 @@ import { leagueStars } from '../stars';
 import { notify } from '../notices';
 import { saveRows } from '../saveStandings';
 import { HOME_PATTERN, linesOf, playoffsOf, type Series } from '../playoffs';
-import { keepScore, myPlayoffs, playoffHeadline, type MyPlayoffs } from '../myPlayoffs';
+import { keepScore, myPlayoffs, playoffHeadline, type MyPlayoffs, type PlayoffSpot } from '../myPlayoffs';
 import { MySeriesSheet } from './Playoffs';
 import { OtherSeries, RunCard, SeriesStrip } from './PlayoffRun';
 import ScoreSheet from './ScoreSheet';
@@ -33,7 +33,8 @@ import SyncPhotos from './SyncPhotos';
 import UploadSchedule from './UploadSchedule';
 import GameStatsCard from './GameStatsCard';
 import PreviewCard from './PreviewCard';
-import GameStoryCard, { GameReportCard } from './GameStoryCard';
+import GameStoryCard, { SeriesNewsCard, GameReportCard } from './GameStoryCard';
+import { seriesNews } from '../seriesStory';
 import { gameReport } from '../gameReport';
 import { gameStory, moodOf, teamForms } from '../gameStory';
 import { previewKeys } from '../preview';
@@ -508,6 +509,7 @@ export function PlayoffCard({ franchise, schedule, rows, playoffs, onChange, onO
           {m.keys![0] && <div className="gd-key"><KeyLine k={m.keys![0]} /></div>}
         </section>
       ) : <RunCard franchise={franchise} run={run} bracket={bracket} onOpenSeries={openSeries} onOpenBracket={onOpenBracket} />}
+      {!next && onOpen && playoffs.games.length > 0 && <button type="button" className="card gd-lineup" onClick={onOpen}>{t('Leer la crónica del último partido')} ›</button>}
       {run.stage !== 'unknown' && <OtherSeries franchise={franchise} run={run} bracket={bracket} onOpen={openSeries} />}
       {open && <MySeriesSheet key={open.key} franchise={franchise} seriesKey={open.key} rows={rows} noting={open.noting} onChange={onChange} onClose={() => setOpen(null)} />}
     </>
@@ -612,7 +614,21 @@ export function GameDayPage({ franchise, onChange, onBack, showBack, onOpenBrack
     </>
   );
   if (!schedule) return <>{head}<p className="muted">{t('Cargando calendario…')}</p></>;
-  if (m.me && !m.game && playoffs) return <div className="gdpage hw">{head}<PlayoffCard franchise={franchise} schedule={schedule} rows={rows} playoffs={playoffs} onChange={onChange} onOpenBracket={onOpenBracket} /></div>;
+  const newsOf = (game: Game, spot: PlayoffSpot) => {
+    const result = playoffs!.results[gameKey(game)] ?? null;
+    return <SeriesNewsCard franchise={franchise} report={!!result} news={seriesNews(franchise, playoffs!, { game, spot, result, me: m.me!, rows, schedule })} />;
+  };
+  if (m.me && !m.game && playoffs) {
+    // With no game to play, the last one: it says how your series ended and who comes next.
+    const last = playoffs.games[playoffs.games.length - 1];
+    return (
+      <div className="gdpage hw">
+        {head}
+        <PlayoffCard franchise={franchise} schedule={schedule} rows={rows} playoffs={playoffs} onChange={onChange} onOpenBracket={onOpenBracket} />
+        {last && newsOf(last, playoffs.spots[gameKey(last)])}
+      </div>
+    );
+  }
   const calendar = calOpen && <SeasonCalendar franchise={franchise} schedule={schedule} onChange={(f) => { setPicked(null); onChange(f); }} onClose={() => setCalOpen(false)} />;
   if (!m.me || !m.game) return (
     <div className="gdpage hw">
@@ -650,6 +666,8 @@ export function GameDayPage({ franchise, onChange, onBack, showBack, onOpenBrack
         <MatchHeader franchise={franchise} m={m} label={gameLabel(m.game, m.day)} onScore={() => setScoring(true)}
           below={spot && playoffs && <SeriesStrip view={playoffs.viewOf(spot.series)} nextLabel={next && stripDay(next.game, m.day)} selected={gameKey(m.game)} onPick={setPicked} />} />
       </section>
+
+      {playoffs && spot && newsOf(m.game, spot)}
 
       {m.forms && !m.resultOf(m.game) && <GameStoryCard story={gameStory(franchise, schedule, { game: m.game, me: m.me, rival: m.rival, teams: teamsOf(franchise), before: m.before!, resultOf: m.resultOf, forms: m.forms, rows, preview: franchise.previews?.[gameKey(m.game)] })} />}
 

@@ -3,17 +3,19 @@ import { useState, type ReactNode } from 'react';
 import { t } from '../i18n';
 import type { GameReport } from '../gameReport';
 import type { GameStory, TeamStory } from '../gameStory';
+import { teamByAbbr } from '../league';
+import type { SeriesNews } from '../seriesStory';
 import { won } from '../schedule';
 import type { Franchise, Score } from '../types';
 import RivalStrip from './RivalStrip';
 import TeamBadge from './TeamBadge';
 
 /** The last results of a team, oldest first. */
-function Last({ list, real }: { list: Score[]; real?: boolean }) {
+function Last({ list, real, label }: { list: Score[]; real?: boolean; label?: string }) {
   if (!list.length) return null;
   return (
     <div className="nw-last">
-      <span>{real ? t('Últimos {n} en la vida real', { n: list.length }) : t('Últimos {n}', { n: list.length })}</span>
+      <span>{label ?? (real ? t('Últimos {n} en la vida real', { n: list.length }) : t('Últimos {n}', { n: list.length }))}</span>
       {list.map((r, i) => {
         const [cls, letter, name] = won(r) ? ['w', t('G'), t('Victoria')] : r[2] ? ['o', t('PP'), t('Derrota en la prórroga')] : ['l', t('P'), t('Derrota')];
         return <i key={i} className={cls} title={`${name} ${r[0]}-${r[1]}`}><span aria-hidden>{letter}</span><span className="sr-only">{name}</span></i>;
@@ -73,6 +75,23 @@ export function GameReportCard({ franchise, report }: { franchise: Franchise; re
             {p.last ? <Last list={p.last} /> : null}
             {p.next && <div className="nw-next" aria-label={t('Próximos rivales')}><RivalStrip franchise={franchise} games={p.next} /></div>}
             <p>{p.text}</p>
+          </div>
+        ))}
+      </div>
+    </NewsCard>
+  );
+}
+
+/** The news of a playoff game: how the series stands and who may come next. */
+export function SeriesNewsCard({ franchise, news, report }: { franchise: Franchise; news: SeriesNews; /** The game is played */ report: boolean }) {
+  return (
+    <NewsCard title={report ? t('La crónica') : t('La previa')} foldKey={report ? 'hfg-report-folded' : 'hfg-story-folded'} lead={news.lead}>
+      <div className="nw-teams">
+        {news.parts.map((p, i, all) => (
+          <div key={p.title} className={`nw-team ${i === all.length - 1 && i % 2 === 0 ? 'nw-wide' : ''}`}>
+            <div className="nw-head">{p.teams?.slice(0, 2).map((abbr) => <TeamBadge key={abbr} team={teamByAbbr(franchise, abbr)} size="sm" />)}<h4>{p.title}</h4></div>
+            {p.series && <Last list={p.series} label={t('Los partidos')} />}
+            {p.text && <p>{p.text}</p>}
           </div>
         ))}
       </div>

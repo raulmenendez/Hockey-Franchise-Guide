@@ -5,9 +5,12 @@ import { t } from '../i18n';
 import { myTeam, nickname, teamByAbbr } from '../league';
 import { leagueStory, type PowerRow, type Race, type Story } from '../leagueStory';
 import { ownCalendar } from '../mySchedule';
+import { myPlayoffs } from '../myPlayoffs';
+import { playoffPage } from '../seriesStory';
 import { shortDate, type Schedule } from '../schedule';
 import { teamTheme } from '../teamTheme';
 import type { Franchise, Rec } from '../types';
+import DivisionTracks from './DivisionTracks';
 import TeamBadge from './TeamBadge';
 
 /** Races shown before unfolding the rest. */
@@ -24,14 +27,31 @@ export default function LeagueStories({ franchise, schedule, rows, ovrs, onPower
   const { lead, mine, more, power, races, since, missing } = page;
   const date = franchise.saveStandings?.date;
   const me = myTeam(franchise)?.abbr;
+  const series = useMemo(() => {
+    const playoffs = myPlayoffs(franchise, rows), team = myTeam(franchise);
+    return playoffs && team ? playoffPage(franchise, playoffs, team, rows, schedule) : undefined;
+  }, [franchise, schedule, rows]);
   const names = missing.slice(0, NAMED).map(nickname).join(', ') + (missing.length > NAMED ? '…' : '');
   const notes = rows ? [
     missing.length > 0 && t('Faltan equipos por leer: {teams}. Con la clasificación entera salen todas las historias y las carreras.', { teams: names }),
     page.young && t('Las historias de toda la liga empiezan cuando cada equipo lleva {n} partidos.', { n: MIN_GAMES }),
     date && t('Con la clasificación de tu partida del {date}.', { date: shortDate(date) }),
-    since ? t('Las flechas comparan con la del {date}.', { date: shortDate(since) }) : t('Las flechas saldrán cuando leas otra clasificación unos días después.'),
+    since ? t('Las flechas comparan con la del {date}.', { date: shortDate(since) }) : t('Las flechas y la progresión de los equipos salen de comparar las clasificaciones que leas: con otra dentro de unos días empezarás a verlas.'),
     !ownCalendar(franchise) && !Object.keys(franchise.leagueResults ?? {}).length && t('Con fotos de Box Scores (Entire League) hay también rachas de los demás equipos.'),
   ].filter(Boolean) : [];
+  // In the playoffs the news are the series: the standings are already closed.
+  if (series) return (
+    <div className="ls">
+      {series.lead && <Lead franchise={franchise} story={series.lead} label={t('Los playoffs')} />}
+      {series.next && <section className="st-card ls-mine"><h2 className="sectiontitle">{t('Lo que viene')}</h2><Item franchise={franchise} story={series.next} teams={series.next.teams} /></section>}
+      {series.more.length > 0 && <section className="st-card"><h2 className="sectiontitle">{series.lead?.abbr === me ? t('Las otras series') : t('Más historias')}</h2>{series.more.map((s) => <Item key={s.abbr} franchise={franchise} story={s} />)}</section>}
+      {page.tracks.length > 0 && <DivisionTracks franchise={franchise} tracks={page.tracks} me={me} />}
+      <p className="st-note">{[
+        series.waiting.length > 0 && t('Sin partidos apuntados: {list}.', { list: series.waiting.map((x) => x.map((abbr) => { const team = teamByAbbr(franchise, abbr); return team ? nickname(team) : abbr; }).join('-')).join(', ') }),
+        t('Las historias de las series salen del cuadro de playoffs: ponlo al día a mano o con una foto.'),
+      ].filter(Boolean).join(' ')}</p>
+    </div>
+  );
   return (
     <div className="ls">
       {!rows && (
@@ -74,18 +94,19 @@ export default function LeagueStories({ franchise, schedule, rows, ovrs, onPower
           )}
         </section>
       )}
+      {page.tracks.length > 0 && <DivisionTracks franchise={franchise} tracks={page.tracks} me={me} />}
       {notes.length > 0 && <p className="st-note">{notes.join(' ')}</p>}
     </div>
   );
 }
 
-function Lead({ franchise, story }: { franchise: Franchise; story: Story }) {
+function Lead({ franchise, story, label }: { franchise: Franchise; story: Story; label?: string }) {
   const team = teamByAbbr(franchise, story.abbr);
   const theme = teamTheme(team?.color ?? '#0b1f3a', team?.color2 ?? '#c8102e');
   const max = Math.max(1, ...(story.versus ?? []));
   return (
     <article className="ls-lead" style={{ '--c': theme['--team-bg'], '--c2': theme['--team-accent'] } as CSSProperties}>
-      <header><div><TeamBadge team={team} size="sm" /><small>{t('La historia de la semana')}</small></div><h2>{story.title}</h2></header>
+      <header><div><TeamBadge team={team} size="sm" /><small>{label ?? t('La historia de la semana')}</small></div><h2>{story.title}</h2></header>
       <div className="ls-body">
         <p>{story.text}</p>
         {story.versus && (
@@ -100,9 +121,9 @@ function Lead({ franchise, story }: { franchise: Franchise; story: Story }) {
   );
 }
 
-function Item({ franchise, story }: { franchise: Franchise; story: Story }) {
+function Item({ franchise, story, teams = [story.abbr] }: { franchise: Franchise; story: Story; teams?: string[] }) {
   return (
-    <div className="ls-item"><TeamBadge team={teamByAbbr(franchise, story.abbr)} size="sm" /><div><h3>{story.title}</h3>{story.text && <p>{story.text}</p>}</div></div>
+    <div className="ls-item"><div className="ls-crests">{teams.map((abbr) => <TeamBadge key={abbr} team={teamByAbbr(franchise, abbr)} size="sm" />)}</div><div><h3>{story.title}</h3>{story.text && <p>{story.text}</p>}</div></div>
   );
 }
 

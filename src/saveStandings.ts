@@ -157,14 +157,13 @@ const WEEK = 5;
 type Snapshot = { date: string; rows: Rows };
 const weekOld = (list: Snapshot[], date: string) => list.filter((x) => x.date <= addDays(date, -WEEK)).pop();
 
-/** The standings to keep when new ones, of this day, take their place: those of the last days and the ones before them. */
+/** The standings of the season before new ones, of this day, take their place: the ones there were join the older ones. */
 export function olderStandings(f: Franchise, date: string): Snapshot[] | undefined {
   const snap = f.saveStandings;
-  if (!snap?.date || !date) return snap?.before;
-  const list = [...(snap.before ?? []), { date: snap.date, rows: snap.rows }].filter((x) => x.date < date);
-  const from = weekOld(list, date);
-  const kept = from ? list.slice(list.indexOf(from)) : list;
-  return kept.length ? kept : undefined;
+  // Read twice on the same day, only the last ones count.
+  const list = [...(snap?.before ?? []), ...(snap?.date ? [{ date: snap.date, rows: snap.rows }] : [])].filter((x) => x.date !== date);
+  const byDay = new Map(list.map((x) => [x.date, x]));
+  return byDay.size ? [...byDay.values()].sort((a, b) => a.date.localeCompare(b.date)) : undefined;
 }
 
 /** Your standings of about a week before the last ones, if you had noted them. */
