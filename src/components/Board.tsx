@@ -62,7 +62,7 @@ export function GoalPage({ view, ovrs, onChange, onBack }: { view: SeasonView; o
   const save = () => { onChange({ ...f, goal: { id, from, roster: f.goal ? f.goal.roster : rank } }); onBack(); };
   return (
     <div className="hw standings-page bd-page">
-      <button type="button" className="gd-back" onClick={onBack}><ChevronLeft size={16} aria-hidden />{t('Historias')}</button>
+      <button type="button" className="gd-back" onClick={onBack}><ChevronLeft size={16} aria-hidden />{t('Tu equipo')}</button>
       <small>{t('Temporada')} {seasonName(f.season)}{team && ` · ${nickname(team)}`}</small>
       <h1>{t('¿Qué objetivo te pones este año?')}</h1>
       <p>{t('Las noticias te medirán con él hasta el final de la temporada.')}{rank && team && ` ${t('Tu plantilla es la n.º {n} de la liga, con una media de {ovr}.', { n: rank, ovr: ovrs[team.abbr].toFixed(1) })}`}</p>

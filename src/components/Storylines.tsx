@@ -49,7 +49,7 @@ function Row({ story, onOpen }: { story: Storyline; onOpen: (id: string) => void
 export function StorylinePage({ view, story, onBack }: { view: SeasonView; story: Storyline; onBack: () => void }) {
   return (
     <div className="hw standings-page bd-page">
-      <button type="button" className="gd-back" onClick={onBack}><ChevronLeft size={16} aria-hidden />{t('Historias')}</button>
+      <button type="button" className="gd-back" onClick={onBack}><ChevronLeft size={16} aria-hidden />{t('Tu equipo')}</button>
       <small>{story.open ? t('Trama abierta') : t('Trama cerrada')} · {chapters(story.chapters.length)}</small>
       <h1>{story.title}</h1>
       <p>{story.text}</p>

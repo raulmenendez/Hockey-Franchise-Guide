@@ -1507,4 +1507,9 @@ export const EN: Record<string, string> = {
   'Tu puesto en la conferencia': 'Your place in the conference',
   'Un punto por cada clasificación que has leído. En rojo, fuera de los playoffs.': 'One dot for each standings you have read. In red, out of the playoffs.',
   'Lo que deja el partido': 'What the game leaves',
+  'El veredicto, cuando acabe tu temporada': 'The verdict comes when your season ends',
+  'Saldrá aquí en cuanto el cuadro de playoffs diga hasta dónde has llegado.': 'It will show up here as soon as the playoff bracket says how far you got.',
+  'Cómo vas': 'How you are doing',
+  'Esta temporada no ha dejado ninguna trama.': 'This season left no storylines.',
+  'Aquí saldrán también las tramas de tu temporada: rachas, traspasos y rivales que se te atragantan.': 'The storylines of your season will show up here too: streaks, trades and rivals you cannot beat.',
 };
