@@ -120,8 +120,8 @@ function MatchHeader({ franchise, m, label, action, below, seriesScore, onScore 
   const save = saveRows(franchise, m.games);
   const wlOf = (abbr: string, or: Record3) => (save?.[abbr] ? toRecord(save[abbr]) : played(or) ? or : undefined);
   const [meName, themName] = [nickname(m.me), m.rival ? nickname(m.rival) : g.rival];
-  const headline = spot ? keepScore(playoffHeadline({ me: meName, them: themName, spot, result: r, away: g.away })) : gameHeadline({
-    me: meName, them: themName, game: g, result: r,
+  const headline = spot ? keepScore(playoffHeadline({ me: meName, them: themName, spot, result: r, away: g.away, short: true })) : gameHeadline({
+    me: meName, game: g, result: r,
     before: m.before!.map((x) => ({ game: x, result: m.resultOf(x) })),
     myGoalie: m.goalies!.mine, theirGoalie: m.goalies!.theirs,
     mine: standingOf(franchise, save, m.me.abbr), theirs: standingOf(franchise, save, g.rival),

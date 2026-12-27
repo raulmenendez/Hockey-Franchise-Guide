@@ -11,32 +11,14 @@ import { BracketPanel, Crest, lineOf, nameOf, titleOf } from './Playoffs';
 
 /** Pieces of the Agenda during the playoffs: your way through the rounds, your series and the others. */
 
-/** Your rounds on a line, on the dark card with the day: the score of each series and its rival. */
-export function PlayoffPath({ franchise, run }: { franchise: Franchise; run: PlayoffRun }) {
-  const me = myTeam(franchise)?.abbr;
+/** Your rounds, for the line over the week: which ones you have reached and the score of the current one. */
+export function playoffSteps(franchise: Franchise, run: PlayoffRun) {
   const at = run.series!.round - 1;
-  const labels = [t('1.ª ronda'), t('2.ª ronda'), t(run.conf === 'E' ? 'Final Este' : 'Final Oeste'), t('Stanley Cup')];
-  return (
-    <div className="pp">
-      <i className="pp-track" aria-hidden />
-      <i className="pp-track pp-fill" style={{ width: `${at * 25}%` }} aria-hidden />
-      <ol>
-        {labels.map((label, i) => {
-          const s = run.path[i];
-          const mine = s && (s.a === me ? [s.x, s.y] : [s.y, s.x]);
-          const rival = s && s.a && s.b ? (s.a === me ? s.b : s.a) : undefined;
-          const out = i === at && run.stage === 'out';
-          return (
-            <li key={label} className={`${out ? 'out' : i <= at ? 'reached' : ''} ${i === at && !out ? 'now' : ''}`} aria-current={i === at && !out ? 'step' : undefined}>
-              <b>{rival ? `${mine![0]}-${mine![1]}` : run.stage === 'out' ? '–' : '?'}</b>
-              <span>{label}</span>
-              <small>{rival ? nameOf(franchise, rival) : i === at ? t('Por decidir') : '\u00a0'}</small>
-            </li>
-          );
-        })}
-      </ol>
-    </div>
-  );
+  return [t('1.ª ronda'), t('2.ª ronda'), t(run.conf === 'E' ? 'Final Este' : 'Final Oeste'), t('Stanley Cup')].map((label, i) => ({
+    label, current: i === at, reached: i <= at, lost: i === at && run.stage === 'out',
+    // Without a rival yet there is no series to count.
+    score: run.view ? run.view.score.join('-') : '?', rival: run.view && nameOf(franchise, run.view.rival),
+  }));
 }
 
 /**
