@@ -21,7 +21,6 @@ import RealGamePage, { streakText } from './RealGamePage';
 import LeagueStories from './LeagueStories';
 import YourTeam from './YourTeam';
 import { GoalPage } from './Board';
-import { StorylinePage } from './Storylines';
 import { expectedGoal, rosterRank, verdictOf } from '../board';
 import { myOutcome } from '../history';
 import { seasonView } from '../seasonView';
@@ -83,19 +82,19 @@ export default function Standings({ franchise, onChange, landed = false }: {
   useLayoutEffect(() => { if (lastOpened) window.scrollTo(0, realGame ? 0 : listScroll.current); }, [realGame, lastOpened]);
   /** Editor open: every team, or just one. */
   const [editing, setEditing] = useState<{ only?: string } | null>(null);
-  // The goal of the season and each story open in place of this screen too.
-  const [page, setPage] = useState<{ goal: true } | { story: string } | null>(null);
-  const openPage = (p: NonNullable<typeof page>) => { listScroll.current = window.scrollY; setPage(p); };
+  // The goal of the season opens in place of this screen too.
+  const [goalOpen, setGoalOpen] = useState(false);
+  const openGoal = () => { listScroll.current = window.scrollY; setGoalOpen(true); };
   const wasOpen = useRef(false);
   useLayoutEffect(() => {
-    if (page) window.scrollTo(0, 0); else if (wasOpen.current) window.scrollTo(0, listScroll.current);
-    wasOpen.current = !!page;
-  }, [page]);
+    if (goalOpen) window.scrollTo(0, 0); else if (wasOpen.current) window.scrollTo(0, listScroll.current);
+    wasOpen.current = goalOpen;
+  }, [goalOpen]);
   const pickWorld = (w: World) => { setWorld(w); store(WORLD_KEY, w); };
   const pickTab = (x: Tab) => { setTab(x); store(TAB_KEY, x); };
   const [mode, setMode] = useState<Mode>(() => (stored(TAB_KEY) === 'power' ? 'power' : (me?.league as Mode) ?? 'Conferencia Este')); // 'power' was a tab of its own
   useEffect(() => {
-    const open = () => { setRealGame(null); setPage(null); setWorld('mine'); setTab('playoffs'); };
+    const open = () => { setRealGame(null); setGoalOpen(false); setWorld('mine'); setTab('playoffs'); };
     window.addEventListener(OPEN_BRACKET, open);
     return () => window.removeEventListener(OPEN_BRACKET, open);
   }, []);
@@ -148,11 +147,7 @@ export default function Standings({ franchise, onChange, landed = false }: {
 
   if (realGame) return <RealGamePage franchise={franchise} schedule={schedule} game={realGame} onChange={onChange} onBack={() => setRealGame(null)} />;
 
-  if (page && view) {
-    const story = 'story' in page ? stories.find((x) => x.id === page.story) : undefined;
-    if (story) return <StorylinePage view={view} story={story} onBack={() => setPage(null)} />;
-    if ('goal' in page) return <GoalPage view={view} ovrs={ovrs} onChange={onChange} onBack={() => setPage(null)} />;
-  }
+  if (goalOpen && view) return <GoalPage view={view} ovrs={ovrs} onChange={onChange} onBack={() => setGoalOpen(false)} />;
 
   const modeTabs = (
     <div className="st-modes" role="tablist">
@@ -208,7 +203,7 @@ export default function Standings({ franchise, onChange, landed = false }: {
       <div className={inReal ? 'st-real' : ''}>
         {tabBar}
         {tab === 'team' && view && <YourTeam franchise={franchise} schedule={schedule} rows={save} ovrs={ovrs} view={view} stories={stories}
-          verdict={verdict} expected={verdict && expectedGoal(rosterRank(franchise, ovrs))} onGoal={() => openPage({ goal: true })} onStory={(id) => openPage({ story: id })} />}
+          verdict={verdict} expected={verdict && expectedGoal(rosterRank(franchise, ovrs))} onGoal={openGoal} />}
         {tab === 'stories' && <LeagueStories franchise={franchise} schedule={schedule} rows={save} ovrs={ovrs} onPower={() => { setMode('power'); pickTab('table'); window.scrollTo(0, 0); }} />}
         {tab === 'table' && inReal && <NewsStrip franchise={franchise} changes={changes} />}
         {tab === 'table' && modeTabs}
@@ -347,7 +342,7 @@ function MyTable({ franchise, rows, places, cut, onEdit }: {
           return (
             <tr key={r.abbr} className={`${r.abbr === me?.abbr ? 'me' : ''} ${cut && i > 0 && !p && places[rows[i - 1].abbr] ? 'cut' : ''}`} onClick={() => onEdit(r.abbr)} title={t('Toca para corregir')}>
               <Place n={i + 1} place={p} />
-              <td className="st-team"><TeamBadge team={tm} size="sm" /><button>{tm ? nickname(tm) : r.abbr}</button></td>
+              <td className="st-team"><div><TeamBadge team={tm} size="sm" /><button>{tm ? nickname(tm) : r.abbr}</button></div></td>
               <td className="wide">{played(r)}</td>
               <td>{wlo(r)}</td>
               <td className="b">{points(r)}</td>
@@ -419,7 +414,7 @@ function NewsStrip({ franchise, changes }: { franchise: Franchise; changes: Reco
 
 function TeamCell({ franchise, abbr, move }: { franchise: Franchise; abbr: string; move?: number }) {
   const tm = teamByAbbr(franchise, abbr);
-  return <td className="st-team"><TeamBadge team={tm} size="sm" /><span>{tm ? nickname(tm) : abbr}</span>{!!move && <PlaceTag move={move} />}</td>;
+  return <td className="st-team"><div><TeamBadge team={tm} size="sm" /><span>{tm ? nickname(tm) : abbr}</span>{!!move && <PlaceTag move={move} />}</div></td>;
 }
 
 function StandingsTable({ franchise, rows, places, cut, changes, mine }: {

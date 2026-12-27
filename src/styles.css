@@ -909,6 +909,10 @@ table.standings { width: 100%; border-collapse: collapse; }
 .st-link { border: none; background: none; padding: 0; font: inherit; font-weight: 600; color: var(--text); text-decoration: underline; }
 .st-card { overflow-x: auto; }
 @media (max-width: 420px) { .st-card { padding: 0.3rem 0.45rem; } .st-table { font-size: 0.8rem; } .st-table th, .st-table td { padding-left: 0.18rem; padding-right: 0.18rem; } .st-table .badge.sm { width: 1.7rem; margin-right: 0.2rem; } }
+/* A long name («Golden Knights») or heading takes two lines before the table is wider than the phone. */
+@media (max-width: 420px) { .st-team > div { display: flex; align-items: center; } .st-team > div > .badge { flex: none; } .st-team > div > :is(button, .badge + span) { line-height: 1.1; text-align: left; white-space: normal; } .st-table th { white-space: normal; letter-spacing: 0.04em; } }
+@media (max-width: 390px) { .st-table { font-size: 0.77rem; } }
+@media (max-width: 374px) { .st-table { font-size: 0.735rem; } .st-table th { font-size: 0.6rem; } .st-table th, .st-table td { padding-left: 0.13rem; padding-right: 0.13rem; } }
 
 /* Team logos imported by the player (kept on the device only) */
 .badge.logo img { width: 100%; height: 100%; object-fit: contain; display: block; }
@@ -1243,9 +1247,9 @@ table.standings { width: 100%; border-collapse: collapse; }
 /* standings on the narrowest phones */
 @media (max-width: 359px) {
   .st-tools { flex-direction: column; align-items: flex-end; }
-  .st-views button { padding: 0.5rem 0.05rem; font-size: 0.72rem; }
+  .st-views button { padding: 0.5rem 0.05rem; font-size: 0.67rem; }
   .st-modes button { font-size: 0.72rem; }
-  .st-table { font-size: 0.74rem; }
+  .st-table { font-size: 0.68rem; }
   .st-table th, .st-table td { padding-left: 0.1rem; padding-right: 0.1rem; }
   .st-table .spot { width: 1.2rem; height: 1.2rem; } .st-table th.c, .st-table td.c { width: 1.3rem; } .st-table .badge.sm { width: 1.5rem; margin-right: 0.05rem; }
 }
@@ -1905,10 +1909,10 @@ button.ln-spot:hover { background: color-mix(in srgb, var(--muted) 12%, transpar
 [data-theme='dark'] .gd-special, [data-theme='dark'] .nw-special { --sp: #f5b301; }
 
 /* The board, the goal of the season and the stories that go on (Liga → Historias) */
-.bd-card, .bd-page, .nw-part { --ok: #15803d; --mid: #8a5a00; --bad: #b91c1c; --tint: #f5b301; }
-[data-theme='dark'] :is(.bd-card, .bd-page, .nw-part) { --ok: #4ade80; --mid: #f5b301; --bad: #ff8a80; }
+.bd-card, .bd-page, .sl-story, .nw-part { --ok: #15803d; --mid: #8a5a00; --bad: #b91c1c; --tint: #f5b301; }
+[data-theme='dark'] :is(.bd-card, .bd-page, .sl-story, .nw-part) { --ok: #4ade80; --mid: #f5b301; --bad: #ff8a80; }
 .hw .bd-card p, .hw.bd-page p { margin: 0; font-size: 0.95rem; line-height: 1.5; text-wrap: pretty; }
-.hw .bd-card h3:not(.sectiontitle), .hw.bd-page h1, .hw .sl-chapters h3 { margin: 0; font-family: var(--f-cond); font-size: 1.25rem; font-weight: 700; line-height: 1.12; letter-spacing: 0; text-transform: none; text-wrap: balance; }
+.hw .bd-card h3:not(.sectiontitle), .hw.bd-page h1, .hw .sl-chapters h4 { margin: 0; font-family: var(--f-cond); font-size: 1.25rem; font-weight: 700; line-height: 1.12; letter-spacing: 0; text-transform: none; text-wrap: balance; }
 .bd-top { display: flex; align-items: baseline; justify-content: space-between; gap: 0.6rem; } .bd-top small { color: var(--muted); font-size: 0.82rem; text-align: right; }
 .hw .bd-card h3.bd-name { font-size: 1.6rem; color: var(--c); } .bd-name.ok, .bd-mood.ok, .bd-exams .ok { --c: var(--ok); } .bd-name.mid, .bd-mood.mid, .bd-exams .mid { --c: var(--mid); } .bd-name.bad, .bd-mood.bad, .bd-exams .bad { --c: var(--bad); }
 .bd-mood { margin: 0.6rem 0 0.75rem; } .bd-mood div { display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; } .bd-mood i { height: 10px; border-radius: 3px; background: var(--line); } .bd-mood i.on { background: var(--c); }
@@ -1930,7 +1934,9 @@ button.ln-spot:hover { background: color-mix(in srgb, var(--muted) 12%, transpar
 .hw .sl-row { display: block; width: 100%; padding: 0.85rem 0; border: 0; border-top: 1px solid var(--line); border-radius: 0; background: none; color: var(--text); text-align: left; } .hw .sectiontitle + .sl-row { padding-top: 0.4rem; border-top: 0; } .hw .sl-row:last-child { padding-bottom: 0.1rem; }
 .sl-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 0.7rem; } .sl-head b { font-family: var(--f-cond); font-size: 1.25rem; line-height: 1.15; } .sl-head small { display: inline-flex; align-items: center; gap: 0.15rem; padding-top: 0.15rem; color: var(--muted); font-size: 0.8rem; font-weight: 400; white-space: nowrap; }
 .sl-text { display: block; margin-top: 0.25rem; font-size: 0.93rem; font-weight: 400; line-height: 1.5; } .sl-next { display: block; margin-top: 0.2rem; color: var(--muted); font-size: 0.85rem; font-weight: 400; line-height: 1.4; }
-.sl-chapters { margin: 0.5rem 0 0; padding: 0; list-style: none; } .sl-chapters li { position: relative; padding: 0 0 1.05rem 1.5rem; } .sl-chapters li:last-child { padding-bottom: 0; } .sl-chapters small { color: var(--muted); font-size: 0.82rem; }
+.sl-story .sl-chapters, .sl-place { margin-top: 0.9rem; } .hw .sl-chapters h4 { font-size: 1.1rem; } .hw .ls .sl-chapters + .sectiontitle { margin: 1.1rem 0 0; } .hw .sl-story .sl-chapters p { font-size: 0.9rem; }
+.sl-closed + .sl-closed { border-top: 1px solid var(--line); } .hw .sl-closed .sl-row { border-top: 0; } .sl-closed .sl-chapters { padding-bottom: 0.9rem; } .sl-row svg { transition: transform 0.15s; } .sl-row.open svg { transform: rotate(180deg); }
+.sl-chapters { margin: 0; padding: 0; list-style: none; } .sl-chapters li { position: relative; padding: 0 0 1.05rem 1.5rem; } .sl-chapters li:last-child { padding-bottom: 0; } .sl-chapters small { color: var(--muted); font-size: 0.82rem; }
 .sl-chapters li::before { content: ''; position: absolute; left: 0; top: 0.3rem; width: 12px; height: 12px; border-radius: 50%; background: var(--muted); } .sl-chapters .ok::before { background: var(--ok); } .sl-chapters .bad::before { background: var(--bad); } .sl-chapters .next::before { box-sizing: border-box; border: 2px solid var(--muted); background: var(--card); }
 .sl-chapters li:not(:last-child)::after { content: ''; position: absolute; left: 5px; top: 1.4rem; bottom: 0; width: 2px; background: var(--line); }
 .sl-chart { display: block; width: 100%; max-width: 560px; } .sl-chart text { fill: var(--muted); font-size: 12px; } .sl-chart .now { fill: var(--text); font-weight: 700; } .sl-chart polyline { fill: none; stroke: var(--text); stroke-width: 2.5; stroke-linejoin: round; } .sl-chart line { stroke: var(--muted); stroke-dasharray: 4 4; } .sl-chart .in { fill: var(--text); } .sl-chart .out { fill: var(--bad); }

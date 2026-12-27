@@ -12,10 +12,10 @@ import { Item } from './LeagueStories';
 import { StorylineCards } from './Storylines';
 
 /** Your own season, apart from the news of the league: what the board thinks of it and the stories that go on. */
-export default function YourTeam({ franchise, schedule, rows, ovrs, view, stories, verdict, expected, onGoal, onStory }: {
+export default function YourTeam({ franchise, schedule, rows, ovrs, view, stories, verdict, expected, onGoal }: {
   franchise: Franchise; schedule: Schedule; /** Your standings today */ rows?: Record<string, Rec>; ovrs: Record<string, number>; view: SeasonView;
   /** The ones of your season that go on */ stories: Storyline[]; /** What the board says of the season, once it is over */ verdict?: Verdict; /** The goal it expects from the next one */ expected?: GoalId;
-  onGoal: () => void; onStory: (id: string) => void;
+  onGoal: () => void;
 }) {
   const playoffs = (franchise.currentDate ?? OPENING_DAY) >= playoffsStart(franchise.season);
   // With a goal, the board already says how your team is doing; in the playoffs, the series do.
@@ -32,7 +32,7 @@ export default function YourTeam({ franchise, schedule, rows, ovrs, view, storie
         </section>
       )}
       {mine && <section className="st-card"><h2 className="sectiontitle">{t('Cómo vas')}</h2><Item franchise={franchise} story={mine} /></section>}
-      <StorylineCards list={stories} over={playoffs} onOpen={onStory} />
+      <StorylineCards view={view} list={stories} over={playoffs} />
       {!stories.length && <p className="st-note">{playoffs ? t('Esta temporada no ha dejado ninguna trama.') : t('Aquí saldrán también las tramas de tu temporada: rachas, traspasos y rivales que se te atragantan.')}</p>}
     </div>
   );
