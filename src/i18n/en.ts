@@ -399,8 +399,6 @@ export const EN: Record<string, string> = {
   'Ver los otros {n} equipos': 'See the other {n} teams',
   'Liga / División': 'League / Division',
   'Filtrar por liga o división': 'Filter by league or division',
-  'Tu partida o la liga real': 'Your save or the real league',
-  'Simulada': 'Simulated',
   'Hasta el {date}': 'Up to {date}',
   'Sin empezar': 'Not started',
   'Puestos mejor (+) o peor (−) en tu liga que en el power ranking real': 'Places better (+) or worse (−) in your league than in the real power ranking',

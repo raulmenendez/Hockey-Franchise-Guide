@@ -21,7 +21,7 @@ import Badge from './Badge';
 import Notices from './Notices';
 import { leagueStars, pendingStarMoves } from '../stars';
 import { rivalTeams, teamColors } from '../league';
-import Agenda from './Agenda';
+import Agenda, { type HomeMode } from './Agenda';
 import AgendaResizer from './AgendaResizer';
 import GameSetup from './GameSetup';
 import { GameDayPage } from './GameDay';
@@ -45,9 +45,16 @@ export default function FranchiseView({ franchise, onChange, saves, onOpenSave, 
   // PC and landscape tablet show the agenda as a side column, so they open on the results of your save instead, as in the basketball app.
   const wide = useMediaQuery(WIDE_QUERY);
   const [{ tab, landed }, setPlace] = useState<{ tab: Tab; /** Opened by the app, not picked by you */ landed: boolean }>(() => (window.matchMedia?.(WIDE_QUERY).matches ? LANDING : { tab: 'agenda', landed: false }));
-  useEffect(() => { if (wide && tab === 'agenda') setPlace(LANDING); }, [wide, tab]);
-  const go = (x: Tab) => { setPlace(wide && x === 'agenda' ? LANDING : { tab: x, landed: false }); setRequest((r) => (r.view === 'done' && !r.search ? r : { view: 'done', n: r.n + 1 })); window.scrollTo(0, 0); };
+  // The home screen has four options on a phone; on a wide screen your league is a section of its own.
+  const [home, setHome] = useState<HomeMode>('date');
+  const go = (x: Tab) => { if (!wide) setHome(x === 'league' ? 'league' : 'date'); if (!wide && x === 'league') x = 'agenda'; setPlace(wide && x === 'agenda' ? LANDING : { tab: x, landed: false }); setRequest((r) => (r.view === 'done' && !r.search ? r : { view: 'done', n: r.n + 1 })); window.scrollTo(0, 0); };
   const first = isFirstSeason(franchise);
+  // Turning the tablet: your league goes from an option of the home screen to its own section, and back.
+  useEffect(() => {
+    if (wide && tab === 'agenda') { setPlace(home === 'league' ? { tab: 'league', landed: false } : LANDING); if (home === 'league') setHome('date'); }
+    if (!wide && tab === 'league') { setPlace({ tab: 'agenda', landed: false }); setHome('league'); }
+  }, [wide, tab, home]);
+  const openBracket = () => { showBracket(); go('league'); };
   const [calSignal, setCalSignal] = useState(0);
   const [editing, setEditing] = useState<Player | 'new' | null>(null);
   const [newTeam, setNewTeam] = useState<string | undefined>(undefined);
@@ -105,7 +112,7 @@ export default function FranchiseView({ franchise, onChange, saves, onOpenSave, 
     return () => { for (const k of Object.keys(vars)) root.removeProperty(k); };
   }, [tc?.color, tc?.color2]);
 
-  const agendaEl = <Agenda franchise={franchise} onChange={onChange} goTo={go} pending={follows && real?.moves ? pending : null} file={follows ? real?.moves ?? null : null} moveIndex={index} onOpenMoves={(section, pendingOnly) => openMoves(section, pendingOnly ? 'pending' : 'done')} onEvaluateTrade={() => openMoves('trades', 'trade')} onOpenAdvisor={() => openMoves('trades', 'advisor')} onOpenGameDay={() => go('gameday')} calendarSignal={calSignal} />;
+  const agendaEl = <Agenda franchise={franchise} onChange={onChange} mode={home} onModeChange={setHome} wide={wide} goTo={go} onOpenBracket={openBracket} pending={follows && real?.moves ? pending : null} file={follows ? real?.moves ?? null : null} moveIndex={index} onOpenMoves={(section, pendingOnly) => openMoves(section, pendingOnly ? 'pending' : 'done')} onEvaluateTrade={() => openMoves('trades', 'trade')} onOpenAdvisor={() => openMoves('trades', 'advisor')} onOpenGameDay={() => go('gameday')} calendarSignal={calSignal} />;
 
   const navBtn = ({ id, short, icon }: (typeof BOTTOM)[number]) => (
     <NavBtn key={id} icon={icon!} label={short()} on={tab === id} onClick={() => go(id)} badge={badges[id]} />
@@ -113,7 +120,7 @@ export default function FranchiseView({ franchise, onChange, saves, onOpenSave, 
 
   return (
     <div className={`page hw hwbg ${wide ? 'layout-wide' : 'layout-narrow'}`}>
-      <Header franchise={franchise} onChange={onChange} saves={saves} onOpenSave={onOpenSave} onBack={onBack} onDelete={onDelete} wide={wide} tab={tab} go={go} sections={SECTIONS} badges={badges}
+      <Header franchise={franchise} onChange={onChange} saves={saves} onOpenSave={onOpenSave} onBack={onBack} onDelete={onDelete} wide={wide} tab={tab} go={go} sections={SECTIONS.filter((x) => x.id !== 'standings' || first)} badges={badges}
         strip={reality ? <RealityStripMeter r={reality} /> : !follows && <span className="muted">{t('Desde la segunda temporada, tu liga sigue su propio camino.')}</span>}
         stripSide={reality && <RealityGapsButton r={reality} onOpen={() => setGapsOpen(true)} />} />
       <div className="shell">
@@ -138,8 +145,9 @@ export default function FranchiseView({ franchise, onChange, saves, onOpenSave, 
           )}
           {tab === 'setup' && <GameSetup />}
           {tab === 'log' && <MoveLog franchise={franchise} onChange={onChange} onOpenMoves={() => go('trades')} />}
-          {tab === 'standings' && <Standings franchise={franchise} onChange={onChange} landed={landed} />}
-          {tab === 'gameday' && <GameDayPage franchise={franchise} onChange={onChange} onBack={() => go('agenda')} showBack={!wide} onOpenBracket={() => { showBracket(); go('standings'); }} />}
+          {tab === 'league' && wide && <Standings key="mine" world="mine" franchise={franchise} onChange={onChange} landed={landed} />}
+          {tab === 'standings' && first && <Standings key="real" world="real" franchise={franchise} onChange={onChange} />}
+          {tab === 'gameday' && <GameDayPage franchise={franchise} onChange={onChange} onBack={() => go('agenda')} showBack={!wide} onOpenBracket={openBracket} />}
         </main>
         {/* PC and landscape tablet: the whole agenda, fixed beside every section; its left edge can be dragged */}
         {wide && (
@@ -154,7 +162,7 @@ export default function FranchiseView({ franchise, onChange, saves, onOpenSave, 
           {tab !== 'agenda' && tab !== 'gameday' && tab !== 'standings' && <NextUp franchise={franchise} onChange={onChange} due={pending.all} index={index} onOpen={() => go('agenda')} />}
           <nav className="bottomnav" aria-label={t('Secciones')}>
             {BOTTOM.slice(0, 3).map(navBtn)}
-            <button className={`navcenter ${tab === 'agenda' || tab === 'gameday' ? 'on' : ''}`} onClick={() => (tab === 'agenda' ? setCalSignal((n) => n + 1) : go('agenda'))} aria-current={tab === 'agenda' ? 'page' : undefined} ><span className="sr-only">{t('Agenda y calendario')}</span>
+            <button className={`navcenter ${tab === 'agenda' || tab === 'gameday' ? 'on' : ''}`} onClick={() => (tab === 'agenda' && home === 'date' ? setCalSignal((n) => n + 1) : go('agenda'))} aria-current={tab === 'agenda' ? 'page' : undefined} ><span className="sr-only">{t('Agenda y calendario')}</span>
               <span className="navcircle" aria-hidden><CalendarDays size={24} strokeWidth={2} /></span>
               <Badge badge={badges.agenda} />
             </button>
@@ -178,8 +186,8 @@ export default function FranchiseView({ franchise, onChange, saves, onOpenSave, 
   );
 }
 
-/** What a wide screen opens on: Liga → Tu partida → Resultados, beside the agenda. */
-const LANDING = { tab: 'standings' as Tab, landed: true };
+/** What a wide screen opens on: the results of your league, beside the agenda. */
+const LANDING = { tab: 'league' as Tab, landed: true };
 
 /** Same sections, names and order as the basketball app. */
 const SECTIONS: (Section & { icon?: LucideIcon })[] = [
@@ -189,9 +197,10 @@ const SECTIONS: (Section & { icon?: LucideIcon })[] = [
   { id: 'roster', label: () => t('Plantillas'), short: () => t('Plantillas'), icon: Users },
   { id: 'freeAgents', label: () => t('Agentes libres'), short: () => t('Libres'), icon: UserPlus },
   { id: 'draft', label: () => t('Draft'), short: () => t('Draft'), icon: GraduationCap },
-  { id: 'standings', label: () => t('Liga'), short: () => t('Liga') },
+  { id: 'league', label: () => t('Tu liga'), short: () => t('Liga') },
+  { id: 'standings', label: () => t('Liga real'), short: () => t('Real') },
 ];
-/** The bottom bar has the agenda in the middle; the standings are behind the cup of the header. */
+/** The bottom bar has the agenda in the middle; your league is one of its options and the real one is behind the cup of the header. */
 const BOTTOM = SECTIONS.filter((x) => x.icon);
 
 function NavBtn({ icon: Icon, label, on, onClick, badge }: { icon: LucideIcon; label: string; on: boolean; onClick: () => void; badge?: NavBadge }) {
