@@ -17,6 +17,10 @@ interface Props {
   schedule: Schedule;
   onChange: (f: Franchise) => void;
   onClose: () => void;
+  /** Day it opens on; the one of your save if not given */
+  start?: string;
+  /** Shows a day without moving the save */
+  onShow?: (day: string) => void;
 }
 
 const WEEK = { es: ['L', 'M', 'X', 'J', 'V', 'S', 'D'], en: ['M', 'T', 'W', 'T', 'F', 'S', 'S'] };
@@ -29,12 +33,12 @@ const FIRST_MONTH = 9, LAST_MONTH = 19;
  * W/L of your save) and the season milestones. From here you set the day your save is on and
  * note results.
  */
-export default function SeasonCalendar({ franchise, schedule, onChange, onClose }: Props) {
+export default function SeasonCalendar({ franchise, schedule, onChange, onClose, start, onShow }: Props) {
   const me = myTeam(franchise)!;
   const saved = franchise.currentDate ?? OPENING_DAY;
-  const [sel, setSel] = useState(saved);
+  const [sel, setSel] = useState(start ?? saved);
   const monthOf = (d: string) => Number(d.slice(5, 7)) + 12 * (Number(d.slice(0, 4)) - franchise.season);
-  const [shown, setMonth] = useState(Math.min(LAST_MONTH, Math.max(FIRST_MONTH, monthOf(saved))));
+  const [shown, setMonth] = useState(Math.min(LAST_MONTH, Math.max(FIRST_MONTH, monthOf(start ?? saved))));
   const [scoring, setScoring] = useState<Game | null>(null);
   const [copied, setCopied] = useState(false);
 
@@ -179,6 +183,7 @@ export default function SeasonCalendar({ franchise, schedule, onChange, onClose 
           </div>
         )}
 
+        {onShow && sel !== saved && <button className="calshow" onClick={() => { onShow(sel); onClose(); }}>{t('Solo ver ese día')}</button>}
         <button className="iamon" onClick={() => { onChange({ ...franchise, currentDate: sel }); onClose(); }}>
           <Ic as={MapPin} />{t('Mi partida está en el {d}', { d: shortDate(sel) })}
         </button>

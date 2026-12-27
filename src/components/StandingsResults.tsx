@@ -1,23 +1,21 @@
-import { ChevronLeft, ChevronRight, Pencil, Play, PlayCircle } from 'lucide-react';
-import { useEffect, useMemo, useState } from 'react';
+import { ChevronLeft, ChevronRight, Play, PlayCircle } from 'lucide-react';
+import { useMemo, useState } from 'react';
 import type { Franchise, Rec, Score } from '../types';
-import { savedResult, scoreText } from '../gameday';
+import { scoreText } from '../gameday';
 import { myTeam, nickname, teamByAbbr } from '../league';
 import { leagueGames, leagueKey, leagueResult } from '../leagueResults';
 import { fixturesOn, gameDays, gamesOn, realLines, type Fixture, type RealGame } from '../realLeague';
-import { addDays, gameKey, longDate, monthName, realResult, wlo, type Game, type Record3, type Schedule } from '../schedule';
-import { getLang, t } from '../i18n';
-import { Ic } from './Icon';
+import { OPENING_DAY, addDays, gameKey, longDate, monthName, wlo, type Record3, type Schedule } from '../schedule';
+import { t } from '../i18n';
 import { highlightsUrl } from './RealGamePage';
-import ScoreSheet from './ScoreSheet';
+import { dayLetter, mondayOf } from './SaveWeek';
+import SyncPhotos from './SyncPhotos';
 import TeamBadge from './TeamBadge';
 
 /** Liga → Resultados: one day at a time, the games played and, further on, those still to play. */
 
 type Rows = Record<string, Rec>;
 
-/** Monday of that day's week. */
-const mondayOf = (day: string) => addDays(day, -((new Date(`${day}T12:00:00`).getDay() + 6) % 7));
 const daysBetween = (a: string, b: string) => Math.round((Date.parse(b) - Date.parse(a)) / 86400000);
 
 /**
@@ -47,7 +45,7 @@ function WeekStrip({ days, day, onPick, isPlayed }: {
       <div className="st-seven">
         {week.map((d) => (
           <button key={d} className={`${d === day ? 'on' : ''} ${isPlayed(d) ? '' : 'todo'}`} disabled={!days.includes(d)} aria-pressed={d === day} aria-label={longDate(d)} onClick={() => onPick(d)}>
-            <small>{new Date(`${d}T12:00:00`).toLocaleDateString(getLang() === 'en' ? 'en-US' : 'es-ES', { weekday: 'narrow' })}</small><b>{Number(d.slice(8))}</b>
+            <small>{dayLetter(d)}</small><b>{Number(d.slice(8))}</b>
           </button>
         ))}
       </div>
@@ -67,24 +65,15 @@ function DayHeading({ day, note, back }: { day: string; note: string; back?: { l
 
 const nameOf = (f: Franchise, abbr: string) => { const tm = teamByAbbr(f, abbr); return tm ? nickname(tm) : abbr; };
 
-/**
- * A game with both teams side by side and their record. Your save's own game adds the score around the
- * «@» (away and home) and a line below.
- */
-function FixtureCard({ franchise, g, mine, records, score, children }: { franchise: Franchise; g: Fixture; mine?: boolean; records?: Rows; score?: [away: number, home: number]; children?: React.ReactNode }) {
-  const side = (abbr: string, i: 0 | 1) => (
-    <span className={`fx-side ${i ? 'right' : ''} ${score ? (score[i] > score[1 - i] ? 'won' : 'lost') : ''}`}>
+/** A game still to play, with both teams side by side and their record. */
+function FixtureCard({ franchise, g, mine, records }: { franchise: Franchise; g: Fixture; mine?: boolean; records?: Rows }) {
+  const side = (abbr: string, right = false) => (
+    <span className={`fx-side ${right ? 'right' : ''}`}>
       <TeamBadge team={teamByAbbr(franchise, abbr)} size="sm" />
       <span><b>{nameOf(franchise, abbr)}</b><small>{records?.[abbr] ? records[abbr].join('-') : ''}</small></span>
     </span>
   );
-  const goals = (i: 0 | 1) => score && <b className={score[i] > score[1 - i] ? 'won' : ''}>{score[i]}</b>;
-  return (
-    <div className={`rc ${mine ? 'mine' : ''}`}>
-      <div className="fx">{side(g.away, 0)}<span className="fx-at">{goals(0)}@{goals(1)}</span>{side(g.home, 1)}</div>
-      {children}
-    </div>
-  );
+  return <div className={`rc ${mine ? 'mine' : ''}`}><div className="fx">{side(g.away)}<span className="fx-at">@</span>{side(g.home, true)}</div></div>;
 }
 
 /** Real games of a day: the results up to the day of your save and, from then on, the games still to play. */
@@ -167,72 +156,55 @@ function ResultCard({ franchise, g, mine, lines, onOpen }: {
   );
 }
 
-/** The games of your save by day, played or to play: yours and, once read from Box Scores, the results of the others. */
-export function MyResults({ franchise, schedule, today, records, onChange }: {
-  franchise: Franchise; schedule: Schedule; today: string; /** Record of each team in your save */ records?: Rows; onChange: (f: Franchise) => void;
+/**
+ * The rest of the league on one day of your save, played or to play: the scores come from Box Scores photos. Your game
+ * has its own card (Agenda).
+ */
+export function LeagueDay({ franchise, schedule, day, records, onChange, whenEmpty = null, photo = true }: {
+  /** Button to read the photo; off where the page already has it */ photo?: boolean;
+  /** Shown when nobody else plays */ whenEmpty?: React.ReactNode; franchise: Franchise; schedule: Schedule; /** Day on screen */ day: string; /** Record of each team in your save */ records?: Rows; onChange: (f: Franchise) => void;
 }) {
   const me = myTeam(franchise)?.abbr;
-  const games = useMemo(() => (me ? schedule[me] ?? [] : []), [schedule, me]);
-  const read = useMemo(() => leagueGames(franchise), [franchise.leagueResults]); // eslint-disable-line react-hooks/exhaustive-deps
-  const readDays = useMemo(() => new Set(read.map((g) => g.date)), [read]);
-  // Your days, those you have read and the day of your save, when the others play and you do not.
-  const days = useMemo(() => [...new Set([...[...games, ...read].map((g) => g.date), ...(fixturesOn(schedule, today).length ? [today] : [])])].sort(), [games, read, schedule, today]);
-  // Where your save is: its day or the last one with games before it. Results read with a later day do not move it;
-  // only without a schedule, from the second season on, the last day read stands in when there is none before.
-  const home = useMemo(() => days.filter((d) => d <= today).pop() ?? (games.length ? days[0] : days[days.length - 1]), [days, games, today]);
-  const [day, setDay] = useState(home);
-  useEffect(() => setDay(home), [home]);
-  const [scoring, setScoring] = useState<Game | null>(null);
+  const today = franchise.currentDate ?? OPENING_DAY;
+  const hasCalendar = !!me && !!schedule[me]?.length;
+  const read = leagueGames(franchise).filter((g) => g.date === day);
+  const fixtures: Fixture[] = fixturesOn(schedule, day);
+  const games = [...fixtures, ...read.filter((g) => !fixtures.some((x) => leagueKey(x) === leagueKey(g)))].filter((g) => !hasCalendar || (g.away !== me && g.home !== me));
+  if (!games.length) return whenEmpty;
   // Results of a day your save has not reached: most likely a photo whose day was misread.
   const removeDay = () => {
     if (!window.confirm(t('¿Quitar los resultados leídos de este día?'))) return;
     onChange({ ...franchise, leagueResults: Object.fromEntries(Object.entries(franchise.leagueResults ?? {}).filter(([k]) => !k.startsWith(day))) });
   };
-  if (!me) return <p className="muted">{t('Elige tu equipo para ver aquí sus partidos.')}</p>;
-  if (!day) return <p className="muted">{t('No hay partidos.')}</p>;
-  const own = games.filter((g) => g.date === day);
-  const fixtures: Fixture[] = fixturesOn(schedule, day);
-  const others = [...fixtures, ...read.filter((g) => g.date === day && !fixtures.some((x) => leagueKey(x) === leagueKey(g)))]
-    .filter((g) => !games.length || (g.away !== me && g.home !== me));
-  const played = (d: string) => readDays.has(d) || games.some((g) => g.date === d && savedResult(franchise, g));
-  const n = own.length + others.length;
-  const unread = others.some((g) => !leagueResult(franchise, g));
+  const unread = day <= today && games.some((g) => !leagueResult(franchise, g));
   return (
-    <>
-      <WeekStrip days={days} day={day} onPick={setDay} isPlayed={played} />
-      <DayHeading day={day} note={others.length > 0 ? (n === 1 ? t('1 partido') : t('{n} partidos', { n })) : `${own.length === 1 ? t('Tu partido') : t('Tus {n} partidos', { n: own.length })}${played(day) ? '' : ` · ${t('por jugar')}`}`}
-        back={day !== home ? { label: t('Volver a tu día'), go: () => setDay(home) } : undefined} />
-      <div className="st-results">
-        {own.map((g) => <MyGame key={gameKey(g)} franchise={franchise} g={g} me={me} past={day < today} records={records} onScore={() => setScoring(g)} />)}
-        {others.map((g) => {
+    <section className="ld" aria-label={t('La liga ese día')}>
+      <div className="ld-head"><h2>{day === today ? t('La liga hoy') : t('La liga ese día')}</h2><small>{games.length === 1 ? t('1 partido') : t('{n} partidos', { n: games.length })}</small></div>
+      <ul>
+        {games.map((g) => {
           const r = leagueResult(franchise, g);
           return (
-            <FixtureCard key={leagueKey(g)} franchise={franchise} g={g} mine={g.away === me || g.home === me} records={records} score={r && [r[0], r[1]]}>
-              {r?.[2] ? <p className="fx-ot">{t('Decidido en la prórroga o en los penaltis')}</p> : null}
-            </FixtureCard>
+            <li key={leagueKey(g)}>
+              {([g.away, g.home] as const).map((abbr, i) => (
+                <span key={abbr} className={r ? (r[i as 0 | 1] > r[i ? 0 : 1] ? 'won' : 'lost') : ''}>
+                  <TeamBadge team={teamByAbbr(franchise, abbr)} size="sm" /><b>{nameOf(franchise, abbr)}</b>
+                  {r ? <em>{r[i]}</em> : records?.[abbr] && <small>{records[abbr].join('-')}</small>}
+                </span>
+              ))}
+              {r?.[2] ? <p>{t('Prórroga o penaltis')}</p> : null}
+            </li>
           );
         })}
-      </div>
-      {day > today && readDays.has(day) && (
+      </ul>
+      {day > today && read.length > 0 && (
         <p className="st-note">{t('Tu partida aún no ha llegado a este día. Si la fecha se leyó mal en una foto, puedes quitar sus resultados.')} <button className="st-link" onClick={removeDay}>{t('Quitar resultados')}</button></p>
       )}
-      {unread && <p className="st-note">{t('Para ver los marcadores de los demás equipos, haz una foto a Box Scores (Entire League) y léela aquí con «Leer foto».')}</p>}
-      {scoring && <ScoreSheet franchise={franchise} games={games} game={scoring} onChange={onChange} onClose={() => setScoring(null)} />}
-    </>
-  );
-}
-
-function MyGame({ franchise, g, me, past, records, onScore }: { franchise: Franchise; g: Game; me: string; past: boolean; records?: Rows; onScore: () => void }) {
-  const saved = savedResult(franchise, g);
-  // The real score shows once the game is behind you, or you have noted yours.
-  const real = past || saved ? realResult(g) : null;
-  return (
-    <FixtureCard franchise={franchise} g={{ away: g.away ? me : g.rival, home: g.away ? g.rival : me, date: g.date }} mine records={records}
-      score={saved ? (g.away ? [saved[0], saved[1]] : [saved[1], saved[0]]) : undefined}>
-      <div className="rc-foot">
-        <span>{real && <>{t('En la realidad')}: {scoreText(real)}</>}</span>
-        <button onClick={onScore}><Ic as={Pencil} />{saved ? t('Editar') : t('Apuntar resultado')}</button>
-      </div>
-    </FixtureCard>
+      {unread && (
+        <div className="ld-photo">
+          <p className="st-note">{t('Los marcadores de los demás equipos salen de una foto a Box Scores (Entire League).')}</p>
+          {photo && <SyncPhotos franchise={franchise} schedule={schedule} onChange={onChange} compact />}
+        </div>
+      )}
+    </section>
   );
 }

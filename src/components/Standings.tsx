@@ -19,7 +19,7 @@ import { linesOf, playoffsStart } from '../playoffs';
 import { MyPlayoffs, RealPlayoffs } from './Playoffs';
 import RealGamePage, { streakText } from './RealGamePage';
 import LeagueStories from './LeagueStories';
-import { MyResults, RealResults } from './StandingsResults';
+import { LeagueDay, RealResults } from './StandingsResults';
 import { t } from '../i18n';
 
 /** What the standings show: a conference, the divisions or the power ranking. */
@@ -28,7 +28,7 @@ const MODE_LABEL: Record<Mode, string> = { 'Conferencia Este': 'Este', 'Conferen
 /** Your league, one of the options of the home screen, or the real one, behind the cup of the header. */
 type World = 'mine' | 'real';
 type Tab = 'stories' | 'table' | 'results' | 'playoffs';
-const TABS: Record<World, Tab[]> = { mine: ['stories', 'table', 'results', 'playoffs'], real: ['table', 'results', 'playoffs'] };
+const TABS: Record<World, Tab[]> = { mine: ['results', 'stories', 'table', 'playoffs'], real: ['table', 'results', 'playoffs'] };
 const TAB_LABEL: Record<Tab, string> = { stories: 'Historias', table: 'Clasificación', results: 'Resultados', playoffs: 'Playoffs' };
 /** Each league opens on the tab you left it on. */
 const TAB_KEY: Record<World, string> = { mine: 'hfg-standings-tab', real: 'hfg-real-tab' };
@@ -44,9 +44,10 @@ export function showBracket() {
 
 /** A league with its standings and power ranking, its games by day, played or to play, and its bracket: yours, which has
  * its news too, or the real one up to your day. */
-export default function Standings({ franchise, onChange, world, inHome = false, landed = false }: {
+export default function Standings({ franchise, onChange, world, inHome = false, landed = false, shown }: {
   franchise: Franchise; onChange: (f: Franchise) => void; world: World; /** Inside the home screen, whose options already say what this is */ inHome?: boolean;
   /** The app opened here on its own: on the results of your save, whatever you looked at last */ landed?: boolean;
+  /** Your league on a wide screen: the day picked in the week above, whose games are the first tab. On a phone they are in the agenda. */ shown?: string;
 }) {
   const schedule = useSchedule(franchise);
   const me = myTeam(franchise);
@@ -61,7 +62,7 @@ export default function Standings({ franchise, onChange, world, inHome = false, 
     if (!inReal && day >= playoffsStart(franchise.season)) return 'playoffs';
     return landed ? 'results' : TABS[world].find((x) => x === stored(TAB_KEY[world])) ?? 'table';
   });
-  const hasResults = first || !!(me && schedule?.[me.abbr]?.length) || Object.keys(franchise.leagueResults ?? {}).length > 0;
+  const hasResults = !inReal && !shown ? false : first || !!(me && schedule?.[me.abbr]?.length) || Object.keys(franchise.leagueResults ?? {}).length > 0;
   const tabs = TABS[world].filter((x) => x !== 'results' || hasResults);
   const tab = tabs.includes(picked) ? picked : 'table';
   // A real game opens in place of this screen; going back returns to its day, where you were.
@@ -144,7 +145,7 @@ export default function Standings({ franchise, onChange, world, inHome = false, 
     <SectionTabs active={`${world}-${tab}`}><div className="st-views" role="tablist">
       {tabs.map((v) => (
         <button key={v} role="tab" aria-selected={tab === v} className={tab === v ? 'on' : ''} onClick={() => pickTab(v)}>
-          {t(TAB_LABEL[v])}{inReal && v === 'results' && tab !== 'results' && newBadge}
+          {!inReal && v === 'results' ? t('Partidos del día') : t(TAB_LABEL[v])}{inReal && v === 'results' && tab !== 'results' && newBadge}
         </button>
       ))}
     </div></SectionTabs>
@@ -184,11 +185,12 @@ export default function Standings({ franchise, onChange, world, inHome = false, 
             {inReal ? <RealPower franchise={franchise} ranked={realRanked} places={save ? placesOf(ranked) : {}} /> : <MyPower franchise={franchise} ranked={ranked} places={placesOf(realRanked)} />}
           </section>
         )}
-        {tab === 'results' && (
+        {tab === 'results' && !inReal && (
+          <LeagueDay franchise={franchise} schedule={schedule} day={shown!} records={save} onChange={onChange} photo={false} whenEmpty={<p className="st-note">{t('Los demás equipos no juegan ese día.')}</p>} />
+        )}
+        {tab === 'results' && inReal && (
           <section className="st-card">
-            {inReal
-              ? <RealResults franchise={franchise} schedule={schedule} today={day} lastDay={lastDay} records={Object.fromEntries(lines.map((r) => [r.abbr, [r.w, r.l, r.otl] as Rec]))} startDay={lastOpened?.date} onOpen={openGame} />
-              : <MyResults franchise={franchise} schedule={schedule} today={day} records={save} onChange={onChange} />}
+            <RealResults franchise={franchise} schedule={schedule} today={day} lastDay={lastDay} records={Object.fromEntries(lines.map((r) => [r.abbr, [r.w, r.l, r.otl] as Rec]))} startDay={lastOpened?.date} onOpen={openGame} />
           </section>
         )}
         {inHome && tools}
