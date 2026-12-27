@@ -572,18 +572,7 @@ table.standings { width: 100%; border-collapse: collapse; }
 /* The rest of the league that day */
 .ld { container: ld / inline-size; margin: 1.1rem 0 1rem; }
 .ld-head { display: flex; align-items: baseline; justify-content: space-between; gap: 0.5rem; margin: 0 0.15rem 0.5rem; } .hw .ld-head h2 { margin: 0; font-family: var(--f-cond); font-size: 1.4rem; font-weight: 800; line-height: 1.1; } .ld-head small { font-size: 0.84rem; color: var(--muted); }
-.ld ul { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.5rem; margin: 0; padding: 0; list-style: none; }
-.ld li { min-width: 0; padding: 0.45rem 0.5rem; border: 1px solid var(--line); border-radius: 12px; background: var(--card); }
-.ld li > span { display: flex; align-items: center; gap: 0.4rem; min-height: 30px; }
-.ld li .badge { flex: none; } :root:root .page .ld li .badge.logo { --logo: 26px; width: 26px; height: 26px; margin: 0; padding: 0; background: none; }
-.ld li b { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 0.86rem; font-weight: 500; letter-spacing: -0.01em; }
-.ld li small { flex: none; font-size: 0.72rem; color: var(--muted); font-variant-numeric: tabular-nums; }
-.ld li em { flex: none; font-family: var(--f-cond); font-size: 1.2rem; font-style: normal; font-weight: 700; line-height: 1; }
-.ld li .won b { font-weight: 700; } .ld li .lost { color: var(--muted); } .ld li p { margin: 0.1rem 0 0; font-size: 0.75rem; color: var(--muted); }
 .ld-photo { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; margin-top: 0.6rem; } .ld-photo .st-note { margin: 0 0.15rem; } .ld-photo .tool { flex: none; white-space: nowrap; }
-@container ld (max-width: 420px) { .ld li b { font-family: var(--f-cond); font-size: 0.95rem; letter-spacing: 0; } .ld li .won b { font-weight: 800; } .ld li small { font-family: var(--f-cond); font-size: 0.8rem; font-variant-numeric: normal; } .ld li > span { gap: 0.3rem; } }
-@container ld (max-width: 330px) { .ld ul { grid-template-columns: minmax(0, 1fr); } }
-@container ld (min-width: 640px) { .ld ul { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 .calshow { display: block; width: 100%; min-height: 44px; margin-bottom: 0.5rem; font-weight: 700; }
 .nexthint { display: flex; gap: 0.6rem; align-items: flex-start; border: 1px solid color-mix(in srgb, var(--hw-cta) 60%, transparent); background: color-mix(in srgb, var(--hw-cta) 9%, #fffdf8); border-radius: 12px; padding: 0.6rem 0.75rem; margin-bottom: 0.65rem; font-size: 0.82rem; line-height: 1.4; }
 [data-theme='dark'] .nexthint { background: color-mix(in srgb, var(--hw-orange) 16%, #0e1828); }
