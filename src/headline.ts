@@ -21,6 +21,8 @@ interface HeadlineInput {
   theirs?: Standing;
   /** How each team is doing in your save, yours first (see src/gameStory.ts) */
   moods?: ['up' | 'down' | null, 'up' | 'down' | null];
+  /** What makes the game special (see src/special.ts) */
+  special?: { headline?: string; strong: boolean };
 }
 export interface Standing { league: string; division: string; rank: number }
 
@@ -54,6 +56,7 @@ function playedHeadline(x: HeadlineInput): string {
 /** The most telling thing your save knows about a game. */
 export function gameHeadline(x: HeadlineInput): string {
   const { me, them, game, before, myGoalie, theirGoalie, mine, theirs } = x;
+  if (x.special?.strong && x.special.headline) return x.special.headline;
   if (x.result) return playedHeadline(x);
   const run = streakOf(before);
   const place = (s: Standing) => t('División {d}', { d: t(s.division) });
@@ -63,6 +66,7 @@ export function gameHeadline(x: HeadlineInput): string {
     if (rivals && mine.rank <= 2 && theirs.rank <= 2) return t('Los {me} y los {them} se juegan el liderato de la {div}', { me, them, div: place(mine) });
     if (!rivals && mine.rank === 1 && theirs.rank === 1) return t('Los {me} contra los {them}: duelo entre líderes de división', { me, them });
   }
+  if (x.special?.headline) return x.special.headline;
   const [mood, theirMood] = x.moods ?? [];
   if (mood === 'up' && theirMood === 'down') return t('Los {me} llegan lanzados y los {them}, en caída', { me, them });
   if (mood === 'down' && theirMood === 'up') return t('Los {me} llegan en caída y los {them}, lanzados', { me, them });

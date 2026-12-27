@@ -17,7 +17,7 @@ const goals = (n: number) => tx(n === 1 ? 'un gol' : `${word(n)} goles`, n === 1
 
 export function gameReport(f: Franchise, x: {
   game: Game; result: Score; stats: GameStats; me: LeagueTeam; rival?: LeagueTeam; teams: LeagueTeam[];
-  /** Your games of the season, oldest first */ games: Game[]; resultOf: (g: Game) => Score | null; schedule: Schedule; /** Your standings */ rows?: Record<string, Rec>;
+  /** Your games of the season, oldest first */ games: Game[]; resultOf: (g: Game) => Score | null; schedule: Schedule; /** Your standings */ rows?: Record<string, Rec>; /** How the season series goes is already told */ seriesTold?: boolean;
 }): GameReport {
   const { game, result: r, stats, me, rival, games, resultOf } = x;
   const names = [nickname(me), rival ? nickname(rival) : game.rival];
@@ -155,7 +155,8 @@ export function gameReport(f: Franchise, x: {
   const news = moves.playoffs(me.abbr) ?? moves.pace(me.abbr);
   if (news) leaves.push(news.text);
   const met = before.filter((g) => g.rival === game.rival);
-  if (whole && met.length && met.every((g) => resultOf(g))) {
+  if (x.seriesTold) { /* the special part of the news says it */ }
+  else if (whole && met.length && met.every((g) => resultOf(g))) {
     const wins = met.filter((g) => won(resultOf(g)!)).length + Number(win), n = met.length + 1;
     leaves.push(wins === n ? tx(`Han ganado los ${word(n)} duelos de la temporada con los ${them}.`, `They have won all ${word(n)} meetings with the ${them} this season.`)
       : wins === 0 ? tx(`Han perdido los ${word(n)} duelos de la temporada con los ${them}.`, `They have lost all ${word(n)} meetings with the ${them} this season.`)

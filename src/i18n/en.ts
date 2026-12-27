@@ -1470,5 +1470,6 @@ export const EN: Record<string, string> = {
   'Los partidos': 'The games',
   'Sin partidos apuntados: {list}.': 'No games noted yet: {list}.',
   'Las historias de las series salen del cuadro de playoffs: ponlo al día a mano o con una foto.': 'The stories of the series come from the playoff bracket: keep it up to date by hand or with a photo.',
+  'Partido especial': 'Special game',
   'Leer la crónica del último partido': 'Read the report of the last game',
 };

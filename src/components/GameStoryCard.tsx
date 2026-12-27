@@ -1,10 +1,11 @@
-import { ChevronDown } from 'lucide-react';
+import { ChevronDown, Star } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
 import { t } from '../i18n';
 import type { GameReport } from '../gameReport';
 import type { GameStory, TeamStory } from '../gameStory';
 import { teamByAbbr } from '../league';
 import type { SeriesNews } from '../seriesStory';
+import type { SpecialGame } from '../special';
 import { won } from '../schedule';
 import type { Franchise, Score } from '../types';
 import RivalStrip from './RivalStrip';
@@ -34,6 +35,18 @@ function Side({ story }: { story: TeamStory }) {
   );
 }
 
+/** What makes the game more than another one, ahead of the rest of the news. */
+function SpecialPart({ special }: { special?: SpecialGame }) {
+  if (!special) return null;
+  return (
+    <div className="nw-special">
+      <small><Star size={14} aria-hidden />{t('Partido especial')}</small>
+      <h4>{special.title}</h4>
+      {special.text && <p>{special.text}</p>}
+    </div>
+  );
+}
+
 const readFolded = (key: string) => { try { return localStorage.getItem(key) === '1'; } catch { return false; } };
 
 /** A piece of news about a game. It stays folded on this device, under `foldKey`, if you fold it. */
@@ -55,9 +68,10 @@ function NewsCard({ title, foldKey, lead, children }: { title: string; foldKey: 
 }
 
 /** The preview of a game as news: an opening and how each team comes into it, yours first. */
-export default function GameStoryCard({ story }: { story: GameStory }) {
+export default function GameStoryCard({ story, special }: { story: GameStory; special?: SpecialGame }) {
   return (
     <NewsCard title={t('La previa')} foldKey="hfg-story-folded" lead={story.lead}>
+      <SpecialPart special={special} />
       <div className="nw-teams"><Side story={story.me} /><Side story={story.rival} /></div>
       {story.missing && <p className="small-print muted">{t('Con fotos de la clasificación y de los resultados de la liga, la previa cuenta mejor cómo va el rival en tu partida.')}</p>}
     </NewsCard>
@@ -65,9 +79,10 @@ export default function GameStoryCard({ story }: { story: GameStory }) {
 }
 
 /** The report of a game you played: what happened, how the goals came, what it leaves and what comes next. */
-export function GameReportCard({ franchise, report }: { franchise: Franchise; report: GameReport }) {
+export function GameReportCard({ franchise, report, special }: { franchise: Franchise; report: GameReport; special?: SpecialGame }) {
   return (
     <NewsCard title={t('La crónica')} foldKey="hfg-report-folded" lead={report.lead}>
+      <SpecialPart special={special} />
       <div className="nw-teams">
         {report.parts.map((p, i, all) => (
           <div key={p.title} className={`nw-team ${i === all.length - 1 && i % 2 === 0 ? 'nw-wide' : ''}`}>

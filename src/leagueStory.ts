@@ -7,6 +7,7 @@ import { LEAGUES, myTeam, nickname, teamsOf, type LeagueTeam } from './league';
 import { ownCalendar } from './mySchedule';
 import { progress, tracks, type Track } from './progress';
 import { byPts, conferencePlaces, placesOf, savePower, toRecord } from './realLeague';
+import { nextSpecial } from './special';
 import { compareWithReal, weekBefore } from './saveStandings';
 import { OPENING_DAY, addDays, gameKey, played, points, pointsPct, record, shortDate, wlo, type Game, type Record3, type Schedule } from './schedule';
 import { isFirstSeason, teamsRead } from './season';
@@ -326,8 +327,16 @@ export function leagueStory(f: Franchise, s: Schedule, rows: Record<string, Rec>
     };
   };
 
+  /** Your next game goes with your story when it is special. */
+  const withNext = (story?: Story): Story | undefined => {
+    const next = story && nextSpecial(f, s, rows);
+    if (!next) return story;
+    const [on, them] = [shortDate(next.game.date), nickname(next.rival)];
+    return { ...story, text: `${story.text} ${tx(`El ${on} tienen un partido especial contra los ${them}.`, `On ${on} they play a special game against the ${them}.`)} ${next.special.text}` };
+  };
+
   return {
-    lead: picked[0] && tell(picked[0], 2), mine: mineOf(), more: picked.slice(1).map((x) => tell(x, 1)),
+    lead: picked[0] && tell(picked[0], 2), mine: withNext(mineOf()), more: picked.slice(1).map((x) => tell(x, 1)),
     power, races, tracks: moved, since: comparable?.date, missing, young: !missing.length && !wholeLeague,
   };
 }
