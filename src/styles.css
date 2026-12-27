@@ -167,14 +167,14 @@ optgroup { font-style: normal; }
 .leaguetitle { font-size: 1.05rem; margin: 1.2rem 0 0.2rem; }
 .divtitle { font-size: 0.8rem; color: var(--muted); margin: 0.6rem 0 0.3rem; font-weight: 600; }
 .teamgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(165px, 1fr)); gap: 0.5rem; }
-.teampick, .save { display: flex; align-items: center; gap: 0.6rem; text-align: left; padding: 0.55rem 0.6rem; border-radius: 12px; background: var(--card); }
-.teampick > span:not(.badge), .save > span:not(.badge) { display: flex; flex-direction: column; line-height: 1.15; min-width: 0; }
-.teampick small, .save small { color: var(--muted); font-size: 0.78rem; }
+.teampick, .save:where(:not(.sm-day, .day)) { display: flex; align-items: center; gap: 0.6rem; text-align: left; padding: 0.55rem 0.6rem; border-radius: 12px; background: var(--card); }
+.teampick > span:not(.badge), .save:where(:not(.sm-day, .day)) > span:not(.badge) { display: flex; flex-direction: column; line-height: 1.15; min-width: 0; }
+.teampick small, .save:where(:not(.sm-day, .day)) small { color: var(--muted); font-size: 0.78rem; }
 .teampick strong { font-size: 1rem; }
-.teampick:hover, .save:hover { border-color: var(--muted); }
+.teampick:hover, .save:where(:not(.sm-day, .day)):hover { border-color: var(--muted); }
 .saves { display: grid; gap: 0.5rem; }
-.save { border-left-width: 5px; }
-.save .go { margin-left: auto; font-size: 1.5rem; color: var(--muted); }
+.save:where(:not(.sm-day, .day)) { border-left-width: 5px; }
+.save:where(:not(.sm-day, .day)) .go { margin-left: auto; font-size: 1.5rem; color: var(--muted); }
 .center { text-align: center; }
 .linkish { border: none; background: none; text-decoration: underline; color: var(--muted); }
 .badge { display: inline-grid; place-items: center; color: #fff; font-weight: 800; border-radius: 9px; font-size: 0.8rem; letter-spacing: 0.02em; flex: none; background: #555; }
