@@ -162,7 +162,7 @@ export default function Header({ franchise, onChange, saves, onOpenSave, onBack,
             )}
           </div>
           {!wide && !later && (
-            <button className={`tb-round ${leagueLogo ? 'has-lgh-cup' : ''} ${tab === 'standings' ? 'on' : ''}`} onClick={() => go('standings')} aria-current={tab === 'standings' ? 'page' : undefined} aria-label={cupLabel} title={cupLabel}>{leagueLogo ? <img className="lgh-cup" src={leagueLogo} alt="" /> : <Trophy size={20} aria-hidden />}<Badge badge={badges.standings} /></button>
+            <button className={`tb-round ${leagueLogo ? 'has-lgh-cup' : ''} ${tab === 'standings' ? 'on' : ''}`} onClick={() => go('standings')} aria-current={tab === 'standings' ? 'page' : undefined} aria-label={cupLabel} title={cupLabel}>{leagueLogo && <img className="lgh-cup" src={leagueLogo} alt="" />}<Trophy size={20} aria-hidden /><Badge badge={badges.standings} /></button>
           )}
         </div>
       </header>

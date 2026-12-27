@@ -13,9 +13,9 @@ export default function LeagueHero({ logo, real, eyebrow, title, text, facts }: 
   /** Who leads each conference, and your team */
   facts: LeagueFact[];
 }) {
-  const colors = real ? ({ '--lgh-bg': LEAGUE.color, '--lgh-slab': LEAGUE.slab } as CSSProperties) : undefined;
+  const vars = { '--lgh-len': title.length, ...(real && { '--lgh-bg': LEAGUE.color, '--lgh-slab': LEAGUE.slab }) } as CSSProperties;
   return (
-    <header className="lgh" style={colors}>
+    <header className="lgh" style={vars}>
       <div className="lgh-top">
         <span className="lgh-slab" aria-hidden="true" />
         <img className="lgh-logo" src={logo} alt={LEAGUE.name} draggable={false} />
