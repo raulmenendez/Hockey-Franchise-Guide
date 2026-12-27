@@ -25,15 +25,15 @@ export function playoffSteps(franchise: Franchise, run: PlayoffRun) {
  * A series of yours game by game: what is played, the next one and the ones to come. The whole strip opens
  * the series (`onOpen`), or each game with a day opens its preview (`onPick`).
  */
-export function SeriesStrip({ view, nextLabel, onOpen, onPick, selected }: {
+export function SeriesStrip({ view, dayLabel, onOpen, onPick, selected }: {
   view: SeriesView;
-  nextLabel?: string;
+  dayLabel?: (g: Game) => string;
   onOpen?: () => void;
   onPick?: (key: string) => void;
   /** Key of the game shown, with `onPick`. */
   selected?: string;
 }) {
-  const { series: s, score, played, next, rival } = view;
+  const { series: s, score, played, next, upcoming, rival } = view;
   const total = score[0] + score[1];
   // Only the score of the series was typed: how many games there were, not how each one went.
   const byHand = total > played.length;
@@ -41,11 +41,12 @@ export function SeriesStrip({ view, nextLabel, onOpen, onPick, selected }: {
   const cells = view.home.slice(0, s.winner ? total : undefined).map((home, i) => {
     const g = byHand ? undefined : played[i];
     const now = next?.n === i + 1;
+    const to = upcoming.find((x) => x.n === i + 1)?.game;
     const sure = i < WINS + Math.min(s.x, s.y);
     return {
       key: now ? gameKey(next!.game) : g && keyOf(g.date),
       tone: g ? (g.goals > g.rivalGoals ? 'w' : 'l') : now ? 'now' : i < total ? 'past' : sure ? '' : 'maybe',
-      text: g ? `${g.goals}-${g.rivalGoals}` : now ? nextLabel : i < total ? '✓' : '–',
+      text: g ? `${g.goals}-${g.rivalGoals}` : i < total ? '✓' : to && dayLabel ? dayLabel(to) : '–',
       where: (byHand && i < total) || home === undefined ? '\u00a0' : home ? t('casa') : t('fuera'),
     };
   });

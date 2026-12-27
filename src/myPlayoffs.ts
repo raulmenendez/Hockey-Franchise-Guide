@@ -1,11 +1,25 @@
 import type { Franchise, LeagueKey, PlayoffGame, Score } from './types';
 import { myTeam, teamsOf } from './league';
-import { HOME_PATTERN, SEEDS, WINS, allSeries, gamesBetween, homeIce, leagueKey, nextGameDay, playoffsOf, playoffsStart, saveBracket, saveSeeds, seriesOfTeam, type Bracket, type Series } from './playoffs';
-import { OPENING_DAY, gameKey, type Game } from './schedule';
+import { HOME_PATTERN, SEEDS, WINS, allSeries, gamesBetween, homeIce, leagueKey, nextGameDay, playoffsEnd, playoffsOf, playoffsStart, saveBracket, saveSeeds, seriesOfTeam, type Bracket, type Series } from './playoffs';
+import { OPENING_DAY, addDays, gameKey, type Game } from './schedule';
 import { t } from './i18n';
 
 /** A game of your playoffs: which one of its series it is and how the series was before it, yours first. */
-export interface PlayoffSpot { series: Series; n: number; before: [number, number] }
+export interface PlayoffSpot {
+  series: Series; n: number; before: [number, number];
+  /** A later game than the next one: nobody knows how the series will be, or whether it will be played (maybe). */
+  ahead?: 'sure' | 'maybe';
+}
+
+/** A game still to come of your current series: a proposed day, not noted yet. */
+export interface UpcomingGame {
+  n: number;
+  date: string;
+  /** Not until the rival is known. */
+  game?: Game;
+  /** It is played whatever happens in the ones before; otherwise only if the series gets there. */
+  sure: boolean;
+}
 
 /** One of your series, seen from your side. */
 export interface SeriesView {
@@ -19,6 +33,8 @@ export interface SeriesView {
   home: (boolean | undefined)[];
   /** The game to play now: which one it is and its proposed day. */
   next?: { n: number; game: Game };
+  /** The games still to come, `next` included. */
+  upcoming: UpcomingGame[];
 }
 
 /** Where your team is in its playoffs. */
@@ -43,6 +59,8 @@ export interface MyPlayoffs {
   results: Record<string, Score>;
   /** Your next game, while your series is on. */
   next?: Game;
+  /** The games still to come of your current series, `next` included; also while you wait for your rival. */
+  upcoming: UpcomingGame[];
   /** W-L of a team in these playoffs, every round added up. */
   recordOf: (abbr: string) => [number, number];
   bracket: Bracket;
@@ -75,6 +93,17 @@ export function feedersOf(s: Series, b: Bracket): Series[] {
 export const seriesAfter = (s: Series, b: Bracket): Series | undefined =>
   (s.round === 4 ? undefined : s.round === 3 ? b.final : b.rounds[s.league!][s.round][Number(s.key.slice(2)) >> 1]);
 
+/** The games left of a series from its next one on: every other day. */
+function gamesToCome(s: Series, first: string, home: (boolean | undefined)[], rival: string | undefined, season: number): UpcomingGame[] {
+  const list: UpcomingGame[] = [];
+  let date = first;
+  for (let i = s.x + s.y; i < home.length && (!list.length || date <= playoffsEnd(season)); i++) {
+    list.push({ n: i + 1, date, game: rival ? { date, rival, away: home[i] === false, goals: null, rivalGoals: null } : undefined, sure: i < WINS + Math.min(s.x, s.y) });
+    date = addDays(date, 2);
+  }
+  return list;
+}
+
 function runOf(me: string, conf: LeagueKey, seeds: string[], b: Bracket, viewOf: (s: Series) => SeriesView): PlayoffRun {
   const base = { conf, path: [], feeders: [] };
   const s = seriesOfTeam(b, me);
@@ -103,15 +132,16 @@ export function myPlayoffs(f: Franchise, rows: Rows): MyPlayoffs | null {
     const played = gamesBetween(saved, me, rival).filter((g) => wins < WINS && losses < WINS && (g.goals > g.rivalGoals ? ++wins : ++losses));
     const host = homeIce(s, bracket, rows);
     const home = HOME_PATTERN.map((x, i) => (played[i] ? !played[i].away : host === undefined ? undefined : x === (host === me)));
-    const n = score[0] + score[1] + 1;
-    const next = s.winner ? undefined
-      : { n, game: { date: nextGameDay(saved, f.season, me, rival, s.round, f.currentDate), rival, away: home[n - 1] === false, goals: null, rivalGoals: null } };
-    return { series: s, rival, score, played, home, next };
+    const upcoming = s.winner ? [] : gamesToCome(s, nextGameDay(saved, f.season, me, rival, s.round, f.currentDate), home, rival, f.season);
+    const first = upcoming[0];
+    return { series: s, rival, score, played, home, next: first?.game && { n: first.n, game: first.game }, upcoming };
   };
   const conf = leagueKey(myTeam(f)?.league);
   const run = runOf(me, conf, seeds[conf], bracket, viewOf);
-  const out: MyPlayoffs = { games: [], spots: {}, results: {}, recordOf: (abbr) => playoffRecord(bracket, abbr), bracket, run, viewOf };
+  const out: MyPlayoffs = { games: [], spots: {}, results: {}, upcoming: run.view?.upcoming ?? [], recordOf: (abbr) => playoffRecord(bracket, abbr), bracket, run, viewOf };
   const add = (game: Game, spot: PlayoffSpot) => { out.games.push(game); out.spots[gameKey(game)] = spot; };
+  // The days of the next round, before its rival is known
+  if (run.stage === 'waiting') out.upcoming = gamesToCome(run.series!, nextGameDay(saved, f.season, me, '', run.series!.round, f.currentDate), HOME_PATTERN.map(() => undefined), undefined, f.season);
   for (const s of run.path) {
     if (!s?.a || !s.b) continue;
     const { rival, score, played, next } = viewOf(s);
@@ -138,6 +168,7 @@ export function playoffHeadline({ me, them, spot, result, away, short }: { me: s
   const need = WINS;
   const last = spot.series.round === 4;
   const [w, l] = spot.before;
+  if (spot.ahead) return spot.ahead === 'maybe' ? t('Partido {n}, si hace falta', { n: spot.n }) : t('Partido {n} de la serie', { n: spot.n });
   if (result) {
     const win = result[0] > result[1];
     const [a, b] = win ? [w + 1, l] : [w, l + 1];

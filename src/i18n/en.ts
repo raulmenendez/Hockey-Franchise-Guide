@@ -786,6 +786,8 @@ export const EN: Record<string, string> = {
   'Ganan': 'They win',
   'Guardar: serie para {team}': 'Save: {team} win the series',
   'Por jugar': 'To be played',
+  'Partido {n}, si hace falta': 'Game {n}, if needed',
+  'Partido {n} de la serie': 'Game {n} of the series',
   'Si hace falta': 'If needed',
   'Día': 'Day',
   'Dónde': 'Where',
