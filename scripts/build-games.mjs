@@ -11,6 +11,8 @@
  *    goals of the season, assists of the season, points of the season]
  * where a mark is [value, name, name?], or [value, how many] when more than two share it. The season ones are what
  * the leader of the team had with it after that game. null when nobody has one.
+ *
+ * It also writes in src/data/schedule-2026.json the final scores that Wikipedia does not have yet.
  */
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -85,8 +87,38 @@ for (const [, g] of [...games].sort(([a, x], [b, y]) => x.day.localeCompare(y.da
 }
 writeFileSync(OUT, lines({ season: START, source: 'SportsDataverse (NHL box scores), CC BY 4.0', built: today() }, 'games', list));
 
+/** Final score as the schedule writes it: [away goals, home goals, '' | 'OT' | 'SO', away goalie, home goalie]. */
+function resultOf({ away, home }) {
+  const goals = (side) => side.skaters.reduce((n, r) => n + Number(r.goals), 0);
+  const decision = (side) => side.goalies.find((r) => r.decision);
+  const [a, h] = [decision(away), decision(home)];
+  if (!a || !h || (a.decision === 'W') === (h.decision === 'W')) return null;
+  const score = [goals(away), goals(home)];
+  // The goal of the shootout is nobody's
+  const shootout = score[0] === score[1];
+  if (shootout) score[a.decision === 'W' ? 0 : 1]++;
+  if ((score[0] > score[1]) !== (a.decision === 'W')) return null;
+  const surname = (r) => nameOf(r).split(' ').slice(1).join(' ');
+  return [...score, shootout ? 'SO' : a.decision === 'O' || h.decision === 'O' ? 'OT' : '', surname(a), surname(h)];
+}
+
+// Wikipedia takes hours to have some results: the ones it lacks, from the box scores.
+const SCHEDULE = 'src/data/schedule-2026.json';
+const { games: calendar, ...head } = JSON.parse(readFileSync(SCHEDULE, 'utf8'));
+const results = new Map([...games.values()].filter((g) => g.sides.away && g.sides.home)
+  .map((g) => [[g.day, g.sides.away.team, g.sides.home.team].join(), resultOf(g.sides)]));
+const filled = [], differ = [];
+for (const g of calendar) {
+  const key = g.slice(0, 3).join(), result = results.get(key);
+  if (!result) continue;
+  if (g[3] === null) { g.splice(3, 5, ...result); filled.push(key); }
+  else if (g.slice(3, 6).join() !== result.slice(0, 3).join()) differ.push(`${key} ${g.slice(3, 6)} / ${result.slice(0, 3)}`);
+}
+if (filled.length) writeFileSync(SCHEDULE, lines(head, 'games', calendar));
+console.log(`Results that Wikipedia lacked: ${filled.join(' ') || 'none'}. Different: ${differ.join(' ; ') || 'none'}`);
+
 // The two sources have to be the same games.
-const real = new Set(JSON.parse(readFileSync('src/data/schedule-2026.json', 'utf8')).games.filter((g) => g[3] !== null).map((g) => g.slice(0, 3).join()));
+const real = new Set(calendar.filter((g) => g[3] !== null).map((g) => g.slice(0, 3).join()));
 const mine = new Set(list.map((g) => g.slice(0, 3).join()));
 console.log(`${list.length} games → ${OUT}`);
 console.log(`Without leaders: ${[...real].filter((k) => !mine.has(k)).join(' ') || 'none'}. Not in the schedule: ${[...mine].filter((k) => !real.has(k)).join(' ') || 'none'}`);

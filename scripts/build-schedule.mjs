@@ -12,7 +12,7 @@
  * Goals are null for the games to come. The last two are only there when known, and the arena only when it is not the one
  * of the home team ('' = played elsewhere, and the pages do not say where).
  */
-import { writeFileSync } from 'node:fs';
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { TEAMS, abbrOf, clean, isoDay, lines, page, plain, today } from './wiki.mjs';
 
 const START = 2026;
@@ -83,6 +83,8 @@ for (const me of Object.keys(arenas).filter((x) => !arenas[x])) {
   if (!arenas[me]) problems.push(`${me}: arena?`);
 }
 
+// A result already published stays while the pages do not have it (build-games.mjs finds some before)
+const before = new Map((existsSync(out) ? JSON.parse(readFileSync(out, 'utf8')).games : []).map((g) => [g.slice(0, 3).join(), g]));
 const list = [];
 for (const g of games.values()) {
   const a = g.by[g.away], h = g.by[g.home];
@@ -92,6 +94,8 @@ for (const g of games.values()) {
   const s = (a?.sure && !h?.sure ? sa : sh ?? sa) ?? [null, null];
   const away = g.places?.find((p) => p !== arenas[g.home]) ?? '';
   if (g.elsewhere || away) problems.push(`${g.d} ${g.away}@${g.home}: ${g.elsewhere ? `played elsewhere, ${away || 'not said where'}` : `at ${away}, not at ${arenas[g.home]}?`}`);
+  const old = before.get([g.d, g.away, g.home].join());
+  if (s[0] === null && old && old[3] !== null) { list.push(old); continue; }
   list.push([g.d, g.away, g.home, ...s, a?.extra || h?.extra || '', a?.goalie ?? '', h?.goalie ?? '', ...(g.elsewhere ? [g.crowd, away] : g.crowd ? [g.crowd] : [])]);
 }
 list.sort((a, b) => a[0].localeCompare(b[0]) || a[2].localeCompare(b[2]));
