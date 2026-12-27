@@ -25,6 +25,7 @@ import { byPts, toRecord } from '../realLeague';
 import { saveRows } from '../saveStandings';
 import { AdvisorCard } from './Advisor';
 import Standings from './Standings';
+import LeagueHead from './LeagueHead';
 import { linesOf, playoffsEnd } from '../playoffs';
 import { myPlayoffs } from '../myPlayoffs';
 import { CloseSeasonCard } from './CloseSeason';
@@ -67,8 +68,8 @@ export default function Agenda({ franchise, onChange, mode, onModeChange, shown,
   const decided = (file?.moves ?? []).filter((m) => franchise.moves?.[m.id]).reverse();
 
   const options: [HomeMode, string][] = [['date', wide ? t('Tu día') : t('Día')], ['team', t('Tu equipo')], ['league', t('Liga')], ['history', t('Historia')]];
-  const tabs = <Pills className="big ag-tabs" label={t('Agenda de la temporada')} value={mode} onChange={onModeChange} options={options.filter(([x]) => x !== 'league' || !wide)} />;
-  if (mode === 'league') return <>{tabs}<Standings world="mine" inHome franchise={franchise} onChange={onChange} /></>;
+  const tabs = <Pills key="options" className="big ag-tabs" label={t('Agenda de la temporada')} value={mode} onChange={onModeChange} options={options.filter(([x]) => x !== 'league' || !wide)} />;
+  if (mode === 'league') return <><LeagueHead franchise={franchise} world="mine" />{tabs}<Standings world="mine" inHome franchise={franchise} onChange={onChange} /></>;
   if (mode === 'team') return <>{tabs}<YourTeam franchise={franchise} schedule={schedule} rows={rows} games={games} onChange={onChange} onAdd={() => onModeChange('date')} /></>;
   if (mode === 'history') return <>{tabs}<Seasons franchise={franchise} onChange={onChange} moves={file?.moves ?? NO_MOVES} index={moveIndex} onOpenTrades={() => onOpenMoves('trades', false)} /></>;
 

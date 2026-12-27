@@ -9,6 +9,8 @@ import { byPts, placesOf, playoffPlaces, realLines, realPower, resultDays, saveP
 import { teamOvrs } from '../advisor';
 import TeamBadge from './TeamBadge';
 import SectionTabs from './SectionTabs';
+import LeagueHead from './LeagueHead';
+import { useLeagueLogo } from '../leagueLogo';
 import SyncPhotos from './SyncPhotos';
 import StandingsEditor from './StandingsEditor';
 import { compareWithReal, saveRows, type RealCompare } from '../saveStandings';
@@ -108,7 +110,12 @@ export default function Standings({ franchise, onChange, world, inHome = false, 
       <SyncPhotos franchise={franchise} schedule={schedule} onChange={onChange} compact />
     </div>
   );
-  const head = !inHome && (
+  const head = useLeagueLogo() ? !inHome && (
+    <>
+      <LeagueHead franchise={franchise} world={world} />
+      {tools && <div className="lgh-tools">{tools}</div>}
+    </>
+  ) : !inHome && (
     <header className="pagehead hwhead st-head">
       <div>
         <small><Ic as={Trophy} />{t('Temporada')} {seasonName(franchise.season)}{inReal && ` · ${lastDay ? t('Hasta el {date}', { date: shortDate(lastDay) }) : t('Sin empezar')}`}</small>

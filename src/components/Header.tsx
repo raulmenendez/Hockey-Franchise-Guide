@@ -19,6 +19,8 @@ import SaveInfo from './SaveInfo';
 import InstallButton from './InstallButton';
 import { Legal } from './SourcesDialog';
 import TeamBadge from './TeamBadge';
+import { useLeagueLogo } from '../leagueLogo';
+import '../leagueHero.css';
 import { TeamCrest, useHeroInView } from './TeamHero';
 import type { TeamLine } from '../teamLine';
 
@@ -79,11 +81,12 @@ export default function Header({ franchise, onChange, saves, onOpenSave, onBack,
 
   // From the second season on there is no real league to follow.
   const later = !isFirstSeason(franchise);
+  const leagueLogo = useLeagueLogo();
   const cupLabel = badges.standings ? `${t('Liga real')}, ${badgeLabel(badges.standings)}` : t('Liga real');
   const close = () => { setDrawer(false); setSettings(false); };
-  const item = (id: Tab, icon: typeof Trophy, label: string) => (
+  const item = (id: Tab, icon: typeof Trophy, label: string, logo?: string | null) => (
     <button key={id} className={`mn-item ${tab === id ? 'on' : ''}`} aria-current={tab === id ? 'page' : undefined} onClick={() => { close(); go(id); }}>
-      <Ic as={icon} />{label}
+      {logo ? <img className="lgh-item" src={logo} alt="" /> : <Ic as={icon} />}{label}
     </button>
   );
   const pages = (
@@ -140,7 +143,7 @@ export default function Header({ franchise, onChange, saves, onOpenSave, onBack,
                 const on = tab === x.id;
                 return (
                   <button key={x.id} className={on ? 'on' : ''} aria-current={on ? 'page' : undefined} onClick={() => go(x.id)}>
-                    <span className="nl-short">{x.short()}</span><span className="nl-full">{x.label()}</span><Badge badge={badges[x.id]} />
+                    {x.id === 'standings' && leagueLogo && <img className="lgh-item" src={leagueLogo} alt="" />}<span className="nl-short">{x.short()}</span><span className="nl-full">{x.label()}</span><Badge badge={badges[x.id]} />
                   </button>
                 );
               })}
@@ -159,7 +162,7 @@ export default function Header({ franchise, onChange, saves, onOpenSave, onBack,
             )}
           </div>
           {!wide && !later && (
-            <button className={`tb-round ${tab === 'standings' ? 'on' : ''}`} onClick={() => go('standings')} aria-current={tab === 'standings' ? 'page' : undefined} aria-label={cupLabel} title={cupLabel}><Trophy size={20} aria-hidden /><Badge badge={badges.standings} /></button>
+            <button className={`tb-round ${leagueLogo ? 'has-lgh-cup' : ''} ${tab === 'standings' ? 'on' : ''}`} onClick={() => go('standings')} aria-current={tab === 'standings' ? 'page' : undefined} aria-label={cupLabel} title={cupLabel}>{leagueLogo ? <img className="lgh-cup" src={leagueLogo} alt="" /> : <Trophy size={20} aria-hidden />}<Badge badge={badges.standings} /></button>
           )}
         </div>
       </header>
@@ -176,7 +179,7 @@ export default function Header({ franchise, onChange, saves, onOpenSave, onBack,
       {drawer && (
         <Overlay className="drawer" label={t('Menú')} onClose={() => setDrawer(false)}>
           <div className="mn-head"><h2>{t('Menú')}</h2><CloseButton onClick={() => setDrawer(false)} /></div>
-          <nav aria-label={t('Menú')}>{!later && item('standings', Trophy, t('Liga real'))}{pages}</nav>
+          <nav aria-label={t('Menú')}>{!later && item('standings', Trophy, t('Liga real'), leagueLogo)}{pages}</nav>
           {/* Phones only: from 640px these are behind the settings icon of the header */}
           <div className="mn-prefs phoneonly">{prefs}</div>
         </Overlay>
