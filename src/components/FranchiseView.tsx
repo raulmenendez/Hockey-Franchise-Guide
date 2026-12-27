@@ -12,7 +12,7 @@ import { isFirstSeason } from '../season';
 import { useNewRumors } from '../hooks/useNewRumors';
 import { hasLiveRumors } from '../rumors';
 import { inRealSeason, indexMoves, loadMoves, type MovesFile, type MovesSection } from '../moves';
-import { OPENING_DAY, loadSchedule, seasonName, type Schedule } from '../schedule';
+import { OPENING_DAY, loadSchedule, seasonName, shortDate, type Schedule } from '../schedule';
 import { ownCalendar, useSchedule } from '../mySchedule';
 import { newResults, useRealSeen } from '../realNews';
 import { navBadges, pendingMoves, type NavBadge } from '../badges';
@@ -28,6 +28,8 @@ import { GameDayPage } from './GameDay';
 import RealRosters from './RealRosters';
 import LogoImporter from './LogoImporter';
 import Standings, { showBracket } from './Standings';
+import SaveWeek from './SaveWeek';
+import SeasonCalendar from './SeasonCalendar';
 import TeamHero from './TeamHero';
 import { teamLine } from '../teamLine';
 import Header, { type Section, type Tab } from './Header';
@@ -49,7 +51,7 @@ export default function FranchiseView({ franchise, onChange, saves, onOpenSave, 
   const [{ tab, landed }, setPlace] = useState<{ tab: Tab; /** Opened by the app, not picked by you */ landed: boolean }>(() => (window.matchMedia?.(WIDE_QUERY).matches ? LANDING : { tab: 'agenda', landed: false }));
   // The home screen has four options on a phone; on a wide screen your league is a section of its own.
   const [home, setHome] = useState<HomeMode>('date');
-  const go = (x: Tab) => { if (!wide) setHome(x === 'league' ? 'league' : 'date'); if (!wide && x === 'league') x = 'agenda'; setPlace(wide && x === 'agenda' ? LANDING : { tab: x, landed: false }); setRequest((r) => (r.view === 'done' && !r.search ? r : { view: 'done', n: r.n + 1 })); window.scrollTo(0, 0); };
+  const go = (x: Tab) => { if (x !== 'gameday' && tab !== 'gameday') setLook(null); setFocusGame(undefined); if (!wide) setHome(x === 'league' ? 'league' : 'date'); if (!wide && x === 'league') x = 'agenda'; setPlace(wide && x === 'agenda' ? LANDING : { tab: x, landed: false }); setRequest((r) => (r.view === 'done' && !r.search ? r : { view: 'done', n: r.n + 1 })); window.scrollTo(0, 0); };
   const first = isFirstSeason(franchise);
   // Turning the tablet: your league goes from an option of the home screen to its own section, and back.
   useEffect(() => {
@@ -57,7 +59,20 @@ export default function FranchiseView({ franchise, onChange, saves, onOpenSave, 
     if (!wide && tab === 'league') { setPlace({ tab: 'agenda', landed: false }); setHome('league'); }
   }, [wide, tab, home]);
   const openBracket = () => { showBracket(); go('league'); };
-  const [calSignal, setCalSignal] = useState(0);
+  // The day on screen, one for the agenda and for your league: the one of your save unless you are looking at another.
+  const [look, setLook] = useState<{ day: string; from?: string } | null>(null);
+  const shown = (look?.from === franchise.currentDate && look?.day) || (franchise.currentDate ?? OPENING_DAY);
+  const showDay = (d: string | null) => setLook(d && d !== (franchise.currentDate ?? OPENING_DAY) ? { day: d, from: franchise.currentDate } : null);
+  const advance = (d: string) => {
+    const before = franchise.currentDate;
+    onChange({ ...franchise, currentDate: d });
+    notify({ text: t('Tu partida está en el {d}', { d: shortDate(d) }), undo: (f) => ({ ...f, currentDate: before }) });
+  };
+  /** Calendar open, on a day */
+  const [calDay, setCalDay] = useState<string | null>(null);
+  const openCalendar = (d?: string) => setCalDay(d ?? shown);
+  /** Game that Game Day opens on */
+  const [focusGame, setFocusGame] = useState<string | undefined>();
   const [editing, setEditing] = useState<Player | 'new' | null>(null);
   const [newTeam, setNewTeam] = useState<string | undefined>(undefined);
 
@@ -120,7 +135,7 @@ export default function FranchiseView({ franchise, onChange, saves, onOpenSave, 
   const line = useMemo(() => teamLine(franchise, (me && calendar?.[me.abbr]) || []), [franchise, calendar, me?.abbr]);
   const [savesOpen, setSavesOpen] = useState(false);
 
-  const agendaEl = <Agenda franchise={franchise} onChange={onChange} mode={home} onModeChange={setHome} wide={wide} goTo={go} onOpenBracket={openBracket} pending={follows && real?.moves ? pending : null} file={follows ? real?.moves ?? null : null} moveIndex={index} onOpenMoves={(section, pendingOnly) => openMoves(section, pendingOnly ? 'pending' : 'done')} onEvaluateTrade={() => openMoves('trades', 'trade')} onOpenAdvisor={() => openMoves('trades', 'advisor')} onOpenGameDay={() => go('gameday')} calendarSignal={calSignal} />;
+  const agendaEl = <Agenda franchise={franchise} onChange={onChange} mode={home} onModeChange={setHome} shown={shown} onShow={showDay} onAdvance={advance} onOpenCalendar={openCalendar} weekAbove={wide && tab === 'league'} wide={wide} goTo={go} onOpenBracket={openBracket} pending={follows && real?.moves ? pending : null} file={follows ? real?.moves ?? null : null} moveIndex={index} onOpenMoves={(section, pendingOnly) => openMoves(section, pendingOnly ? 'pending' : 'done')} onEvaluateTrade={() => openMoves('trades', 'trade')} onOpenAdvisor={() => openMoves('trades', 'advisor')} onOpenGameDay={(key) => { go('gameday'); setFocusGame(key); }} />;
 
   const navBtn = ({ id, short, icon }: (typeof BOTTOM)[number]) => (
     <NavBtn key={id} icon={icon!} label={short()} on={tab === id} onClick={() => go(id)} badge={badges[id]} />
@@ -131,7 +146,7 @@ export default function FranchiseView({ franchise, onChange, saves, onOpenSave, 
       <Header line={line} savesOpen={savesOpen} onSavesOpen={setSavesOpen} franchise={franchise} onChange={onChange} saves={saves} onOpenSave={onOpenSave} onBack={onBack} onDelete={onDelete} wide={wide} tab={tab} go={go} sections={SECTIONS.filter((x) => x.id !== 'standings' || first)} badges={badges}
         strip={reality ? <RealityStripMeter r={reality} /> : !follows && <span className="muted">{t('Desde la segunda temporada, tu liga sigue su propio camino.')}</span>}
         stripSide={reality && <RealityGapsButton r={reality} onOpen={() => setGapsOpen(true)} />}
-        hero={wide && tab === 'league' && me && <TeamHero key={me.id} team={me} line={line} season={seasonName(franchise.season)} onSeason={() => setSavesOpen(true)} />} />
+        hero={wide && tab === 'league' && me && <TeamHero key={me.id} team={me} line={line} season={seasonName(franchise.season)} onSeason={() => setSavesOpen(true)}>{calendar && <SaveWeek franchise={franchise} schedule={calendar} shown={shown} onShow={showDay} onOpenCalendar={openCalendar} file={follows ? real?.moves ?? null : null} moveIndex={index} />}</TeamHero>} />
       <div className="shell">
         <main className={`content ${wide ? '' : 'withnav'}`}>
           {tab === 'agenda' && !wide && <div className="agenda hw">{agendaEl}</div>}
@@ -154,9 +169,9 @@ export default function FranchiseView({ franchise, onChange, saves, onOpenSave, 
           )}
           {tab === 'setup' && <GameSetup />}
           {tab === 'log' && <MoveLog franchise={franchise} onChange={onChange} onOpenMoves={() => go('trades')} />}
-          {tab === 'league' && wide && <Standings key="mine" world="mine" franchise={franchise} onChange={onChange} landed={landed} />}
+          {tab === 'league' && wide && <Standings key="mine" world="mine" franchise={franchise} onChange={onChange} landed={landed} shown={shown} />}
           {tab === 'standings' && first && <Standings key="real" world="real" franchise={franchise} onChange={onChange} />}
-          {tab === 'gameday' && <GameDayPage franchise={franchise} onChange={onChange} onBack={() => go('agenda')} showBack={!wide} onOpenBracket={openBracket} />}
+          {tab === 'gameday' && <GameDayPage key={focusGame} focus={focusGame} franchise={franchise} onChange={onChange} onBack={() => go('agenda')} showBack={!wide} onOpenBracket={openBracket} />}
         </main>
         {/* PC and landscape tablet: the whole agenda, fixed beside every section; its left edge can be dragged */}
         {wide && (
@@ -171,7 +186,7 @@ export default function FranchiseView({ franchise, onChange, saves, onOpenSave, 
           {tab !== 'agenda' && tab !== 'gameday' && tab !== 'standings' && <NextUp franchise={franchise} onChange={onChange} due={pending.all} index={index} onOpen={() => go('agenda')} />}
           <nav className="bottomnav" aria-label={t('Secciones')}>
             {BOTTOM.slice(0, 3).map(navBtn)}
-            <button className={`navcenter ${tab === 'agenda' || tab === 'gameday' ? 'on' : ''}`} onClick={() => (tab === 'agenda' && home === 'date' ? setCalSignal((n) => n + 1) : go('agenda'))} aria-current={tab === 'agenda' ? 'page' : undefined} ><span className="sr-only">{t('Agenda y calendario')}</span>
+            <button className={`navcenter ${tab === 'agenda' || tab === 'gameday' ? 'on' : ''}`} onClick={() => (tab === 'agenda' && home === 'date' ? openCalendar() : go('agenda'))} aria-current={tab === 'agenda' ? 'page' : undefined} ><span className="sr-only">{t('Agenda y calendario')}</span>
               <span className="navcircle" aria-hidden><CalendarDays size={24} strokeWidth={2} /></span>
               <Badge badge={badges.agenda} />
             </button>
@@ -180,6 +195,7 @@ export default function FranchiseView({ franchise, onChange, saves, onOpenSave, 
         </>
       )}
       {gapsOpen && reality && <RealityGapsSheet r={reality} franchise={franchise} onChange={onChange} onOpenMoves={(s, player) => openMoves(s, 'pending', player)} onClose={() => setGapsOpen(false)} />}
+      {calDay && calendar && me && <SeasonCalendar franchise={franchise} schedule={calendar} start={calDay} onShow={showDay} onChange={onChange} onClose={() => setCalDay(null)} />}
       <Notices franchise={franchise} onChange={onChange} />
       {editing && (
         <PlayerForm
