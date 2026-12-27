@@ -788,14 +788,14 @@ table.standings { width: 100%; border-collapse: collapse; }
 .tb-team b { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-family: var(--f-cond); font-size: 22px; font-weight: 800; line-height: 1; text-transform: uppercase; }
 .tb-team small { display: flex; align-items: center; gap: 4px; margin-top: 3px; font-size: 13px; font-weight: 500; line-height: 1.1; white-space: nowrap; }
 .teamhero { background: var(--team-bg, var(--navy)); color: #fff; }
-.th-id { position: relative; overflow: hidden; display: flex; align-items: center; min-height: 158px; padding: 0 16px; }
+.th-id { position: relative; overflow: hidden; display: flex; align-items: center; min-height: 124px; padding: 6px 16px; }
 .th-id .slab { right: max(-17.5vw, -90px); width: min(60.7vw, 340px); transform-origin: top; }
-.th-id .crest { position: absolute; right: max(-4.9vw, -20px); top: 0; width: min(47.5vw, 230px); height: 152px; }
-.th-id .crest-abbr { right: 3vw; top: 14px; width: auto; height: auto; font-size: min(34vw, 150px); letter-spacing: -0.02em; line-height: 0.9; color: var(--team-on-slab, #fff); }
+.th-id .crest { position: absolute; right: max(-4.9vw, -20px); top: 0; width: min(47.5vw, 230px); height: 119px; }
+.th-id .crest-abbr { right: 3vw; top: 10px; width: auto; height: auto; font-size: min(29vw, 116px); letter-spacing: -0.02em; line-height: 0.9; color: var(--team-on-slab, #fff); }
 .th-text { position: relative; }
 .th-text small { display: block; font-size: 14px; color: rgba(255, 255, 255, 0.9); }
-.th-text h1 { margin: 4px 0 0; font-family: var(--f-cond); font-size: min(56px, 92vw / var(--len)); font-weight: 800; line-height: 0.93; letter-spacing: 0; text-transform: uppercase; white-space: pre-line; }
-.th-text p { margin: 9px 0 0; font-size: 15px; font-weight: 600; }
+.th-text h1 { margin: 2px 0 0; font-family: var(--f-cond); font-size: min(50px, 92vw / var(--len)); font-weight: 800; line-height: 0.93; letter-spacing: 0; text-transform: uppercase; white-space: pre-line; }
+.th-text p { margin: 5px 0 0; font-size: 15px; font-weight: 600; }
 /* Phones: edge to edge, right under the bar, with the day of the save inside */
 .agenda > .teamhero { margin: -1rem calc(50% - 50vw) 1rem; }
 .savecard.th-day { --hw-navy: color-mix(in srgb, var(--team-bg, #13233f) 78%, #000); --hw-orange: #fff; --hw-on-accent: var(--hw-navy); margin: 0; padding: 0.7rem 1rem 0.95rem; border-radius: 0; box-shadow: none; }
@@ -804,9 +804,9 @@ table.standings { width: 100%; border-collapse: collapse; }
 @media (min-width: 640px) {
   .topbar:not(.over-hero) .slab { width: 172px; }
   .agenda > .teamhero { margin-top: -1.25rem; }
-  .th-id { min-height: 176px; padding: 0 24px; }
-  .th-id .crest { right: 24px; height: 168px; } .th-id .crest-abbr { height: auto; }
-  .th-text h1 { font-size: 64px; }
+  .th-id { min-height: 140px; padding: 6px 24px; }
+  .th-id .crest { right: 24px; height: 134px; } .th-id .crest-abbr { height: auto; }
+  .th-text h1 { font-size: 56px; }
 }
 @media (max-width: 379px) { .th-text p { font-size: 13px; } }
 .ag-foot { margin: 0.4rem 0 0; font-size: 0.8rem; color: var(--muted); text-align: center; }
