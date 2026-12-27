@@ -103,7 +103,7 @@ function SpecialStrip({ labels }: { labels: string[] }) {
 
 /** The header of a game, shared with the other sports: here goes what hockey puts in it. */
 function MatchHeader({ franchise, m, label, action, below, seriesScore, onScore }: {
-  franchise: Franchise; m: Matchup; label: string; action?: ReactNode; /** Between the teams and the facts */ below?: ReactNode;
+  franchise: Franchise; m: Matchup; /** Line over the headline; without it, the headline goes first; empty, it only counts the games of a playoff series. Who won is said by the headline and the score */ label?: string; action?: ReactNode; /** Between the teams and the facts */ below?: ReactNode;
   /** Games won in the series, to show while this game has no result */ seriesScore?: [number, number]; onScore?: () => void;
 }) {
   const logos = useLogos();
@@ -134,9 +134,8 @@ function MatchHeader({ franchise, m, label, action, below, seriesScore, onScore 
   return (
     <GameHeader
       icon={<Ic as={Puck} />}
-      when={spot ? [t('Partido {n}', { n: spot.n }), label].filter(Boolean).join(' · ') : label}
+      when={label === undefined ? '' : [spot && t('Partido {n}', { n: spot.n }), label].filter(Boolean).join(' · ')}
       headline={headline}
-      outcome={r ? { won: won(r), text: `${won(r) ? t('Victoria') : t('Derrota')}${r[2] ? ` ${t('(prór.)')}` : ''}` } : undefined}
       action={action}
       me={{ name: nickname(m.me), abbr: m.me.abbr, logo: logos[m.me.abbr], color: m.me.color ?? '', color2: m.me.color2, home: !g.away, record: recordText(m.me.abbr, m.myRecord!), average: myAvg ?? undefined }}
       rival={{ name: m.rival ? nickname(m.rival) : g.rival, abbr: g.rival, logo: logos[g.rival], color: m.rival?.color ?? '', color2: m.rival?.color2, home: g.away, record: recordText(g.rival, rf), average: theirAvg ?? undefined }}
@@ -144,7 +143,8 @@ function MatchHeader({ franchise, m, label, action, below, seriesScore, onScore 
       onScore={onScore}
       below={m.special ? <>{below}<SpecialStrip labels={m.special.labels} /></> : below}
       resultIcon={<Ic as={PenLine} />}
-      facts={spot ? (seriesScore ? undefined : <span>{t('Serie')}: <b>{(spot.series.a === m.me.abbr ? [spot.series.x, spot.series.y] : [spot.series.y, spot.series.x]).join('-')}</b></span>) : <>
+      facts={spot ? (seriesScore ? undefined : <>{r?.[2] && <span><b>{t('En la prórroga')}</b></span>}<span>{t('Serie')}: <b>{(spot.series.a === m.me.abbr ? [spot.series.x, spot.series.y] : [spot.series.y, spot.series.x]).join('-')}</b></span></>) : <>
+        {r?.[2] && <span><b>{t('En la prórroga')}</b></span>}
         {/* The real league only plays the first season with you. */}
         {!own && <span>{t('En la vida real')}: {real ? <b className={won(real) ? 'w' : 'l'}>{scoreText(real)}</b> : '—'}{m.series!.n > 1 && <> <span>({t('{i} de {n}', { i: m.series!.i, n: m.series!.n })})</span></>}</span>}
         {own && m.series!.n > 1 && <span>{t('Partido {i} de {n} contra ellos', { i: m.series!.i, n: m.series!.n })}</span>}
@@ -152,7 +152,7 @@ function MatchHeader({ franchise, m, label, action, below, seriesScore, onScore 
         {!own && <span>{t('Serie real')}: <b>{wlo(m.series!.real)}</b></span>}
         {played(m.series!.mine) > 0 && <span>{t('Tu serie')}: <b>{wlo(m.series!.mine)}</b></span>}
       </>}
-      labels={{ home: t('En casa'), away: t('Visitante'), average: t('Media'), averageTitle: t('Media de las dos primeras líneas y parejas y del portero'), result: t('Resultado'), editResult: t('Cambiar') }}
+      labels={{ home: t('En casa'), away: t('Visitante'), average: t('Media'), averageTitle: t('Media de las dos primeras líneas y parejas y del portero'), result: r ? t('Cambiar') : t('Resultado'), editResult: t('Cambiar') }}
     />
   );
 }
@@ -545,7 +545,7 @@ export function DayGameCard({ franchise, schedule, rows, playoffs, game, onChang
   if (!m.me || !m.game) return null;
   const r = m.resultOf(m.game);
   return (
-    <section className={`gdcard gd-bare ${r ? '' : 'gd-today'}`} aria-label="Game Day">
+    <section className="gdcard gd-bare" aria-label="Game Day">
       <MatchHeader franchise={franchise} m={m} label="" />
       <CardActions onPreview={onOpen} report={!!r && (!!m.spot || !!franchise.gameStats?.[gameKey(m.game)])} onNote={() => setScoring(true)} note={<><Ic as={PenLine} />{r ? t('Cambiar') : t('Resultado')}</>} />
       {scoring && m.spot && <MySeriesSheet franchise={franchise} seriesKey={m.spot.series.key} rows={rows} onChange={onChange} onClose={() => setScoring(false)} />}
@@ -593,8 +593,8 @@ export function GameDayCard({ franchise, schedule, onChange, onOpen, onAdvance, 
   return (
     <>
     {/* The day is right above, so the card opens with the headline: only a game of another day says when it is. */}
-    <section className={`gdcard gd-bare ${today && !m.resultOf(m.game) ? 'gd-today' : ''}`} aria-label="Game Day">
-      <MatchHeader franchise={franchise} m={m} label={today ? '' : gameLabel(m.game, m.day)}
+    <section className="gdcard gd-bare" aria-label="Game Day">
+      <MatchHeader franchise={franchise} m={m} label={today ? undefined : gameLabel(m.game, m.day)}
         action={!today && <button type="button" onClick={() => onAdvance(date)}>{t('Avanzar a ese día')}<ChevronRight aria-hidden /></button>} />
       <CardActions onPreview={onOpen} report={!!m.resultOf(m.game) && !!franchise.gameStats?.[gameKey(m.game)]} onNote={() => setScoring(true)} note={<><Ic as={PenLine} />{m.resultOf(m.game) ? t('Cambiar') : t('Resultado')}</>} />
       {!between && details}
@@ -716,8 +716,9 @@ export function GameDayPage({ franchise, onChange, onBack, showBack, onOpenBrack
         </div>
         <button type="button" className="gd-cal" onClick={() => setCalOpen(true)} aria-label={t('Calendario')} title={t('Calendario')}><CalendarDays size={20} aria-hidden /></button>
       </header>
-      <section className="gdcard" aria-label={t('Previa del partido')}>
-        <MatchHeader franchise={franchise} m={m} label={gameLabel(m.game, m.day)} onScore={() => setScoring(true)}
+      <section className="gdcard gd-bare" aria-label={t('Previa del partido')}>
+        {/* The bar above says the day, except in the playoffs, where it counts the games of the series. */}
+        <MatchHeader franchise={franchise} m={m} label={spot && m.game.date !== m.day ? gameLabel(m.game, m.day) : undefined} onScore={() => setScoring(true)}
           below={spot && playoffs && <SeriesStrip view={playoffs.viewOf(spot.series)} nextLabel={next && stripDay(next.game, m.day)} selected={gameKey(m.game)} onPick={setPicked} />} />
       </section>
 
