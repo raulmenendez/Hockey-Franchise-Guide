@@ -1,0 +1,54 @@
+/* Cover of the real league and of yours, with the logo of the league (LeagueHero.tsx). The same file in the three apps. */
+.lgh { --lgh-bg: var(--hero-bg, var(--team-bg, #13233f)); --lgh-slab: var(--hero-slab, var(--team-slab, #e8772e)); position: relative; overflow: hidden; margin: -1rem calc(50% - 50vw) 1rem; background: var(--lgh-bg); color: #fff; }
+.lgh-top { position: relative; overflow: hidden; display: flex; align-items: center; min-height: 140px; padding: 0 16px; }
+.lgh-slab { position: absolute; top: 0; bottom: 0; right: max(-17.5vw, -90px); width: min(60.7vw, 340px); background: var(--lgh-slab); transform: skewX(-14deg); transform-origin: top; pointer-events: none; }
+.lgh-slab::before { content: ''; position: absolute; top: 0; bottom: 0; left: -15px; width: 6px; background: inherit; }
+.lgh-logo { position: absolute; top: 10px; right: 5vw; width: min(31vw, 150px); height: 120px; object-fit: contain; filter: drop-shadow(0 3px 8px rgba(0, 0, 0, 0.4)); }
+.lgh-words { position: relative; }
+.lgh .lgh-words small { display: block; margin: 0; font-family: inherit; font-size: 14.5px; font-weight: 400; line-height: 1.3; letter-spacing: 0; text-transform: none; color: #fff; }
+.lgh .lgh-words h1 { margin: 2px 0 5px; font-family: var(--f-cond, var(--font-condensed)); font-size: min(46px, 11.2vw); font-weight: 800; line-height: 0.95; letter-spacing: 0; text-transform: uppercase; color: #fff; }
+.lgh .lgh-words p { margin: 0; font-size: 14px; line-height: 1.3; color: #fff; }
+.lgh-facts { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); margin: 0; padding: 0; list-style: none; background: color-mix(in srgb, var(--lgh-bg) 76%, #000); border-top: 1px solid rgba(255, 255, 255, 0.16); }
+.lgh-facts li { display: flex; align-items: center; gap: 8px; min-width: 0; margin: 0; padding: 9px 4px 10px 12px; }
+.lgh-facts li + li { border-left: 1px solid rgba(255, 255, 255, 0.16); }
+.lgh-team { flex: none; display: grid; place-items: center; width: 34px; height: 34px; border-radius: 9px; background: #fff; box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.25); font-family: var(--f-cond, var(--font-condensed)); font-size: 15px; font-weight: 800; color: #fff; }
+.lgh-team img { width: 27px; height: 27px; object-fit: contain; }
+.lgh-fact { min-width: 0; }
+.lgh .lgh-fact small { display: block; font-size: 12px; line-height: 1.25; white-space: nowrap; color: #fff; opacity: 0.9; }
+.lgh .lgh-fact b { display: block; font-family: var(--f-cond, var(--font-condensed)); font-size: 18px; font-weight: 800; line-height: 1.1; white-space: nowrap; font-variant-numeric: tabular-nums; }
+@media (max-width: 374px) {
+  .lgh-top { min-height: 118px; padding: 0 12px; }
+  .lgh-logo { height: 98px; }
+  .lgh-facts li { gap: 5px; padding-left: 5px; padding-right: 0; }
+  .lgh-team { width: 26px; height: 26px; font-size: 12px; } .lgh-team img { width: 23px; height: 23px; }
+  .lgh .lgh-fact small { font-size: 10.5px; letter-spacing: -0.02em; } .lgh .lgh-fact b { font-size: 16px; }
+}
+@media (min-width: 640px) {
+  .lgh { margin-top: -1.25rem; }
+  .home-hero > .lgh { margin-top: -1.5rem; }
+  .lgh-top { padding: 0 24px; }
+  .lgh-facts li { padding-left: 24px; }
+}
+/* On a wide screen it is a card at the top of its column, with the agenda beside it */
+@media (min-width: 1024px) {
+  .lgh, .home-hero > .lgh { margin: 0 0 14px; border-radius: 18px; }
+  .lgh-top { min-height: 128px; padding: 0 28px; }
+  .lgh-slab { right: -72px; width: 330px; }
+  .lgh-logo { top: 9px; right: 50px; width: 150px; height: 110px; }
+  .lgh .lgh-words h1 { font-size: 50px; }
+  .lgh-facts li { gap: 12px; padding: 10px 28px; }
+}
+/* The logo in place of the cup: round button of the bar, menus */
+.lgh-cup { width: 26px; height: 28px; object-fit: contain; }
+header .has-lgh-cup.has-lgh-cup.has-lgh-cup { background: #fff; border-color: #fff; }
+header .has-lgh-cup[aria-current='page'], header .has-lgh-cup[aria-pressed='true'] { box-shadow: 0 0 0 3px var(--hero-accent, var(--team-accent, #e8772e)); }
+.lgh-item { flex: none; display: inline-block; width: 20px; height: 20px; object-fit: contain; vertical-align: -5px; }
+.topnav .lgh-item { margin-right: 6px; }
+nav.on-hero .lgh-item { height: 18px; }
+nav.on-hero span:has(> .lgh-item) { vertical-align: middle; }
+/* Datos y liga: the picture it was imported from */
+.lgh-import { display: flex; align-items: center; gap: 1rem; margin-top: 1rem; padding-top: 1rem; border-top: 1px solid var(--line); }
+.lgh-import > img { flex: none; width: 64px; height: 72px; object-fit: contain; }
+.lgh-import h3 { margin: 0 0 0.25rem; font-size: 1rem; }
+.lgh-import p { margin: 0 0 0.5rem; }
+.lgh-tools { display: flex; justify-content: flex-end; margin: 0 0 0.5rem; }

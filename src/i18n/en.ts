@@ -417,6 +417,8 @@ export const EN: Record<string, string> = {
   'Sale en la liga real y en la tuya. Sube una imagen, o un ZIP con una llamada {file}.': 'It shows on the real league and on yours. Upload a picture, or a ZIP with one named {file}.',
   'Cambiar el logo': 'Change the logo',
   'Subir el logo': 'Upload the logo',
+  '{n}.º Este': '#{n} East',
+  '{n}.º Oeste': '#{n} West',
   'Logos de los equipos (opcional)': 'Team logos (optional)',
   'La app no incluye logos. Si tienes los tuyos, sube un .zip con una imagen por equipo y se verán en lugar de las siglas. Se guardan solo en este dispositivo y nunca se suben a ningún servidor.':
     'The app ships no logos. If you have your own, upload a .zip with one image per team and they will replace the abbreviations. They are saved on this device only and never uploaded to any server.',

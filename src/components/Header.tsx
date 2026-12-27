@@ -20,7 +20,7 @@ import InstallButton from './InstallButton';
 import { Legal } from './SourcesDialog';
 import TeamBadge from './TeamBadge';
 import { useLeagueLogo } from '../leagueLogo';
-import '../leagueSwitch.css';
+import '../leagueHero.css';
 import { TeamCrest, useHeroInView } from './TeamHero';
 import type { TeamLine } from '../teamLine';
 
@@ -86,7 +86,7 @@ export default function Header({ franchise, onChange, saves, onOpenSave, onBack,
   const close = () => { setDrawer(false); setSettings(false); };
   const item = (id: Tab, icon: typeof Trophy, label: string, logo?: string | null) => (
     <button key={id} className={`mn-item ${tab === id ? 'on' : ''}`} aria-current={tab === id ? 'page' : undefined} onClick={() => { close(); go(id); }}>
-      {logo ? <img className="lgs-item" src={logo} alt="" /> : <Ic as={icon} />}{label}
+      {logo ? <img className="lgh-item" src={logo} alt="" /> : <Ic as={icon} />}{label}
     </button>
   );
   const pages = (
@@ -143,7 +143,7 @@ export default function Header({ franchise, onChange, saves, onOpenSave, onBack,
                 const on = tab === x.id;
                 return (
                   <button key={x.id} className={on ? 'on' : ''} aria-current={on ? 'page' : undefined} onClick={() => go(x.id)}>
-                    {x.id === 'standings' && leagueLogo && <img className="lgs-item" src={leagueLogo} alt="" />}<span className="nl-short">{x.short()}</span><span className="nl-full">{x.label()}</span><Badge badge={badges[x.id]} />
+                    {x.id === 'standings' && leagueLogo && <img className="lgh-item" src={leagueLogo} alt="" />}<span className="nl-short">{x.short()}</span><span className="nl-full">{x.label()}</span><Badge badge={badges[x.id]} />
                   </button>
                 );
               })}
@@ -162,7 +162,7 @@ export default function Header({ franchise, onChange, saves, onOpenSave, onBack,
             )}
           </div>
           {!wide && !later && (
-            <button className={`tb-round ${leagueLogo ? 'has-lgs-cup' : ''} ${tab === 'standings' ? 'on' : ''}`} onClick={() => go('standings')} aria-current={tab === 'standings' ? 'page' : undefined} aria-label={cupLabel} title={cupLabel}>{leagueLogo ? <img className="lgs-cup" src={leagueLogo} alt="" /> : <Trophy size={20} aria-hidden />}<Badge badge={badges.standings} /></button>
+            <button className={`tb-round ${leagueLogo ? 'has-lgh-cup' : ''} ${tab === 'standings' ? 'on' : ''}`} onClick={() => go('standings')} aria-current={tab === 'standings' ? 'page' : undefined} aria-label={cupLabel} title={cupLabel}>{leagueLogo ? <img className="lgh-cup" src={leagueLogo} alt="" /> : <Trophy size={20} aria-hidden />}<Badge badge={badges.standings} /></button>
           )}
         </div>
       </header>

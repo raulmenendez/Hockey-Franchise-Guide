@@ -27,7 +27,7 @@ export default function LeagueLogoImporter() {
   };
 
   return (
-    <div className="lgs-import">
+    <div className="lgh-import">
       {logo && <img src={logo} alt={LEAGUE.name} />}
       <div>
         <h3>{t('Logo de la {league}', { league: LEAGUE.name })}</h3>
