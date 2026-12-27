@@ -1,8 +1,8 @@
 import { Ic, Puck } from './Icon';
-import { ArrowLeftRight, BarChart3, CalendarDays, Camera, ChevronDown, Images, ListOrdered, Loader2, Sparkles, Swords, Network, TriangleAlert, Users, X } from 'lucide-react';
+import { ArrowLeftRight, BarChart3, CalendarDays, Camera, ChevronDown, Images, ListOrdered, Loader2, Sparkles, Swords, Network, TriangleAlert, Trophy, Users, X } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState, type ChangeEvent, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
-import { FREE_AGENT, type Franchise, type GamePreview, type GameStats, type Rec, type Score, type Player, type Position } from '../types';
+import { FREE_AGENT, type Franchise, type GamePreview, type GameStats, type LeaderLine, type LeaderStat, type Rec, type Score, type Player, type Position } from '../types';
 import { myTeam, nickname, rivalTeams, teamByAbbr, teamsOf } from '../league';
 import { putGames } from '../mySchedule';
 import { gameKey, shortDate, weekday, type Game, type Schedule } from '../schedule';
@@ -11,6 +11,8 @@ import { STATS, cleanStat, cleanStats } from '../gameStats';
 import { readSyncPhoto, type FinalStats, type GameRow, type PhotoRead, type ResultRow, type StandRow } from '../photoSync';
 import { olderStandings, placed, saveRows, withRows } from '../saveStandings';
 import { lastLikelyDay, leagueKey, leagueRow, opponentIn, scoreOf, type LeagueRow } from '../leagueResults';
+import { LEADER_STATS, cleanLeader, leaderStat } from '../leaders';
+import type { LeaderRow } from '../leadersOcr';
 import { matchPlayer } from '../players';
 import { scoreText } from '../gameday';
 import { newId } from '../storage';
@@ -90,14 +92,16 @@ function SyncSheet({ franchise, schedule, onChange, files, onClose }: {
   const [useCalendar, setUseCalendar] = useState(true);
   const [allGames, setAllGames] = useState(false);
   const [rosters, setRosters] = useState<{ team: string; rows: PhotoRead['roster'] }[]>([]);
-  const [use, setUse] = useState<Record<Kind, boolean>>({ standings: true, results: true, calendar: true, scores: true, hub: true, playoffs: true, roster: true, xfactors: true, final: true, matchup: true });
-  const [open, setOpen] = useState<Record<Kind, boolean>>({ standings: false, results: true, calendar: true, scores: false, hub: true, playoffs: false, roster: false, xfactors: true, final: true, matchup: true });
+  const [use, setUse] = useState<Record<Kind, boolean>>({ standings: true, results: true, calendar: true, scores: true, hub: true, playoffs: true, roster: true, xfactors: true, final: true, matchup: true, leaders: true });
+  const [open, setOpen] = useState<Record<Kind, boolean>>({ standings: false, results: true, calendar: true, scores: false, hub: true, playoffs: false, roster: false, xfactors: true, final: true, matchup: true, leaders: false });
   /** Players with X-Factors that the photos show */
   const [stars, setStars] = useState<(XFactorRow & { include: boolean })[]>([]);
   /** Stats of your games, by the key of the game */
   const [finals, setFinals] = useState<Record<string, FinalStats>>({});
   /** What the game says before your games, by the key of the game */
   const [previews, setPreviews] = useState<Record<string, PreviewDraft>>({});
+  /** League leaders, a list for each photo. `stat`: '' until you say which one, when its title was not read */
+  const [leaders, setLeaders] = useState<{ stat: LeaderStat | ''; rows: LeaderRow[] }[]>([]);
   /** Results of the other teams */
   const [league, setLeague] = useState<LeagueRow[]>([]);
   const [done, setDone] = useState('');
@@ -125,7 +129,7 @@ function SyncSheet({ franchise, schedule, onChange, files, onClose }: {
   const patch = (i: number, p: Partial<Photo>) => setPhotos((prev) => prev.map((x, j) => (j === i ? { ...x, ...p } : x)));
 
   const take = (read: PhotoRead) => {
-    if (read.kind === 'standings' || read.kind === 'calendar' || read.kind === 'scores' || read.kind === 'hub') {
+    if (read.kind === 'standings' || read.kind === 'calendar' || read.kind === 'scores' || read.kind === 'hub' || read.kind === 'leaders') {
       setStand((prev) => {
         // Between two photos with the same team, the one that was read well, and then the one with more games.
         const count = (r: StandRow) => r.w + r.l + r.otl;
@@ -164,6 +168,11 @@ function SyncSheet({ franchise, schedule, onChange, files, onClose }: {
       const got = read.xfactors!.players;
       return [...prev.map((x) => ({ ...x, abilities: got.find((r) => r.id === x.id)?.abilities ?? x.abilities })), ...got.filter((r) => !prev.some((x) => x.id === r.id)).map((r) => ({ ...r, include: true }))];
     });
+    if (read.leaders) setLeaders((prev) => {
+      // Two photos of the same stat: the last one.
+      const { stat = '', rows } = read.leaders!;
+      return [...prev.filter((x) => !stat || x.stat !== stat), { stat, rows }];
+    });
     if (read.bracket) bracket.add(read.bracket);
     if (read.kind === 'roster') {
       const { franchise: f, games: gs } = latest.current;
@@ -183,7 +192,7 @@ function SyncSheet({ franchise, schedule, onChange, files, onClose }: {
         const { franchise: f, games: gs } = latest.current;
         const read = await readSyncPhoto(file, f, gs, (pr) => alive.current && patch(index, { progress: pr }), opponentIn(schedule));
         if (!alive.current) break;
-        const found = read.kind === 'standings' || read.kind === 'scores' || read.kind === 'hub' ? read.standings.length : read.kind === 'results' || read.kind === 'calendar' ? read.results.length + (read.schedule?.length ?? 0) + (read.known ?? 0) : read.kind === 'roster' ? read.roster.length : read.kind === 'xfactors' ? read.xfactors?.players.length ?? 0 : read.kind === 'final' || read.kind === 'matchup' ? 1 : read.bracket?.found ?? 0;
+        const found = read.kind === 'standings' || read.kind === 'scores' || read.kind === 'hub' ? read.standings.length : read.kind === 'results' || read.kind === 'calendar' ? read.results.length + (read.schedule?.length ?? 0) + (read.known ?? 0) : read.kind === 'roster' ? read.roster.length : read.kind === 'xfactors' ? read.xfactors?.players.length ?? 0 : read.kind === 'leaders' ? read.leaders?.rows.length ?? 0 : read.kind === 'final' || read.kind === 'matchup' ? 1 : read.bracket?.found ?? 0;
         patch(index, { status: 'done', progress: 1, read, found });
         take(read);
       } catch {
@@ -254,6 +263,12 @@ function SyncSheet({ franchise, schedule, onChange, files, onClose }: {
   });
   const putAt = (pair: [string, string] | undefined, side: 0 | 1, value: string): [string, string] => (side ? [pair?.[0] ?? '', value] : [value, pair?.[1] ?? '']);
 
+  const goodLeader = (stat: LeaderStat | '', r: LeaderRow) => !!r.name.trim() && !!r.team && /^\d{1,2}$/.test(r.gp) && !!stat && cleanLeader(stat, r.value) !== null;
+  const leadersToSave = leaders.flatMap(({ stat, rows }) => (stat && rows.every((r) => goodLeader(stat, r))
+    ? [[stat, rows.map((r): LeaderLine => ({ name: r.name.trim(), team: r.team, gp: Number(r.gp), value: cleanLeader(stat, r.value)! }))] as const] : []));
+  const leaderDoubts = leaders.reduce((n, x) => n + Number(!x.stat) + x.rows.filter((r) => r.check || (x.stat && !goodLeader(x.stat, r))).length, 0);
+  const setLeader = (i: number, j: number, p: Partial<LeaderRow>) => setLeaders((prev) => prev.map((x, k) => (k === i ? { ...x, rows: x.rows.map((r, m) => (m === j ? { ...r, check: false, ...p } : r)) } : x)));
+
   const calendarToSave = calendar.filter((r) => r.include && r.rival);
   const calendarDoubts = calendar.filter((r) => r.check);
   const calendarShown = allGames ? calendar : [...calendarDoubts, ...calendar.filter((r) => !r.check)].slice(0, Math.max(4, calendarDoubts.length)).sort((a, b) => a.date.localeCompare(b.date));
@@ -267,7 +282,7 @@ function SyncSheet({ franchise, schedule, onChange, files, onClose }: {
   const reading = photos.some((p) => p.status === 'waiting' || p.status === 'reading');
   const standToSave = stand.filter((r) => r.include);
   const newDay = day && day !== franchise.currentDate ? day : '';
-  const willApply = (useDay && !!newDay) || (useCalendar && calendarToSave.length > 0) || (use.standings && standToSave.length > 0) || (use.results && resultsToSave.length > 0) || (use.playoffs && bracket.has) || (use.roster && rosterRows > 0) || (use.xfactors && starsToSave.length > 0) || (use.final && statsToSave.length > 0) || (use.matchup && previewsToSave.length > 0) || (use.scores && leagueToSave.length > 0);
+  const willApply = (useDay && !!newDay) || (useCalendar && calendarToSave.length > 0) || (use.standings && standToSave.length > 0) || (use.results && resultsToSave.length > 0) || (use.playoffs && bracket.has) || (use.roster && rosterRows > 0) || (use.xfactors && starsToSave.length > 0) || (use.final && statsToSave.length > 0) || (use.matchup && previewsToSave.length > 0) || (use.scores && leagueToSave.length > 0) || (use.leaders && leadersToSave.length > 0);
   const bracketOk = !use.playoffs || !bracket.has || bracket.valid;
 
   const apply = () => {
@@ -324,6 +339,10 @@ function SyncSheet({ franchise, schedule, onChange, files, onClose }: {
     }
     if (use.xfactors && starsToSave.length) { f = noteXFactors(f, starsToSave); n += starsToSave.length; }
     if (use.scores && leagueToSave.length) { f.leagueResults = { ...f.leagueResults, ...Object.fromEntries(leagueToSave) }; n += leagueToSave.length; }
+    if (use.leaders && leadersToSave.length) {
+      f.leaders = { ...f.leaders, ...Object.fromEntries(leadersToSave.map(([stat, rows]) => [stat, { date: f.currentDate ?? '', rows }])) };
+      n += leadersToSave.reduce((sum, [, rows]) => sum + rows.length, 0);
+    }
     if (use.final && statsToSave.length) { f.gameStats = { ...f.gameStats, ...Object.fromEntries(statsToSave) }; n += statsToSave.length; }
     if (use.matchup && previewsToSave.length) {
       f.previews = { ...f.previews, ...Object.fromEntries(previewsToSave.map(([key, p]) => [key, { ...f.previews?.[key], ...p }])) };
@@ -338,7 +357,7 @@ function SyncSheet({ franchise, schedule, onChange, files, onClose }: {
       : p.read?.kind === 'standings' || p.read?.kind === 'scores' || p.read?.kind === 'hub' || p.read?.kind === 'playoffs' ? t('{n} equipos leídos', { n: p.found })
       : p.read?.schedule && p.read.kind === 'calendar' ? t('{n} partidos leídos', { n: p.found })
       : p.read?.kind === 'results' || p.read?.kind === 'calendar' ? t('{n} resultados leídos', { n: p.found })
-        : p.read?.kind === 'roster' || p.read?.kind === 'xfactors' ? t('{n} jugadores leídos', { n: p.found })
+        : p.read?.kind === 'roster' || p.read?.kind === 'xfactors' || p.read?.kind === 'leaders' ? t('{n} jugadores leídos', { n: p.found })
           : p.read?.kind === 'final' ? p.read.results[0]?.raw ?? t('Estadísticas')
             : p.read?.kind === 'matchup' ? (p.read.preview?.game ? `vs ${p.read.preview.rival}` : t('Sin partido que encaje'))
             : p.read?.trade ? t('Traspaso') : t('No reconocida');
@@ -505,6 +524,43 @@ function SyncSheet({ franchise, schedule, onChange, files, onClose }: {
             </Section>
           )}
 
+          {leaders.length > 0 && (
+            <Section icon={<Trophy size={16} aria-hidden />} title={t('Líderes de la liga')}
+              badge={leaderDoubts ? { text: t('{n} por revisar', { n: leaderDoubts }), tone: 'warn' } : { text: '✓', tone: 'ok' }}
+              on={use.leaders} onToggle={(v) => setUse((u) => ({ ...u, leaders: v }))}>
+              {leaders.map((x, i) => {
+                const shown = x.rows.map((r, j) => ({ r, j })).filter(({ r, j }) => open.leaders || r.check || j < 3 || (x.stat && !goodLeader(x.stat, r)));
+                return (
+                  <div key={i} className="sy-leaders">
+                    <select value={x.stat} className={x.stat ? '' : 'check'} aria-label={t('Estadística')} onChange={(e) => setLeaders((prev) => prev.filter((o, k) => k === i || o.stat !== e.target.value).map((o) => (o === x ? { ...o, stat: e.target.value as LeaderStat } : o)))}>
+                      {!x.stat && <option value="">{t('¿Qué estadística es?')}</option>}
+                      {LEADER_STATS.map((s) => <option key={s.key} value={s.key}>{t(s.label)}</option>)}
+                    </select>
+                    <ul className="sy-rows">
+                      <li className="sy-lhead" aria-hidden><span /><span /><span /><small>{t('PJ')}</small><small>{x.stat && t(leaderStat(x.stat).short)}</small></li>
+                      {shown.map(({ r, j }) => (
+                        <li key={j} className={r.check || (x.stat && !goodLeader(x.stat, r)) ? 'check' : ''}>
+                          <small>{j + 1}</small>
+                          <input type="text" value={r.name} aria-label={t('Jugador')} onChange={(e) => setLeader(i, j, { name: e.target.value })} />
+                          <select value={r.team} aria-label={t('Equipo')} onChange={(e) => setLeader(i, j, { team: e.target.value })}>
+                            {!r.team && <option value="">?</option>}
+                            {teamsOf(franchise).map((tm) => <option key={tm.abbr} value={tm.abbr}>{tm.abbr}</option>)}
+                          </select>
+                          <input type="text" inputMode="numeric" value={r.gp} aria-label={t('Partidos jugados')} onChange={(e) => setLeader(i, j, { gp: e.target.value.trim() })} />
+                          <input type="text" value={r.value} aria-label={x.stat ? t(leaderStat(x.stat).label) : t('Estadística')} onChange={(e) => setLeader(i, j, { value: e.target.value.trim() })} />
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                );
+              })}
+              <MoreButton open={open.leaders} onClick={() => setOpen((o) => ({ ...o, leaders: !o.leaders }))}>
+                {open.leaders ? t('Ver menos') : t('Ver los {n} jugadores', { n: leaders.reduce((n, x) => n + x.rows.length, 0) })}
+              </MoreButton>
+              {leadersToSave.length < leaders.length && <p className="sy-hint">{t('Una lista solo se guarda completa: corrige lo marcado.')}</p>}
+            </Section>
+          )}
+
           {finalList.length > 0 && (
             <Section icon={<BarChart3 size={16} aria-hidden />} title={t('Estadísticas del partido')}
               badge={statDoubts ? { text: t('{n} por revisar', { n: statDoubts }), tone: 'warn' } : { text: '✓', tone: 'ok' }}
@@ -624,7 +680,7 @@ function SyncSheet({ franchise, schedule, onChange, files, onClose }: {
             </Section>
           )}
 
-          {!reading && photos.length > 0 && !calendar.length && !photos.some((p) => p.read?.known) && !newDay && !stand.length && !results.length && !rosters.length && !stars.length && !finalList.length && !previewList.length && !league.length && !bracket.has && (
+          {!reading && photos.length > 0 && !calendar.length && !photos.some((p) => p.read?.known) && !newDay && !stand.length && !results.length && !rosters.length && !stars.length && !finalList.length && !previewList.length && !league.length && !leaders.length && !bracket.has && (
             <p className="error">{t('No he reconocido ninguna pantalla. Prueba con una foto más recta y cercana, sin reflejos.')}</p>
           )}
           <p className="small-print muted sy-note">{t('Las fotos se leen en tu dispositivo, gratis, y no se guardan ni se envían. La primera vez se descarga el lector (unos 7 MB).')}</p>
@@ -693,4 +749,5 @@ const KIND_LABEL: Record<Kind, () => string> = {
   xfactors: () => 'X-Factors',
   final: () => t('Final del partido'),
   matchup: () => t('Previa'),
+  leaders: () => t('Líderes'),
 };
