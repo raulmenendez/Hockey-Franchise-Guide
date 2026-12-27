@@ -1469,33 +1469,10 @@ table.standings { width: 100%; border-collapse: collapse; }
 
 /* Playoff bracket (Clasificación → Playoffs) */
 .standings-page .po-panel { padding: 0.7rem 0.6rem; overflow: hidden; }
-.po-draw { position: relative; margin: 0 auto; }
-.po-draw > svg { position: absolute; inset: 0; }
-.po-line { fill: none; stroke: color-mix(in srgb, var(--muted) 45%, transparent); stroke-width: 1.5; }
-.po-line.done { stroke: var(--muted); } .po-line.mine { stroke: var(--ink); stroke-width: 3; }
-.po-at, .po-seed, .po-pill, .po-hit, .po-side, .po-finals, .po-head, .po-cup, .po-box { position: absolute; }
 .po-crest { display: inline-flex; align-items: center; justify-content: center; flex: none; overflow: hidden; border-radius: 6px; color: #fff; font-weight: 800; line-height: 1; letter-spacing: 0.01em; user-select: none; }
 .po-crest.none { border: 1.5px dashed var(--line); background: var(--track); color: var(--muted); font-weight: 600; }
 .po-crest.logo { overflow: visible; } .po-crest img { width: 100%; height: 100%; object-fit: contain; }
 .po-crest.dim { opacity: 0.45; filter: grayscale(0.6); }
-.po-crest.mine { outline: 2.5px solid var(--ink); outline-offset: 1.5px; }
-/* Light: a logo has no frame to outline; your team is told by its coloured line. */
-:root:not([data-theme='dark']) .po-crest.logo.mine { outline: none; }
-.po-seed { width: 24px; text-align: center; font-size: 11px; line-height: 1; color: var(--muted); font-variant-numeric: tabular-nums; }
-.po-pill { width: 38px; height: 20px; border: 1px solid var(--line); border-radius: 99px; background: var(--card); color: var(--muted); text-align: center; font-size: 12px; font-weight: 700; line-height: 18px; font-variant-numeric: tabular-nums; }
-.po-pill.live { border-color: var(--text); background: var(--text); color: var(--card); }
-.po-pill.mine { border-color: var(--hw-orange); background: var(--hw-orange); color: var(--hw-on-accent); }
-.hw .po-hit { padding: 0; border: none; border-radius: 8px; background: none; }
-.hw .po-hit:hover { background: color-mix(in srgb, var(--text) 6%, transparent); }
-.po-side { left: 0; font-size: 13px; } .po-side i { font-style: normal; font-weight: 400; color: var(--muted); }
-.po-finals { right: 0; max-width: 38%; text-align: right; font-size: 13px; line-height: 1.25; } .po-finals small { display: block; color: var(--muted); font-size: 12px; }
-.po-head { top: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: center; font-size: 12px; font-weight: 600; color: var(--muted); }
-.po-cup { text-align: center; } .po-cup i { display: block; font-style: normal; font-size: 28px; line-height: 1; } .po-cup b { display: block; font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.hw .po-box { height: 68px; padding: 0; overflow: hidden; border: 1px solid var(--line); border-radius: 10px; background: var(--card); color: var(--text); opacity: 1; }
-.hw .po-box.mine { border-color: var(--ink); box-shadow: 0 0 0 1px var(--ink); } .hw .po-box:not(:disabled):hover { border-color: var(--muted); }
-.po-row { display: flex; align-items: center; gap: 5px; height: 33px; padding: 0 6px; font-size: 12.5px; font-weight: 500; }
-.po-row > small { color: var(--muted); font-size: 10.5px; } .po-row > span:not(.po-crest) { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: left; }
-.po-row > b { font-size: 15px; font-variant-numeric: tabular-nums; } .po-row.out { color: var(--muted); } .po-row.me { font-weight: 700; }
 .po-behind { margin-bottom: 0.65rem; padding: 0.75rem 0.9rem; border: 1px solid #fcd34d; border-radius: 14px; background: #fffaeb; font-size: 0.85rem; } .po-behind p { margin: 0.2rem 0 0; } .po-behind > div { display: flex; gap: 0.5rem; margin-top: 0.6rem; } .po-behind .po-cta { flex: 1; } .po-behind button { min-height: 40px; }
 [data-theme='dark'] .po-behind { border-color: rgba(253, 176, 34, 0.45); background: rgba(247, 144, 9, 0.12); }
 .st-card.po-mine { display: flex; align-items: center; gap: 0.65rem; padding: 0.6rem 0.75rem; }

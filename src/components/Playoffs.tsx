@@ -1,8 +1,8 @@
 import { ChevronRight, ListOrdered, Minus, Plus, X } from 'lucide-react';
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import { useEffect, useMemo, useState, type CSSProperties, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { myTeam, nickname, teamByAbbr, teamsOf } from '../league';
-import { useLogos } from '../logos';
+import { useBigLogo, useLogos } from '../logos';
 import {
   HOME_PATTERN, LEAGUE_KEYS, SEEDS, WINS, allSeries, buildBracket, countedGames, gamesBetween, homeIce, leagueKey, leagueName, nextGameDay, playedScore, playoffsEnd,
   playoffsOf, playoffsStart, saveBracket, saveSeeds, seedLabel, seedOrder, seedsBehind, seriesOfTeam, standingsSeeds, strayScores, type Bracket, type Series,
@@ -11,6 +11,7 @@ import type { RealLine } from '../realLeague';
 import { shortDate } from '../schedule';
 import type { Franchise, LeagueKey, PlayoffGame, Rec, SavePlayoffs } from '../types';
 import { getLang, t } from '../i18n';
+import BracketArt, { type ArtSeries, type ArtTeam } from './BracketArt';
 import { Ic } from './Icon';
 
 type Rows = Record<string, Rec>;
@@ -18,14 +19,14 @@ type Rows = Record<string, Rec>;
 /* Pieces --------------------------------------------------------------------- */
 
 /** Team badge at any size; a dashed box while the team is not known. */
-export function Crest({ franchise, id, size, dim, mine }: { franchise: Franchise; id?: string; size: number; dim?: boolean; mine?: boolean }) {
+export function Crest({ franchise, id, size, dim }: { franchise: Franchise; id?: string; size: number; dim?: boolean }) {
   const logos = useLogos();
   const team = id ? teamByAbbr(franchise, id) : undefined;
   const box: CSSProperties = { width: size, height: size, fontSize: Math.round(size * 0.34) };
   if (!team) return <span className="po-crest none" style={box}>?</span>;
   const logo = logos[team.abbr];
   return (
-    <span className={`po-crest ${logo ? 'logo' : ''} ${dim ? 'dim' : ''} ${mine ? 'mine' : ''}`} title={team.name}
+    <span className={`po-crest ${logo ? 'logo' : ''} ${dim ? 'dim' : ''}`} title={team.name}
       style={logo ? box : { ...box, background: team.color, boxShadow: `inset 0 -3px 0 ${team.color2}` }}>
       {logo ? <img src={logo} alt={team.abbr} draggable={false} /> : team.abbr}
     </span>
@@ -58,151 +59,31 @@ const lost = (s: Series, id?: string) => !!s.winner && s.winner !== id;
 
 /* The bracket, drawn --------------------------------------------------------- */
 
-interface DrawProps { franchise: Franchise; bracket: Bracket; width: number; onOpen: (s: Series) => void }
+interface PanelProps { franchise: Franchise; bracket: Bracket; onOpen: (s: Series) => void; /** Without its own frame, inside another card. */ bare?: boolean }
 
-/** Line of the bracket: grey, darker once the series is decided, in your colour along your way. */
-const line = (mine: boolean, done: boolean) => `po-line ${mine ? 'mine' : done ? 'done' : ''}`;
-
-function Pill({ s, x, y, mine }: { s: Series; x: number; y: number; mine: boolean }) {
-  if (!s.a || !s.b || s.x + s.y === 0) return null;
-  return <span className={`po-pill ${s.winner ? '' : mine ? 'mine' : 'live'}`} style={{ left: x - 19, top: y - 10 }}>{s.x}-{s.y}</span>;
-}
-
-/** Phones: the East at the top going down, the West at the bottom going up, the Final in the middle. */
-function VerticalBracket({ franchise, bracket, width: W, onOpen }: DrawProps) {
-  const me = myTeam(franchise)?.abbr;
-  const col = W / 8;
-  const size = Math.min(40, Math.floor(col) - 7);
-  const row = size + 30;
-  const middle = 28;
-  const half = 20 + row * 3 + size;
-  const lines: ReactNode[] = [];
-  const nodes: ReactNode[] = [];
-  const final = bracket.final;
-  // Where a and b go in each series, in columns.
-  const places: [number, number][][] = [[[0.5, 1.5], [2.5, 3.5], [4.5, 5.5], [6.5, 7.5]], [[1, 3], [5, 7]], [[2, 6]]];
-
-  const draw = (k: LeagueKey) => {
-    const top = k === 'E';
-    const y0 = top ? 20 : half + middle + row * 3;
-    const yOf = (r: number) => y0 + (top ? 1 : -1) * r * row;
-    bracket.rounds[k].forEach((list, r) => list.forEach((s, i) => {
-      const y = yOf(r);
-      const from = top ? y + size : y;
-      const to = top ? yOf(r + 1) : yOf(r + 1) + size;
-      const mid = (from + to) / 2;
-      const xs = places[r][i].map((c) => c * col);
-      const cx = (xs[0] + xs[1]) / 2;
-      ([s.a, s.b] as const).forEach((id, n) => {
-        const mine = !!id && id === me;
-        lines.push(<path key={`${s.key}${n}`} d={`M${xs[n]} ${from}V${mid}H${cx}`} className={line(mine, !!id && s.winner === id)} />);
-        nodes.push(<span key={`${s.key}${n}`} className="po-at" style={{ left: xs[n] - size / 2, top: y }}><Crest franchise={franchise} id={id} size={size} dim={lost(s, id)} mine={mine} /></span>);
-        const seed = r === 0 && id ? seedLabel(bracket.seedOf[id]) : null;
-        if (seed) nodes.push(<span key={`${s.key}${n}n`} className="po-seed" style={{ left: xs[n] - 12, top: top ? y - 16 : y + size + 5 }}>{seed}</span>);
-      });
-      lines.push(<path key={`${s.key}w`} d={`M${cx} ${mid}V${to}`} className={line(!!s.winner && s.winner === me, !!s.winner)} />);
-      nodes.push(<Pill key={`${s.key}p`} s={s} x={cx} y={mid} mine={isIn(s, me)} />);
-      if (s.a && s.b) {
-        const left = Math.min(...xs) - size / 2 - 3;
-        nodes.push(<SeriesButton key={`${s.key}b`} label={`${titleOf(s)}: ${lineOf(franchise, s)}`} onClick={() => onOpen(s)}
-          style={{ left, top: top ? y - 3 : mid - 11, width: Math.abs(xs[1] - xs[0]) + size + 6, height: size + Math.abs(mid - from) + 14 }} />);
-      }
-    }));
-    // The conference champion.
-    const id = top ? final.a : final.b;
-    nodes.push(<span key={`${k}champion`} className="po-at" style={{ left: W / 2 - size / 2, top: yOf(3) }}><Crest franchise={franchise} id={id} size={size} dim={lost(final, id)} mine={!!id && id === me} /></span>);
+/** The bracket of the season, with the East first (BracketArt.tsx draws it). */
+export function BracketPanel({ franchise, bracket, onOpen, bare }: PanelProps) {
+  const logos = useLogos();
+  const { final } = bracket;
+  const big = [useBigLogo(final.a ?? ''), useBigLogo(final.b ?? '')];
+  const team = (id: string | undefined, logo?: string): ArtTeam | undefined => {
+    const x = id ? teamByAbbr(franchise, id) : undefined;
+    return id && x ? { id, abbr: x.abbr, name: nickname(x), logo: logo ?? logos[x.abbr], color: x.color, color2: x.color2, seed: bracket.seedOf[id] ? seedLabel(bracket.seedOf[id]) : undefined } : undefined;
   };
-  draw('E');
-  draw('W');
-  const cy = half + middle / 2;
-  const H = half * 2 + middle;
+  const art = (s: Series): ArtSeries => ({
+    key: s.key, x: s.x, y: s.y, winner: s.winner,
+    a: team(s.a, s.round === 4 ? big[0] : undefined), b: team(s.b, s.round === 4 ? big[1] : undefined),
+    label: s.a && s.b ? `${titleOf(s)}: ${lineOf(franchise, s)}` : titleOf(s),
+  });
+  const names = { E: t('Este'), W: t('Oeste') };
+  const side = (k: LeagueKey) => ({ name: names[k], rounds: bracket.rounds[k].map((list) => list.map(art)) });
   return (
-    <div className="po-draw" style={{ width: W, height: H }}>
-      <svg width={W} height={H} aria-hidden>{lines}</svg>
-      {nodes}
-      <Pill s={final} x={W / 2} y={cy} mine={isIn(final, me)} />
-      {final.a && final.b && <SeriesButton label={`${t('Final')}: ${lineOf(franchise, final)}`} onClick={() => onOpen(final)} style={{ left: W / 2 - 28, top: cy - 14 - size, width: 56, height: size * 2 + 28 }} />}
-      <b className="po-side" style={{ top: cy - 32 }}>{t('Este')} <i>↑</i></b>
-      <b className="po-side" style={{ top: cy + 12 }}>{t('Oeste')} <i>↓</i></b>
-      <span className="po-finals" style={{ top: cy - 16 }}><b>🏆 {t('Final')}</b>{final.winner && <small>{nameOf(franchise, final.winner)}</small>}</span>
-    </div>
+    <section className={bare ? 'po-bare' : 'st-card po-panel'}>
+      <BracketArt sides={[side('E'), side('W')]} final={art(final)} finalName={t('Stanley Cup')} me={myTeam(franchise)?.abbr}
+        heads={[t('1.ª ronda'), t('2.ª ronda'), t('Final Este'), t('Final Oeste'), t('2.ª ronda'), t('1.ª ronda')]}
+        onOpen={(key) => { const s = allSeries(bracket).find((x) => x.key === key); if (s) onOpen(s); }} />
+    </section>
   );
-}
-
-function SeriesButton({ label, onClick, style }: { label: string; onClick: () => void; style: CSSProperties }) {
-  return <button type="button" className="po-hit" aria-label={label} title={label} onClick={onClick} style={style} />;
-}
-
-/** Tablet and PC: the East on the left, the West on the right, the Final in the middle. */
-function WideBracket({ franchise, bracket, width: W, onOpen }: DrawProps) {
-  const me = myTeam(franchise)?.abbr;
-  const cw = W / 7;
-  const bw = cw - 14;
-  const top = 30;
-  const H = 366;
-  const yOf = (r: number, i: number) => top + ((i + 0.5) * (H - top)) / [4, 2, 1][r];
-  const lines: ReactNode[] = [];
-  const boxes: ReactNode[] = [];
-  const box = (s: Series, column: number, y: number) => {
-    const rowOf = (id: string | undefined, wins: number) => {
-      const name = nameOf(franchise, id);
-      return (
-        <span className={`po-row ${lost(s, id) ? 'out' : ''} ${id && id === me ? 'me' : ''}`}>
-          <Crest franchise={franchise} id={id} size={24} dim={lost(s, id)} />
-          {id && bw >= 105 && <small>{seedLabel(bracket.seedOf[id])}</small>}
-          <span>{!id ? '–' : bw < 125 || (bw < 160 && name.length > 9) ? id : name}</span>
-          <b>{s.a && s.b ? wins : ''}</b>
-        </span>
-      );
-    };
-    boxes.push(
-      <button key={s.key} type="button" disabled={!s.a || !s.b} onClick={() => onOpen(s)} className={`po-box ${isIn(s, me) ? 'mine' : ''}`}
-        aria-label={s.a && s.b ? `${titleOf(s)}: ${lineOf(franchise, s)}` : titleOf(s)} style={{ left: column * cw + 7, top: y - 34, width: bw }}>
-        {rowOf(s.a, s.x)}{rowOf(s.b, s.y)}
-      </button>,
-    );
-  };
-  for (const k of LEAGUE_KEYS) {
-    const left = k === 'E';
-    bracket.rounds[k].forEach((list, r) => list.forEach((s, i) => {
-      const column = left ? r : 6 - r;
-      const y = yOf(r, i);
-      box(s, column, y);
-      // The winner goes to the upper or the lower half of its next box.
-      const y1 = y;
-      const y2 = r === 2 ? y : yOf(r + 1, Math.floor(i / 2)) + (i % 2 ? 17 : -17);
-      const x1 = left ? column * cw + 7 + bw : column * cw + 7;
-      const x2 = left ? x1 + 14 : x1 - 14;
-      lines.push(<path key={s.key} d={`M${x1} ${y1}H${(x1 + x2) / 2}V${y2}H${x2}`} className={line(s.winner ? s.winner === me : isIn(s, me), !!s.winner)} />);
-    }));
-  }
-  const middle = yOf(2, 0);
-  box(bracket.final, 3, middle);
-  const heads = [t('1.ª ronda'), t('2.ª ronda'), t('Final Este'), t('Stanley Cup'), t('Final Oeste'), t('2.ª ronda'), t('1.ª ronda')];
-  return (
-    <div className="po-draw" style={{ width: W, height: H }}>
-      <svg width={W} height={H} aria-hidden>{lines}</svg>
-      {heads.map((h, i) => <span key={i} className="po-head" style={{ left: i * cw, width: cw }}>{h}</span>)}
-      <span className="po-cup" style={{ left: 3 * cw, width: cw, top: middle - (bracket.final.winner ? 86 : 74) }}><i>🏆</i>{bracket.final.winner && <b>{nameOf(franchise, bracket.final.winner)}</b>}</span>
-      {boxes}
-    </div>
-  );
-}
-
-export function BracketPanel({ bare, ...props }: Omit<DrawProps, 'width'> & { /** Without a card of its own */ bare?: boolean }) {
-  const ref = useRef<HTMLDivElement>(null);
-  const [width, setWidth] = useState(0);
-  useLayoutEffect(() => {
-    const el = ref.current;
-    if (!el) return;
-    const update = () => setWidth(el.clientWidth);
-    update();
-    const o = new ResizeObserver(update);
-    o.observe(el);
-    return () => o.disconnect();
-  }, []);
-  const body = <div ref={ref}>{width > 0 && (width < 600 ? <VerticalBracket {...props} width={Math.min(width, 460)} /> : <WideBracket {...props} width={width} />)}</div>;
-  return bare ? body : <section className="st-card po-panel">{body}</section>;
 }
 
 /* The views ------------------------------------------------------------------ */

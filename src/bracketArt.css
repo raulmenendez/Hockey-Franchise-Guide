@@ -1,0 +1,89 @@
+/* The playoff bracket in the colours of the teams (BracketArt.tsx). The same file in the Baseball, Hockey and Basketball apps. */
+.bk {
+  --bk-card: #fffdf8; --bk-text: #13233f; --bk-muted: #5f6677; --bk-line: #cfc6b4; --bk-done: #8a8f9c; --bk-soft: #f2ebdd; --bk-foot: #3f4654;
+  /* Your way through the bracket: the accent of each app */
+  --bk-me: var(--ink, var(--color-brand-orange, #e8772e));
+  --bk-cond: 'Barlow Condensed', 'Arial Narrow', system-ui, sans-serif;
+  padding: 5px 4px; color: var(--bk-text);
+}
+[data-theme='dark'] .bk, .dark .bk { --bk-card: #17243a; --bk-text: #f4e9d4; --bk-muted: #9aa5ba; --bk-line: #3a4c6e; --bk-done: #8391ab; --bk-soft: #0e1828; --bk-foot: #3f4a5f; }
+.bk-draw { position: relative; margin: 0 auto; }
+.bk-draw > svg { position: absolute; inset: 0; overflow: visible; }
+.bk-draw path { fill: none; stroke: var(--bk-line); stroke-width: 2; stroke-linejoin: round; }
+.bk-draw path.done { stroke: var(--bk-done); }
+.bk-draw path.mine { stroke: var(--bk-me); stroke-width: 4; }
+
+.bk .bk-tile { position: absolute; overflow: hidden; display: block; min-width: 0; min-height: 0; margin: 0; padding: 0; border: 0; border-radius: 11px; background: var(--bk-soft); color: var(--bk-text); font-family: var(--bk-cond); line-height: 1; opacity: 1; cursor: pointer; }
+.bk .bk-tile:disabled { opacity: 1; cursor: default; }
+.bk .bk-tile.mine { box-shadow: 0 0 0 2px var(--bk-card), 0 0 0 4.5px var(--bk-me); }
+.bk .bk-tile:not(:disabled):hover { filter: brightness(1.08); }
+.bk .bk-tile:focus-visible { outline: 3px solid #3b82f6; outline-offset: 2px; }
+
+/* A white edge keeps the logo apart from a background of its own colour. */
+.bk-logo { display: block; object-fit: contain; filter: drop-shadow(1px 0 0 #fff) drop-shadow(-1px 0 0 #fff) drop-shadow(0 1px 0 #fff) drop-shadow(0 -1px 0 #fff); }
+.bk-abbr { font-family: var(--bk-cond); font-weight: 800; }
+
+/* Half of a tile. --cut: how far the diagonal leans at each end. */
+.bk-half { --cut: 6px; position: absolute; inset: 0; background: var(--c1); color: var(--ink); clip-path: polygon(0 0, calc(50% + var(--cut) - 1px) 0, calc(50% - var(--cut) - 1px) 100%, 0 100%); }
+.bk-half.r { clip-path: polygon(calc(50% + var(--cut) + 1px) 0, 100% 0, 100% 100%, calc(50% - var(--cut) + 1px) 100%); }
+.bk-half > * { position: absolute; }
+.bk-half.none { color: var(--bk-muted); background: none; }
+.bk-half.out, .bk-strip.out { background: color-mix(in srgb, var(--c1) 10%, #59606d); color: rgba(255, 255, 255, 0.72); }
+.out .bk-logo { opacity: 0.5; filter: grayscale(1); }
+
+/* Phones */
+.bk-cross { --foot: 19px; }
+.bk-cross.open { --foot: 0px; }
+.bk-cross > .bk-half { bottom: var(--foot); }
+.bk-half > .bk-logo, .bk-half > .bk-abbr, .bk-half > i, .bk-half > em { top: 50%; left: 25%; transform: translate(-50%, -50%); }
+.bk-half.r > .bk-logo, .bk-half.r > .bk-abbr, .bk-half.r > i, .bk-half.r > em { left: 75%; }
+.bk-cross .bk-logo { width: 41%; height: 78%; }
+.bk-cross .bk-abbr { font-size: 18px; }
+.bk-cross .bk-half > i { font-family: var(--bk-cond); font-size: 20px; font-style: normal; font-weight: 700; }
+.bk-half > small { left: 2px; top: 2px; padding: 1px 3px 2px; border-radius: 5px; background: rgba(0, 0, 0, 0.68); color: #fff; font-family: var(--bk-cond); font-size: 11.5px; font-weight: 700; line-height: 1; }
+.bk-half.r > small { left: auto; right: 2px; }
+.bk-foot { position: absolute; left: 0; right: 0; bottom: 0; height: var(--foot); border-top: 1px solid rgba(255, 255, 255, 0.55); background: var(--bk-foot); color: #fff; font-size: 15px; font-weight: 800; line-height: 17px; text-align: center; font-variant-numeric: tabular-nums; }
+.bk .bk-foot.w, .bk .bk-score.w { background: #067647; color: #fff; } .bk .bk-foot.l, .bk .bk-score.l { background: #b42318; color: #fff; }
+/* Nobody known yet, or only one of them */
+.bk .bk-tile.open::after { content: ''; position: absolute; inset: 0; border: 1.5px dashed var(--bk-line); border-radius: inherit; pointer-events: none; }
+.bk-side { position: absolute; left: 0; display: flex; align-items: center; font-family: var(--bk-cond); font-size: 22px; font-weight: 800; line-height: 1; text-transform: uppercase; }
+
+/* The last series */
+.bk .bk-tile.bk-final { border-radius: 14px; background: var(--bk-card); }
+.bk-title { position: absolute; z-index: 1; left: 0; right: 0; top: 0; height: 30px; padding: 0 10px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; background: var(--bk-foot); color: #fff; font-size: 18px; font-weight: 800; line-height: 29px; text-align: center; text-transform: uppercase; }
+.bk-final.done .bk-title { background: #ffd34d; color: #14213d; }
+.bk-duel { position: absolute; inset: 30px 0 0; }
+.bk-duel > .bk-half { --cut: 14px; }
+.bk-duel .bk-logo { width: 36%; height: 88%; }
+.bk-duel .bk-abbr { font-size: 46px; }
+.bk-duel .bk-half > em { left: 21%; font-size: 21px; font-style: normal; font-weight: 800; text-transform: uppercase; }
+.bk-duel .bk-half.r > em { left: 79%; }
+.bk-score { position: absolute; left: 50%; top: 50%; padding: 6px 12px 7px; border-radius: 4px; background: var(--bk-card); color: var(--bk-text); font-size: 27px; font-weight: 800; white-space: nowrap; font-variant-numeric: tabular-nums; transform: translate(-50%, -50%) skewX(-14deg); }
+.bk-score > span { display: block; transform: skewX(14deg); }
+.bk-cup { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); font-size: 44px; }
+img.bk-cup { width: 24%; height: 84%; object-fit: contain; filter: drop-shadow(0 0 1px #fff) drop-shadow(0 2px 6px rgba(0, 0, 0, 0.4)); }
+
+/* Wide screens */
+.bk-head { position: absolute; top: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-family: var(--bk-cond); font-size: 14px; font-weight: 700; line-height: 20px; text-align: center; text-transform: uppercase; color: var(--bk-muted); }
+.bk-strip { position: relative; overflow: hidden; display: flex; align-items: center; gap: 6px; height: 50%; padding: 0 0 0 7px; background: var(--c1); color: var(--ink); }
+.bk-strip + .bk-strip { border-top: 2px solid var(--bk-card); }
+.bk-strip.none { background: var(--bk-soft); }
+.bk-strip > .bk-logo { flex: none; width: 28px; height: 28px; }
+.bk-strip > small { flex: none; font-family: var(--bk-cond); font-size: 13px; font-weight: 600; line-height: 1; }
+.bk-strip > span { flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; font-size: 17px; font-weight: 800; line-height: 1.2; text-align: left; text-transform: uppercase; }
+/* The wins, over the second colour */
+.bk-strip > b { position: relative; isolation: isolate; flex: none; align-self: stretch; display: grid; place-items: center; width: 27px; color: var(--ink2); font-size: 20px; font-weight: 800; font-variant-numeric: tabular-nums; }
+.bk-strip > b::before { content: ''; position: absolute; z-index: -1; inset: 0 -14px 0 0; background: var(--c2); border-left: 2px solid var(--bk-card); transform: skewX(-14deg); }
+.bk-strip.out > b { color: inherit; } .bk-strip.out > b::before { background: rgba(0, 0, 0, 0.2); }
+.slim .bk-strip { gap: 4px; padding-left: 5px; }
+.slim .bk-strip > .bk-logo { width: 23px; height: 25px; }
+.slim .bk-strip > span { font-size: 15.5px; letter-spacing: -0.01em; }
+.slim .bk-strip > b { width: 24px; }
+/* The final in a narrow column: logos over the score, and each side's name in its corner */
+.slim .bk-duel .bk-logo { width: 43%; height: 52%; }
+.slim .bk-duel .bk-half > :is(.bk-logo, .bk-abbr) { top: 36%; }
+.slim .bk-duel .bk-abbr { font-size: 34px; }
+.slim .bk-score { top: 80%; }
+.slim .bk-duel .bk-half > em { left: 9px; top: 8px; font-size: 17px; transform: none; }
+.slim .bk-duel .bk-half.r > em { left: auto; right: 9px; top: auto; bottom: 8px; }
+.slim img.bk-cup { width: 46%; height: 60%; }
