@@ -1,11 +1,11 @@
 name: Build real data
 
 # Reads the real schedule with its results, the rosters, the moves and the draft from Wikipedia, and the
-# leaders of each game from SportsDataverse, and publishes them when they changed. Runs every day through the season (September to July), and by hand
+# leaders of each game from SportsDataverse, and publishes them when they changed. Runs every three hours through the season (September to July), and by hand
 # from Actions → Build real data → Run workflow.
 on:
   schedule:
-    - cron: '17 10 * 9-12,1-7 *'
+    - cron: '41 */3 * 9-12,1-7 *'
   workflow_dispatch:
 
 permissions:
@@ -27,7 +27,7 @@ jobs:
       - run: node scripts/build-stats.mjs
       - run: node scripts/build-rosters.mjs
       - run: node scripts/build-moves.mjs
-      # From another site: without it the rest is still published
+      # The leaders, and the results Wikipedia lacks. From another site: without it the rest is still published
       - run: node scripts/build-games.mjs
         continue-on-error: true
       - name: Commit and publish the data if it changed
