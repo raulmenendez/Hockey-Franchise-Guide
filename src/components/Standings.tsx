@@ -19,12 +19,6 @@ import { linesOf, playoffsStart } from '../playoffs';
 import { MyPlayoffs, RealPlayoffs } from './Playoffs';
 import RealGamePage, { streakText } from './RealGamePage';
 import LeagueStories from './LeagueStories';
-import YourTeam from './YourTeam';
-import { GoalPage } from './Board';
-import { expectedGoal, rosterRank, verdictOf } from '../board';
-import { myOutcome } from '../history';
-import { seasonView } from '../seasonView';
-import { storylines } from '../storylines';
 import { MyResults, RealResults } from './StandingsResults';
 import { t } from '../i18n';
 
@@ -33,9 +27,9 @@ type Mode = 'Conferencia Este' | 'Conferencia Oeste' | 'div' | 'power';
 const MODE_LABEL: Record<Mode, string> = { 'Conferencia Este': 'Este', 'Conferencia Oeste': 'Oeste', div: 'Divisiones', power: 'Power' };
 /** Your save or the real league: both have the same tabs, and switching keeps the one you are on. */
 type World = 'mine' | 'real';
-type Tab = 'team' | 'stories' | 'table' | 'results' | 'playoffs';
-const TABS: Tab[] = ['team', 'stories', 'table', 'results', 'playoffs'];
-const TAB_LABEL: Record<Tab, string> = { team: 'Tu equipo', stories: 'Historias', table: 'Clasificación', results: 'Resultados', playoffs: 'Playoffs' };
+type Tab = 'stories' | 'table' | 'results' | 'playoffs';
+const TABS: Tab[] = ['stories', 'table', 'results', 'playoffs'];
+const TAB_LABEL: Record<Tab, string> = { stories: 'Historias', table: 'Clasificación', results: 'Resultados', playoffs: 'Playoffs' };
 const WORLD_KEY = 'hfg-standings-world';
 const TAB_KEY = 'hfg-standings-tab';
 const stored = (key: string) => { try { return localStorage.getItem(key); } catch { return null; } };
@@ -52,7 +46,7 @@ export function showBracket() {
 }
 
 /** «Liga», like the basketball app: your save or the real league up to your day, each with its standings
- * and power ranking, its games by day, played or to play, and its bracket. Yours has your season and its news too. */
+ * and power ranking, its games by day, played or to play, and its bracket. Yours has its news too. */
 export default function Standings({ franchise, onChange, landed = false }: {
   franchise: Franchise; onChange: (f: Franchise) => void; /** The app opened here on its own: on the results of your save, whatever you looked at last */ landed?: boolean;
 }) {
@@ -71,8 +65,8 @@ export default function Standings({ franchise, onChange, landed = false }: {
     return landed ? 'results' : TABS.find((x) => x === stored(TAB_KEY)) ?? 'table';
   });
   const hasResults = first || !!(me && schedule?.[me.abbr]?.length) || Object.keys(franchise.leagueResults ?? {}).length > 0;
-  // Your team and the stories are your save's: real life has its own newspapers.
-  const tabs = TABS.filter((x) => (x !== 'results' || hasResults) && (x !== 'stories' || !inReal) && (x !== 'team' || (!inReal && !!me)));
+  // The stories are your save's: real life has its own newspapers.
+  const tabs = TABS.filter((x) => (x !== 'results' || hasResults) && (x !== 'stories' || !inReal));
   const tab = tabs.includes(picked) ? picked : 'table';
   // A real game opens in place of this screen; going back returns to its day, where you were.
   const [realGame, setRealGame] = useState<RealGame | null>(null);
@@ -82,19 +76,11 @@ export default function Standings({ franchise, onChange, landed = false }: {
   useLayoutEffect(() => { if (lastOpened) window.scrollTo(0, realGame ? 0 : listScroll.current); }, [realGame, lastOpened]);
   /** Editor open: every team, or just one. */
   const [editing, setEditing] = useState<{ only?: string } | null>(null);
-  // The goal of the season opens in place of this screen too.
-  const [goalOpen, setGoalOpen] = useState(false);
-  const openGoal = () => { listScroll.current = window.scrollY; setGoalOpen(true); };
-  const wasOpen = useRef(false);
-  useLayoutEffect(() => {
-    if (goalOpen) window.scrollTo(0, 0); else if (wasOpen.current) window.scrollTo(0, listScroll.current);
-    wasOpen.current = goalOpen;
-  }, [goalOpen]);
   const pickWorld = (w: World) => { setWorld(w); store(WORLD_KEY, w); };
   const pickTab = (x: Tab) => { setTab(x); store(TAB_KEY, x); };
   const [mode, setMode] = useState<Mode>(() => (stored(TAB_KEY) === 'power' ? 'power' : (me?.league as Mode) ?? 'Conferencia Este')); // 'power' was a tab of its own
   useEffect(() => {
-    const open = () => { setRealGame(null); setGoalOpen(false); setWorld('mine'); setTab('playoffs'); };
+    const open = () => { setRealGame(null); setWorld('mine'); setTab('playoffs'); };
     window.addEventListener(OPEN_BRACKET, open);
     return () => window.removeEventListener(OPEN_BRACKET, open);
   }, []);
@@ -120,14 +106,6 @@ export default function Standings({ franchise, onChange, landed = false }: {
   const ranked = useMemo(() => savePower(teams.map((x) => x.abbr), save, ovrs), [franchise, save, ovrs]);
   const realRanked = useMemo(() => (lastDay ? realPower(lines) : []), [lines, lastDay]);
 
-  const view = useMemo(() => (schedule ? seasonView(franchise, schedule, save) : undefined), [franchise, schedule, save]);
-  const stories = useMemo(() => (view ? storylines(view) : []), [view]);
-  const verdict = useMemo(() => {
-    if (!view || !schedule || !franchise.goal || day < playoffsStart(franchise.season)) return undefined;
-    const outcome = myOutcome(franchise, schedule), rival = outcome.rival && teamByAbbr(franchise, outcome.rival);
-    return verdictOf(view, franchise.goal, outcome, rival ? nickname(rival) : undefined);
-  }, [view, schedule, franchise, day]);
-
   const head = (
     <header className="pagehead hwhead st-head">
       <div>
@@ -146,8 +124,6 @@ export default function Standings({ franchise, onChange, landed = false }: {
   if (!schedule) return <div className="hw">{head}<p className="muted">{t('Cargando calendario…')}</p></div>;
 
   if (realGame) return <RealGamePage franchise={franchise} schedule={schedule} game={realGame} onChange={onChange} onBack={() => setRealGame(null)} />;
-
-  if (goalOpen && view) return <GoalPage view={view} ovrs={ovrs} onChange={onChange} onBack={() => setGoalOpen(false)} />;
 
   const modeTabs = (
     <div className="st-modes" role="tablist">
@@ -202,8 +178,6 @@ export default function Standings({ franchise, onChange, landed = false }: {
       {first && worldSwitch}
       <div className={inReal ? 'st-real' : ''}>
         {tabBar}
-        {tab === 'team' && view && <YourTeam franchise={franchise} schedule={schedule} rows={save} ovrs={ovrs} view={view} stories={stories}
-          verdict={verdict} expected={verdict && expectedGoal(rosterRank(franchise, ovrs))} onGoal={openGoal} />}
         {tab === 'stories' && <LeagueStories franchise={franchise} schedule={schedule} rows={save} ovrs={ovrs} onPower={() => { setMode('power'); pickTab('table'); window.scrollTo(0, 0); }} />}
         {tab === 'table' && inReal && <NewsStrip franchise={franchise} changes={changes} />}
         {tab === 'table' && modeTabs}
