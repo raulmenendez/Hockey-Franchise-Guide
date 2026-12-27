@@ -14,6 +14,7 @@ import type { Franchise, SeasonMoves, SeasonOutcome, SeasonResult } from '../typ
 import { t } from '../i18n';
 import { CloseSeasonSheet } from './CloseSeason';
 import Overlay, { CloseButton } from './Overlay';
+import FranchiseTotals from './FranchiseTotals';
 import PageHead from './PageHead';
 import { VerdictCard } from './Board';
 import TeamBadge from './TeamBadge';
@@ -66,7 +67,7 @@ export function useSeasonRows(f: Franchise, moves: Move[], index: MoveIndex): Se
   }, [f, schedule, moves, index, day]);
 }
 
-/** Agenda → Temporadas: your seasons, latest first, with what happened in real life in the first one. */
+/** Agenda → Historia: what your team has added up and your seasons, latest first, with what happened in real life in the first one. */
 export default function Seasons({ franchise: f, onChange, moves, index, onOpenTrades }: { franchise: Franchise; onChange: (f: Franchise) => void; moves: Move[]; index: MoveIndex; onOpenTrades: () => void }) {
   const rows = useSeasonRows(f, moves, index);
   const [open, setOpen] = useState<number | null>(null);
@@ -75,6 +76,8 @@ export default function Seasons({ franchise: f, onChange, moves, index, onOpenTr
   return (
     <div className="ag-full">
       <PageHead icon={History} eyebrow={myTeam(f)?.name ?? f.team} title={t('Historia de tu partida')} text={t('Lo que pasó en tu liga y lo que pasó de verdad, temporada a temporada.')} />
+      {rows && <FranchiseTotals franchise={f} rows={rows} />}
+      {rows?.some((r) => r.closed) && <h2 className="se-h">{t('Temporada a temporada')}</h2>}
       {!rows ? <p className="muted">{t('Cargando calendario…')}</p> : (
         <ol className="se-list">
           {[...rows].reverse().map((r) => <li key={r.season}><SeasonCard f={f} row={r} onOpen={() => setOpen(r.season)} onClose={() => setClosing(r.season)} /></li>)}

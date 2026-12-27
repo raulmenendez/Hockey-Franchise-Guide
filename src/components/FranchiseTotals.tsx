@@ -1,35 +1,22 @@
-import { Award, Crown, Flag, Medal, Shield, Star, Trophy, type LucideIcon } from 'lucide-react';
+import { Award, Crown, Flag, Medal, Shield, Star, type LucideIcon } from 'lucide-react';
 import type { ReactNode } from 'react';
-import { titleStreak, totalsOf, type Totals, type Won } from '../history';
-import { myTeam, nickname } from '../league';
-import type { Move, MoveIndex } from '../moves';
+import { titleStreak, totalsOf, type SeasonRow, type Totals, type Won } from '../history';
+import { myTeam } from '../league';
 import { pointsPct, seasonName } from '../schedule';
 import type { Franchise } from '../types';
 import { t } from '../i18n';
-import PageHead from './PageHead';
-import { useSeasonRows } from './Seasons';
 
 const Card = ({ title, children }: { title: string; children: ReactNode }) => <section className="se-card"><div className="se-top"><h2>{title}</h2></div>{children}</section>;
 
-/** Agenda → Franquicia: what your team has added up in the seasons you closed. */
-export default function FranchiseTotals({ franchise: f, moves, index, onOpenSeasons }: { franchise: Franchise; moves: Move[]; index: MoveIndex; onOpenSeasons: () => void }) {
-  const rows = useSeasonRows(f, moves, index);
+/** Part of Agenda → Historia: what your team has added up in the seasons you closed. */
+export default function FranchiseTotals({ franchise: f, rows }: { franchise: Franchise; rows: SeasonRow[] }) {
   const me = myTeam(f);
-  if (!me || !rows) return <p className="muted ag-full">{t('Cargando calendario…')}</p>;
+  if (!me) return null;
   const all = rows.flatMap((r) => (r.closed ? [{ season: r.season, closed: r.closed }] : []));
   const closed = all.filter((r) => r.closed.team === me.abbr);
   const others = all.length - closed.length;
-  const head = (text: string) => <PageHead icon={Trophy} eyebrow={me.name} title={t('Tu franquicia: {team}', { team: nickname(me) })} text={text} />;
   const otherNote = others > 0 && <p className="st-note">{others === 1 ? t('Aquí no se suma 1 temporada cerrada con otro equipo.') : t('Aquí no se suman {n} temporadas cerradas con otros equipos.', { n: others })}</p>;
-  if (!closed.length) {
-    return (
-      <div className="ag-full">
-        {head(t('Aquí se suman tu balance, tus trofeos y tus premios a medida que cierras temporadas.'))}
-        <section className="card fr-empty"><p>{t('Aún no has cerrado ninguna temporada. Cuando termines una, pulsa «Cerrar temporada» en Temporadas.')}</p><button className="se-cta" onClick={onOpenSeasons}>{t('Ir a Temporadas')}</button></section>
-        {otherNote}
-      </div>
-    );
-  }
+  if (!closed.length) return otherNote || null;
   const mine = totalsOf(closed.map((r) => ({ season: r.season, team: me.abbr, o: r.closed })));
   const pct = (x: Totals) => (x.w + x.l + x.otl ? `${Math.round(pointsPct(x) * 100)} %` : '—');
   const count = (n: number) => String(n);
@@ -58,10 +45,8 @@ export default function FranchiseTotals({ franchise: f, moves, index, onOpenSeas
   const share = (o: { w?: number; l?: number; otl?: number }) => pointsPct({ w: o.w ?? 0, l: o.l ?? 0, otl: o.otl ?? 0 });
   const best = closed.filter((r) => r.closed.w !== undefined).sort((a, b) => share(b.closed) - share(a.closed))[0];
   const streak = titleStreak(mine.titles);
-  const span = closed.length === 1 ? seasonName(closed[0].season) : t('de {a} a {b}', { a: seasonName(closed[0].season), b: seasonName(closed[closed.length - 1].season) });
   return (
-    <div className="ag-full fr">
-      {head(closed.length === 1 ? t('La temporada que has cerrado: {span}.', { span }) : t('Las {n} temporadas que has cerrado: {span}.', { n: closed.length, span }))}
+    <div className="fr">
       <Card title={t('Acumulado')}>
         <table className="se-table">
           <thead><tr><th /><th>{t('Tu partida')}</th></tr></thead>
