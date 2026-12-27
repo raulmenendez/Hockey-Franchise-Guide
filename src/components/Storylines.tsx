@@ -1,4 +1,4 @@
-import { ChevronDown, ChevronLeft, ChevronRight } from 'lucide-react';
+import { ChevronDown } from 'lucide-react';
 import { useState } from 'react';
 import { t } from '../i18n';
 import { addDays, shortDate } from '../schedule';
@@ -12,18 +12,24 @@ const CLOSED = 2;
 const span = (from: string, to?: string) => (to && to !== from ? `${shortDate(from)} – ${shortDate(to)}` : shortDate(from));
 const chapters = (n: number) => (n === 1 ? t('1 capítulo') : t('{n} capítulos', { n }));
 
-/** The stories of your season that last for weeks: the open ones and the ones that are over. */
-export function StorylineCards({ list, over, onOpen }: { list: Storyline[]; /** The season is over */ over?: boolean; onOpen: (id: string) => void }) {
+/** The stories of your season that last for weeks, told chapter by chapter: the open ones in full and the ones that are over, folded. */
+export function StorylineCards({ view, list, over }: { view: SeasonView; list: Storyline[]; /** The season is over */ over?: boolean }) {
   const [all, setAll] = useState(false);
   const open = list.filter((s) => s.open), closed = list.filter((s) => !s.open);
-  if (!list.length) return null;
   return (
     <>
-      {open.length > 0 && <section className="st-card"><h2 className="sectiontitle">{t('Tramas abiertas')}</h2>{open.map((s) => <Row key={s.id} story={s} onOpen={onOpen} />)}</section>}
+      {open.map((s) => (
+        <section key={s.id} className="st-card sl-story">
+          <h2 className="sectiontitle">{t('Trama abierta')} · {chapters(s.chapters.length)}</h2>
+          <h3>{s.title}</h3>
+          <p>{s.text}</p>
+          <Told view={view} story={s} />
+        </section>
+      ))}
       {closed.length > 0 && (
-        <section className="st-card">
+        <section className="st-card sl-story">
           <h2 className="sectiontitle">{over ? t('Las tramas del año') : t('Tramas cerradas')}</h2>
-          {(all ? closed : closed.slice(0, CLOSED)).map((s) => <Row key={s.id} story={s} onOpen={onOpen} />)}
+          {(all ? closed : closed.slice(0, CLOSED)).map((s) => <Closed key={s.id} view={view} story={s} />)}
           {closed.length > CLOSED && (
             <button className={`st-fold ${all ? 'open' : ''}`} aria-expanded={all} onClick={() => setAll(!all)}>
               {all ? t('Ver solo las últimas') : t('Ver otras {n}', { n: closed.length - CLOSED })}<ChevronDown size={16} aria-hidden />
@@ -35,40 +41,37 @@ export function StorylineCards({ list, over, onOpen }: { list: Storyline[]; /** 
   );
 }
 
-function Row({ story, onOpen }: { story: Storyline; onOpen: (id: string) => void }) {
+/** A story that is over: its chapters unfold in place. */
+function Closed({ view, story }: { view: SeasonView; story: Storyline }) {
+  const [open, setOpen] = useState(false);
   return (
-    <button type="button" className="sl-row" onClick={() => onOpen(story.id)}>
-      <span className="sl-head"><b>{story.title}</b><small>{story.open ? chapters(story.chapters.length) : span(story.from, story.to)}<ChevronRight size={14} aria-hidden /></small></span>
-      <span className="sl-text">{story.text}</span>
-      {story.next && <span className="sl-next">{story.next}</span>}
-    </button>
+    <div className="sl-closed">
+      <button type="button" className={`sl-row ${open ? 'open' : ''}`} aria-expanded={open} onClick={() => setOpen(!open)}>
+        <span className="sl-head"><b>{story.title}</b><small>{span(story.from, story.to)}<ChevronDown size={14} aria-hidden /></small></span>
+        <span className="sl-text">{story.text}</span>
+      </button>
+      {open && <Told view={view} story={story} />}
+    </div>
   );
 }
 
-/** One story in full, in place of the league. */
-export function StorylinePage({ view, story, onBack }: { view: SeasonView; story: Storyline; onBack: () => void }) {
+/** What a story has inside: its chart, its chapters and how it can end. */
+function Told({ view, story }: { view: SeasonView; story: Storyline }) {
   return (
-    <div className="hw standings-page bd-page">
-      <button type="button" className="gd-back" onClick={onBack}><ChevronLeft size={16} aria-hidden />{t('Tu equipo')}</button>
-      <small>{story.open ? t('Trama abierta') : t('Trama cerrada')} · {chapters(story.chapters.length)}</small>
-      <h1>{story.title}</h1>
-      <p>{story.text}</p>
+    <>
       {story.kind === 'slump' && <PlaceChart view={view} story={story} />}
-      <section className="st-card">
-        <h2 className="sectiontitle">{t('Capítulos')}</h2>
-        <ol className="sl-chapters">
-          {story.chapters.map((c, i) => <li key={i} className={c.tone}><small>{span(c.date, c.to)}</small><h3>{c.title}</h3><p>{c.text}</p></li>)}
-          {story.next && <li className="next"><h3>{t('Continuará')}</h3><p>{story.next}.</p></li>}
-        </ol>
-      </section>
-      {story.ends.length > 0 && <section className="st-card"><h2 className="sectiontitle">{t('Cómo puede acabar')}</h2><Signs list={story.ends} /></section>}
-    </div>
+      <ol className="sl-chapters">
+        {story.chapters.map((c, i) => <li key={i} className={c.tone}><small>{span(c.date, c.to)}</small><h4>{c.title}</h4><p>{c.text}</p></li>)}
+        {story.next && <li className="next"><h4>{t('Continuará')}</h4><p>{story.next}.</p></li>}
+      </ol>
+      {story.ends.length > 0 && <><h4 className="sectiontitle">{t('Cómo puede acabar')}</h4><Signs list={story.ends} /></>}
+    </>
   );
 }
 
 /** Days before the story the chart starts at, to see where it came from. */
 const LEAD_IN = 45;
-const W = 360, H = 150, LEFT = 34, RIGHT = 38, TOP = 14, BOTTOM = 28;
+const W = 360, H = 150, LEFT = 34, RIGHT = 50, TOP = 14, BOTTOM = 28;
 
 /** Your place in the conference in every standings you read around the story. */
 function PlaceChart({ view, story }: { view: SeasonView; story: Storyline }) {
@@ -84,8 +87,8 @@ function PlaceChart({ view, story }: { view: SeasonView; story: Storyline }) {
   const place = (n: number) => t('{n}.º', { n });
   const best = Math.min(...points.map((p) => p.rank));
   return (
-    <section className="st-card">
-      <h2 className="sectiontitle">{t('Tu puesto en la conferencia')}</h2>
+    <div className="sl-place">
+      <h4 className="sectiontitle">{t('Tu puesto en la conferencia')}</h4>
       <svg className="sl-chart" viewBox={`0 0 ${W} ${H}`} role="img" aria-label={points.map((p) => `${shortDate(p.date)}: ${place(p.rank)}`).join(', ')}>
         <text x={0} y={y(best) + 4}>{place(best)}</text>
         <line x1={LEFT} x2={W - RIGHT} y1={y(8.5)} y2={y(8.5)} />
@@ -97,6 +100,6 @@ function PlaceChart({ view, story }: { view: SeasonView; story: Storyline }) {
         <text x={W - RIGHT} y={H - 4} textAnchor="end">{shortDate(last.date)}</text>
       </svg>
       <p className="st-note">{t('Un punto por cada clasificación que has leído. En rojo, fuera de los playoffs.')}</p>
-    </section>
+    </div>
   );
 }

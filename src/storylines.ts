@@ -291,7 +291,7 @@ function rivalStories(x: Context): Storyline[] {
       title: settled ? tx(`Cuenta saldada con los ${name}`, `Even with the ${name}`) : tx(`Los ${name} se les atragantan`, `They cannot beat the ${name}`),
       chapters: story.map((y, k) => ({ date: y.game.date, tone: won(y.result) ? 'ok' : 'bad', title: won(y.result) ? tx('Por fin', 'At last') : k ? tx(k === 1 ? 'Otra derrota' : `Y ya son ${word(k + 1)}`, k === 1 ? 'Another loss' : `That makes ${word(k + 1)}`) : tx('El primer golpe', 'The first blow'), text: line(x, y) })),
       text: settled ? tx(`Ganaron a la ${['', '', 'tercera', 'cuarta', 'quinta'][lost] ?? 'última'}, tras ${word(lost)} derrotas.`, `They won at the ${['', '', 'third', 'fourth', 'fifth'][lost] ?? 'last'} attempt, after ${word(lost)} losses.`)
-        : open ? tx(`Han perdido los ${word(lost)} duelos de esta temporada.`, `They have lost all ${word(lost)} meetings this season.`) : tx(`Perdieron los ${word(lost)} duelos de la temporada.`, `They lost all ${word(lost)} meetings of the season.`),
+        : open ? tx(`Han perdido los ${word(lost)} duelos de esta temporada.`, `They have lost ${lost === 2 ? 'both' : `all ${word(lost)}`} meetings this season.`) : tx(`Perdieron los ${word(lost)} duelos de la temporada.`, `They lost ${lost === 2 ? 'both' : `all ${word(lost)}`} meetings of the season.`),
       next: open && next ? tx(`Sigue el ${shortDate(next.date)} ${where}`, `Goes on ${shortDate(next.date)} ${where}`) : undefined,
       ends: open ? [{ up: true, text: tx('Ganarles un partido salda la cuenta', 'Beating them once settles the score') }] : [],
     }];
