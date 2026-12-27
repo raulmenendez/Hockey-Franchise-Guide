@@ -50,7 +50,7 @@ function placeOf(f: Franchise, rows: Rows | undefined, team: string): number | u
 }
 
 /** The save as it was when a past season ended, enough to read its standings and bracket. */
-const asPast = (f: Franchise, p: Past): Franchise => ({
+export const asPast = (f: Franchise, p: Past): Franchise => ({
   ...f, season: p.season, schedule: p.schedule, results: p.results, saveStandings: p.saveStandings, playoffs: p.playoffs,
   myTeamId: teamsOf(f).find((x) => x.abbr === p.team)?.id ?? f.myTeamId,
 });

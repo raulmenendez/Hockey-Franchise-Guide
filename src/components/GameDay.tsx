@@ -33,11 +33,14 @@ import SyncPhotos from './SyncPhotos';
 import UploadSchedule from './UploadSchedule';
 import GameStatsCard from './GameStatsCard';
 import PreviewCard from './PreviewCard';
-import GameStoryCard, { SeriesNewsCard, GameReportCard } from './GameStoryCard';
+import GameStoryCard, { SeriesNewsCard, GameReportCard, SeasonNewsCard, type SeasonNews } from './GameStoryCard';
 import { seriesNews } from '../seriesStory';
 import { gameReport } from '../gameReport';
 import { gameStory, moodOf, teamForms } from '../gameStory';
 import { specialGame } from '../special';
+import { boardAfter, boardBefore } from '../board';
+import { seasonView } from '../seasonView';
+import { storyAfter, storyBefore } from '../storylines';
 import { previewKeys } from '../preview';
 import { contrast } from '../teamTheme';
 import { getLang, t } from '../i18n';
@@ -475,6 +478,15 @@ function KeyLine({ k }: { k: Key }) {
   return <p className={`keyline ${k.tone}`}><span aria-hidden>{k.tone === 'good' ? '▲' : k.tone === 'bad' ? '▼' : 'ℹ'}</span> {k.text}</p>;
 }
 
+/** What a game means for the stories of your season and for the board. `at`: its place among your games. */
+function seasonNews(f: Franchise, schedule: Schedule, rows: Record<string, Rec> | undefined, at: number, played: boolean): SeasonNews | undefined {
+  const view = seasonView(f, schedule, rows);
+  // With games in between, nobody knows how things will stand.
+  if (!view || (!played && at !== view.done)) return undefined;
+  return played ? { story: storyAfter(view, at + 1), board: f.goal && boardAfter(view, f.goal, at + 1) }
+    : { story: storyBefore(view, at), board: f.goal && boardBefore(view, f.goal, at) };
+}
+
 /** The two things to do with a game, side by side under its score (Agenda). */
 function CardActions({ onPreview, report, onNote, note }: { onPreview?: () => void; /** The game has its report to read */ report?: boolean; onNote: () => void; note: ReactNode }) {
   return (
@@ -656,6 +668,7 @@ export function GameDayPage({ franchise, onChange, onBack, showBack, onOpenBrack
   const { ca, cb } = sideColors(m.me, m.rival);
   const hasRival = rivalPlayers(franchise, m.rival).length > 0;
   const [result, stats] = [m.resultOf(m.game), franchise.gameStats?.[gameKey(m.game)]];
+  const news = playoffs ? undefined : seasonNews(franchise, schedule, rows, at, !!result);
   return (
     <div className="gdpage hw">
       <header className="gd-bar">
@@ -677,9 +690,11 @@ export function GameDayPage({ franchise, onChange, onBack, showBack, onOpenBrack
 
       {playoffs && spot && newsOf(m.game, spot)}
 
-      {m.forms && !m.resultOf(m.game) && <GameStoryCard special={m.special} story={gameStory(franchise, schedule, { game: m.game, me: m.me, rival: m.rival, teams: teamsOf(franchise), before: m.before!, resultOf: m.resultOf, forms: m.forms, venue: m.special?.venue, rows, preview: franchise.previews?.[gameKey(m.game)] })} />}
+      {m.forms && !m.resultOf(m.game) && <GameStoryCard news={news} special={m.special} story={gameStory(franchise, schedule, { game: m.game, me: m.me, rival: m.rival, teams: teamsOf(franchise), before: m.before!, resultOf: m.resultOf, forms: m.forms, venue: m.special?.venue, rows, preview: franchise.previews?.[gameKey(m.game)] })} />}
 
-      {!playoffs && result && stats && <GameReportCard franchise={franchise} special={m.special} report={gameReport(franchise, { game: m.game, result, stats, me: m.me, rival: m.rival, teams: teamsOf(franchise), games: m.games, resultOf: m.resultOf, schedule, rows, seriesTold: m.special?.series })} />}
+      {!playoffs && result && stats && <GameReportCard news={news} franchise={franchise} special={m.special} report={gameReport(franchise, { game: m.game, result, stats, me: m.me, rival: m.rival, teams: teamsOf(franchise), games: m.games, resultOf: m.resultOf, schedule, rows, seriesTold: m.special?.series })} />}
+
+      {!playoffs && result && !stats && news && (news.story || news.board) && <SeasonNewsCard news={news} />}
 
       {!playoffs && stats && <GameStatsCard stats={stats} me={m.me} rival={m.rival} rivalAbbr={m.game.rival} ca={ca} cb={cb} />}
 

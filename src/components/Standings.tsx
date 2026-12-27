@@ -19,6 +19,12 @@ import { linesOf, playoffsStart } from '../playoffs';
 import { MyPlayoffs, RealPlayoffs } from './Playoffs';
 import RealGamePage, { streakText } from './RealGamePage';
 import LeagueStories from './LeagueStories';
+import { GoalPage } from './Board';
+import { StorylinePage } from './Storylines';
+import { expectedGoal, rosterRank, verdictOf } from '../board';
+import { myOutcome } from '../history';
+import { seasonView } from '../seasonView';
+import { storylines } from '../storylines';
 import { MyResults, RealResults } from './StandingsResults';
 import { t } from '../i18n';
 
@@ -74,11 +80,19 @@ export default function Standings({ franchise, onChange, landed = false }: {
   useLayoutEffect(() => { if (lastOpened) window.scrollTo(0, realGame ? 0 : listScroll.current); }, [realGame, lastOpened]);
   /** Editor open: every team, or just one. */
   const [editing, setEditing] = useState<{ only?: string } | null>(null);
+  // The goal of the season and each story open in place of this screen too.
+  const [page, setPage] = useState<{ goal: true } | { story: string } | null>(null);
+  const openPage = (p: NonNullable<typeof page>) => { listScroll.current = window.scrollY; setPage(p); };
+  const wasOpen = useRef(false);
+  useLayoutEffect(() => {
+    if (page) window.scrollTo(0, 0); else if (wasOpen.current) window.scrollTo(0, listScroll.current);
+    wasOpen.current = !!page;
+  }, [page]);
   const pickWorld = (w: World) => { setWorld(w); store(WORLD_KEY, w); };
   const pickTab = (x: Tab) => { setTab(x); store(TAB_KEY, x); };
   const [mode, setMode] = useState<Mode>((me?.league as Mode) ?? 'Conferencia Este');
   useEffect(() => {
-    const open = () => { setRealGame(null); setWorld('mine'); setTab('playoffs'); };
+    const open = () => { setRealGame(null); setPage(null); setWorld('mine'); setTab('playoffs'); };
     window.addEventListener(OPEN_BRACKET, open);
     return () => window.removeEventListener(OPEN_BRACKET, open);
   }, []);
@@ -104,6 +118,14 @@ export default function Standings({ franchise, onChange, landed = false }: {
   const ranked = useMemo(() => savePower(teams.map((x) => x.abbr), save, ovrs), [franchise, save, ovrs]);
   const realRanked = useMemo(() => (lastDay ? realPower(lines) : []), [lines, lastDay]);
 
+  const view = useMemo(() => (schedule ? seasonView(franchise, schedule, save) : undefined), [franchise, schedule, save]);
+  const stories = useMemo(() => (view ? storylines(view) : []), [view]);
+  const verdict = useMemo(() => {
+    if (!view || !schedule || !franchise.goal || day < playoffsStart(franchise.season)) return undefined;
+    const outcome = myOutcome(franchise, schedule), rival = outcome.rival && teamByAbbr(franchise, outcome.rival);
+    return verdictOf(view, franchise.goal, outcome, rival ? nickname(rival) : undefined);
+  }, [view, schedule, franchise, day]);
+
   const head = (
     <header className="pagehead hwhead st-head">
       <div>
@@ -122,6 +144,12 @@ export default function Standings({ franchise, onChange, landed = false }: {
   if (!schedule) return <div className="hw">{head}<p className="muted">{t('Cargando calendario…')}</p></div>;
 
   if (realGame) return <RealGamePage franchise={franchise} schedule={schedule} game={realGame} onChange={onChange} onBack={() => setRealGame(null)} />;
+
+  if (page && view) {
+    const story = 'story' in page ? stories.find((x) => x.id === page.story) : undefined;
+    if (story) return <StorylinePage view={view} story={story} onBack={() => setPage(null)} />;
+    if ('goal' in page) return <GoalPage view={view} ovrs={ovrs} onChange={onChange} onBack={() => setPage(null)} />;
+  }
 
   const modeTabs = (
     <div className="st-modes" role="tablist">
@@ -176,7 +204,8 @@ export default function Standings({ franchise, onChange, landed = false }: {
       {first && worldSwitch}
       <div className={inReal ? 'st-real' : ''}>
         {tabBar}
-        {tab === 'stories' && <LeagueStories franchise={franchise} schedule={schedule} rows={save} ovrs={ovrs} onPower={() => pickTab('power')} />}
+        {tab === 'stories' && <LeagueStories franchise={franchise} schedule={schedule} rows={save} ovrs={ovrs} onPower={() => pickTab('power')}
+          view={view} stories={stories} verdict={verdict} expected={verdict && expectedGoal(rosterRank(franchise, ovrs))} onGoal={() => openPage({ goal: true })} onStory={(id) => openPage({ story: id })} />}
         {tab === 'table' && inReal && <NewsStrip franchise={franchise} changes={changes} />}
         {tab === 'table' && modeTabs}
         {tab === 'table' && !inReal && (

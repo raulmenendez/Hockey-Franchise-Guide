@@ -15,6 +15,10 @@ export const endingContracts = (f: Franchise) =>
 /** The regular season is over: time to offer the next one. */
 export const seasonIsOver = (f: Franchise) => (f.currentDate ?? '') > keyDates(f.season).find((k) => k.label === 'Fin')!.date;
 
+/** Players young enough to build on, for a team that is rebuilding. */
+export const YOUNG = 23;
+export const youngOnes = (f: Franchise) => f.players.filter((p) => isMine(p) && p.level === 'NHL' && p.age > 0 && p.age <= YOUNG).length;
+
 /** What you did with a player whose contract ended: years of the new one, or 'out' if he left as a free agent. */
 export type Renewal = number | 'out';
 
@@ -39,7 +43,7 @@ export function startNextSeason(f: Franchise, renewals: Record<string, Renewal>,
     season,
     currentDate: keyDates(season)[0].date,
     players,
-    past: [...(f.past ?? []), { season: f.season, team: myTeam(f)?.abbr, schedule: f.schedule, results: f.results, gameStats: f.gameStats, leagueResults: f.leagueResults, saveStandings: f.saveStandings, playoffs: f.playoffs, closed }],
+    past: [...(f.past ?? []), { season: f.season, team: myTeam(f)?.abbr, goal: f.goal && { ...f.goal, young: youngOnes(f) }, schedule: f.schedule, results: f.results, gameStats: f.gameStats, leagueResults: f.leagueResults, saveStandings: f.saveStandings, playoffs: f.playoffs, closed }],
     schedule: undefined,
     results: undefined,
     gameStats: undefined,
@@ -48,6 +52,7 @@ export function startNextSeason(f: Franchise, renewals: Record<string, Renewal>,
     playoffs: undefined,
     saveStandings: undefined,
     goalies: undefined,
+    goal: undefined,
   };
 }
 
