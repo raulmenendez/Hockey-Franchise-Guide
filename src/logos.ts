@@ -100,29 +100,33 @@ async function readBig(abbr: string): Promise<string | null> {
   }
 }
 
-// The big logo of the last team asked for: null when it is not on this device (imported before there were big ones).
-let big: { abbr: string; of: Record<string, string>; src?: string | null } | null = null;
+// The big logos asked for so far: null when it is not on this device (imported before there were big ones).
+let bigs: { of: Record<string, string>; src: Record<string, string | null | undefined> } = { of: {}, src: {} };
 function askBig(abbr: string) {
-  if (big?.abbr === abbr && big.of === logos) return;
-  const asked: typeof big = { abbr, of: logos };
-  big = asked;
-  void readBig(abbr).then((src) => { if (big === asked) { big = { ...asked, src }; emit(); } });
+  // Other logos (a new zip, a removed one): what was read before no longer counts.
+  if (bigs.of !== logos) bigs = { of: logos, src: {} };
+  if (abbr in bigs.src) return;
+  const asked = bigs;
+  asked.src[abbr] = undefined;
+  void readBig(abbr).then((src) => { if (bigs === asked) { asked.src[abbr] = src; emit(); } });
 }
-const bigOf = (abbr?: string) => (abbr && big?.abbr === abbr && big.of === logos ? big.src : undefined);
+const bigOf = (abbr?: string) => (abbr && bigs.of === logos ? bigs.src[abbr] : undefined);
 
-/** Your team's logo for the header: the big one, or the small one while there is no other. */
+/** A team's logo for the headers: the big one, or the small one while there is no other. */
 export function useBigLogo(abbr: string): string | undefined {
-  const small = useLogos()[abbr];
+  const all = useLogos();
+  const small = all[abbr];
   const src = useSyncExternalStore(subscribe, () => bigOf(abbr), () => undefined);
-  useEffect(() => { if (small) askBig(abbr); }, [abbr, small]);
+  useEffect(() => { if (small) askBig(abbr); }, [abbr, all, small]);
   return small && (src ?? small);
 }
 
 /** True when your team's logo was imported before the app kept the big one: importing the zip again brings it. */
 export function useLogoIsSmall(abbr?: string): boolean {
-  const small = useLogos()[abbr ?? ''];
+  const all = useLogos();
+  const small = all[abbr ?? ''];
   const src = useSyncExternalStore(subscribe, () => bigOf(abbr), () => undefined);
-  useEffect(() => { if (abbr && small) askBig(abbr); }, [abbr, small]);
+  useEffect(() => { if (abbr && small) askBig(abbr); }, [abbr, all, small]);
   return !!small && src === null;
 }
 

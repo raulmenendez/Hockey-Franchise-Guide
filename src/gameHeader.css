@@ -21,24 +21,36 @@
 
 .gh .gh-head { margin: 0; padding: 0.1rem 1rem 0.9rem; color: var(--gh-text); font-family: var(--gh-cond); font-size: clamp(1.15rem, calc((100cqi - 2rem) / (var(--len) * 0.46)), 1.7rem); font-weight: 700; line-height: 1.08; letter-spacing: 0; text-wrap: balance; }
 
-.gh .gh-teams { position: relative; display: flex; gap: 3px; }
-.gh .gh-half { flex: 1 1 0; min-width: 0; box-sizing: border-box; display: flex; flex-direction: column; align-items: flex-start; gap: 0.2rem; padding: 0.875rem; }
+/* Your colour over the rival's, cut on the diagonal like the header of the app. --cut: how far the cut leans at each end. */
+.gh .gh-teams { --cut: 24px; --crest: clamp(100px, 36cqi, 138px); position: relative; isolation: isolate; display: flex; overflow: hidden; background: var(--theirs); }
+.gh .gh-teams::before, .gh .gh-teams::after { content: ''; position: absolute; z-index: -1; inset: 0; }
+.gh .gh-teams::before { background: var(--mine); clip-path: polygon(0 0, calc(50% + var(--cut)) 0, calc(50% - var(--cut)) 100%, 0 100%); }
+.gh .gh-teams::after { background: var(--gh-card); clip-path: polygon(calc(50% + var(--cut) - 3px) 0, calc(50% + var(--cut) + 3px) 0, calc(50% - var(--cut) + 3px) 100%, calc(50% - var(--cut) - 3px) 100%); }
+.gh .gh-half { flex: 1 1 0; min-width: 0; box-sizing: border-box; display: flex; flex-direction: column; align-items: flex-start; padding: 0.5rem 0.875rem 0.8rem; }
 .gh .gh-half.right { align-items: flex-end; text-align: right; }
-.gh .gh-row { align-self: stretch; display: flex; align-items: center; justify-content: space-between; margin-bottom: 0.4rem; }
+.gh .gh-row { align-self: stretch; display: flex; align-items: center; justify-content: space-between; height: calc(var(--crest) * 0.94); margin: 0 -0.5rem 0.35rem; }
 .gh .gh-half.right .gh-row { flex-direction: row-reverse; }
-.gh .gh-crest { flex: none; display: flex; align-items: center; justify-content: center; box-sizing: border-box; width: 46px; height: 46px; border-radius: 12px; background: #fff; box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.1); font-family: var(--gh-cond); font-size: 19px; font-weight: 800; line-height: 1; }
-.gh .gh-crest img { display: block; width: 100%; height: 100%; padding: 2px; box-sizing: border-box; object-fit: contain; }
-.gh .gh-score { font-family: var(--gh-cond); font-size: 50px; font-weight: 700; line-height: 0.92; font-variant-numeric: tabular-nums; }
+.gh .gh-crest { flex: none; font-family: var(--gh-cond); font-size: calc(var(--crest) * 0.66); font-weight: 800; line-height: 1; letter-spacing: -0.01em; }
+.gh .gh-crest:not(:has(img)) { padding: 0 0.4rem; }
+/* A white edge keeps the logo apart from a background of its own colour. */
+.gh .gh-crest img { display: block; width: var(--crest); height: calc(var(--crest) * 0.94); box-sizing: border-box; object-fit: contain; filter: drop-shadow(0 0 0.8px #fff) drop-shadow(1.4px 0 0 #fff) drop-shadow(-1.4px 0 0 #fff) drop-shadow(0 1.4px 0 #fff) drop-shadow(0 -1.4px 0 #fff) drop-shadow(0 3px 6px rgba(0, 0, 0, 0.3)); }
+.gh .gh-score { --size: 96; padding: 0 0.6rem; font-family: var(--gh-cond); font-size: calc(var(--size) * var(--crest) / 138); font-weight: 800; line-height: 1; font-variant-numeric: tabular-nums; }
 .gh .gh-score.lost { opacity: 0.72; }
-.gh .gh-where { font-size: 0.81rem; }
-.gh .gh-name { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-family: var(--gh-cond); font-size: 1.55rem; font-weight: 700; line-height: 1.2; }
+/* With a score, logo and numbers share the row; the more digits, the smaller. */
+.gh .scored .gh-crest img { width: calc(var(--crest) * 0.68); }
+.gh .scored .gh-crest { font-size: calc(var(--crest) * 0.32); }
+.gh .d2 .gh-score { --size: 64; padding: 0 0.4rem; }
+.gh .d3 .gh-score { --size: 54; padding: 0 0.1rem; }
+/* The diagonal leans over the rival's numbers. */
+.gh .right .gh-score { margin-left: calc(var(--cut) * 0.45); }
+.gh .d2 .gh-crest img, .gh .d3 .gh-crest img { width: calc(var(--crest) * 0.62); }
+.gh .gh-where { margin-bottom: 0.1rem; font-size: 0.78rem; }
+.gh .gh-name { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-family: var(--gh-cond); font-size: min(1.7rem, calc((50cqi - var(--cut) - 0.6rem) / (var(--len) * 0.5))); font-weight: 800; line-height: 1.1; text-transform: uppercase; }
 .gh .gh-meta { font-size: 0.81rem; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .gh .gh-meta > * + *::before { content: '· '; }
 .gh .gh-meta > :first-child:not(:last-child) { margin-right: 0.25em; }
 .gh .gh-meta button { padding: 0; border: 0; background: none; color: inherit; font: inherit; font-weight: 700; text-decoration: underline; text-underline-offset: 2px; cursor: pointer; }
-.gh .gh-mark { position: absolute; top: 0.875rem; left: 50%; display: flex; align-items: center; justify-content: center; width: 46px; height: 46px; border-radius: 50%; transform: translateX(-50%); background: var(--gh-card); color: var(--gh-text); font-family: var(--gh-cond); font-size: 20px; font-weight: 700; line-height: 1; }
-/* With a score in the middle, the mark goes below the numbers. */
-.gh .scored .gh-mark { top: calc(0.875rem + 50px); width: 30px; height: 30px; font-size: 14px; }
+.gh .gh-mark { position: absolute; top: calc(0.5rem + var(--crest) * 0.47); left: calc(50% + var(--cut) * 0.35); transform: translate(-50%, -50%); padding: 0.35rem 0.75rem 0.4rem; background: var(--gh-card); color: var(--gh-text); clip-path: polygon(8px 0, 100% 0, calc(100% - 8px) 100%, 0 100%); font-family: var(--gh-cond); font-size: 1.5rem; font-style: italic; font-weight: 800; line-height: 1; }
 
 .gh .gh-foot { display: flex; align-items: center; justify-content: space-between; gap: 0.6rem; padding: 0.5rem 0.5rem 0.5rem 1rem; }
 .gh .gh-facts { display: flex; flex-wrap: wrap; gap: 0.1rem 1rem; min-width: 0; color: var(--gh-muted); line-height: 1.45; }
@@ -52,19 +64,21 @@
 
 @container (min-width: 600px) {
   .gh .gh-head { font-size: clamp(1.7rem, calc((100cqi - 2rem) / (var(--len) * 0.46)), 2.2rem); }
-  .gh .gh-half { padding: 1.1rem 1.35rem; }
-  .gh .gh-crest { width: 60px; height: 60px; font-size: 24px; }
-  .gh .gh-score { font-size: 64px; }
-  .gh .gh-name { font-size: 2rem; }
-  .gh .gh-mark { top: calc(1.1rem + 7px); }
-  .gh .scored .gh-mark { top: calc(1.1rem + 64px); }
+  .gh .gh-teams { --cut: 34px; --crest: 190px; }
+  .gh .gh-half { padding: 0.75rem 1.35rem 1rem; }
+  .gh .gh-name { font-size: min(2.3rem, calc((50cqi - var(--cut) - 1.4rem) / (var(--len) * 0.5))); }
+  .gh .gh-mark { font-size: 2rem; }
 }
 /* Very narrow (small phones, a slim agenda column): keep three-digit scores and long names inside. */
-@container (max-width: 319px) {
-  .gh .gh-half { padding: 0.7rem; }
-  .gh .gh-crest { width: 36px; height: 36px; border-radius: 9px; font-size: 15px; }
-  .gh .gh-score { font-size: 38px; }
-  .gh .gh-name { font-size: 1.25rem; }
-  .gh .gh-mark { top: 0.55rem; width: 38px; height: 38px; font-size: 17px; }
-  .gh .scored .gh-mark { top: calc(0.7rem + 38px); width: 26px; height: 26px; font-size: 12px; }
+@container (max-width: 339px) {
+  .gh .gh-teams { --cut: 10px; }
+  .gh .gh-half { padding-inline: 0.7rem; }
+  .gh .gh-meta { font-size: 0.75rem; }
+  .gh .gh-mark { padding: 0.3rem 0.6rem; font-size: 1.15rem; }
+}
+@container (max-width: 279px) {
+  .gh .gh-teams { --cut: 8px; --crest: 84px; }
+  .gh .gh-half { padding-inline: 0.5rem; }
+  .gh .gh-row { margin-inline: -0.25rem; }
+  .gh .gh-meta { font-size: 0.66rem; }
 }
