@@ -2020,3 +2020,16 @@ button.ln-spot:hover { background: color-mix(in srgb, var(--muted) 12%, transpar
 /* Agenda → Tu equipo (YourTeam.tsx) and Historia */
 .yt { scroll-margin-top: calc(var(--bar-h) + 0.5rem); } .agendacol .yt { scroll-margin-top: 0.5rem; }
 .hw .se-h { margin: 1.1rem 0 0.6rem; font-size: 1.1rem; }
+
+/* League leaders: the list in Historias and the review of its photo */
+.ld-stats { display: flex; flex-wrap: wrap; gap: 0.4rem; margin: 0.6rem 0 0.2rem; }
+.ld-stats button { height: 2.75rem; padding: 0 0.9rem; border: 1px solid var(--line); border-radius: 999px; background: none; color: var(--text); font-size: 0.86rem; font-weight: 600; }
+.ld-stats button.on { border-color: var(--text); background: var(--text); color: var(--card); }
+.hw .ld-note { margin: 0.5rem 0 0.4rem; font-size: 0.95rem; }
+.hw .ld-table .st-team > div { display: flex; align-items: center; gap: 0.5rem; }
+.ld-table small { display: block; color: var(--muted); font-size: 0.76rem; font-weight: 400; }
+.sy-leaders { margin-top: 0.5rem; } .sy-leaders > select { width: 100%; }
+.sy-leaders li > small { flex: none; width: 1.2rem; color: var(--muted); text-align: center; } .sy-leaders li > input:first-of-type { flex: 1; min-width: 0; padding: 0.2rem 0.4rem; }
+.sy-leaders li select { flex: none; width: 4.4rem; padding: 0.2rem 0.3rem; } .sy-leaders li > input:not(:first-of-type) { flex: none; width: 2.9rem; padding: 0.2rem 0.2rem; text-align: center; font-variant-numeric: tabular-nums; }
+.sy-leaders .sy-lhead { padding: 0; border: none; } .sy-lhead > span:first-child { width: 1.2rem; } .sy-lhead > span:nth-child(2) { flex: 1; } .sy-lhead > span:nth-child(3) { width: 4.4rem; } .sy-leaders .sy-lhead small { width: 2.9rem; }
+.sy-leaders .check :is(input, select), .sy-leaders > select.check { border-color: #b54708; }

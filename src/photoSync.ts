@@ -8,6 +8,7 @@ import { lastLikelyDay } from './leagueResults';
 import { readFigures } from './gameDigits';
 import { looksLikeBoxScores, looksLikeHub, looksLikeStandingsList, readBoxScores, readStandingsList, recordsUnderNames, saveDate, type BoxGame, type Opponent, type Reader, type TeamRecord } from './nhlScreens';
 import { looksLikeTrade } from './tradeOcr';
+import { looksLikeLeaders, readLeaders, type LeadersRead } from './leadersOcr';
 import { looksLikeFinal, readFinal } from './finalOcr';
 import { looksLikeGrudge, looksLikeMatchup, maybeMatchup, readGrudge, readMatchup } from './matchupOcr';
 import { PREVIEW_STATS, mergeDrafts, swapSides, type PreviewDraft } from './preview';
@@ -22,8 +23,8 @@ import { inSeason, ownCalendar } from './mySchedule';
 import { GAMES, OPENING_DAY, addDays, gameKey, type Game } from './schedule';
 import { FREE_AGENT, isFreeAgent, isRetired, type Franchise, type GameStats, type Player, type Score } from './types';
 
-/** final: the end of one of your games, with the stats of both teams · scores: Box Scores, with the games of the whole league · hub: the main screen, with the next game · matchup: one of its panels about that game. */
-export type PhotoKind = 'standings' | 'results' | 'calendar' | 'scores' | 'hub' | 'playoffs' | 'roster' | 'xfactors' | 'final' | 'matchup';
+/** final: the end of one of your games, with the stats of both teams · scores: Box Scores, with the games of the whole league · hub: the main screen, with the next game · matchup: one of its panels about that game · leaders: the best of the league in a stat. */
+export type PhotoKind = 'standings' | 'results' | 'calendar' | 'scores' | 'hub' | 'playoffs' | 'roster' | 'xfactors' | 'final' | 'matchup' | 'leaders';
 
 /** ok: the W-L-OTL agrees with the points or the games read beside it · unchecked: neither of them, but the games played look right · check: something doesn't add up. */
 export type ReadStatus = 'ok' | 'unchecked' | 'check';
@@ -49,6 +50,7 @@ export interface PhotoRead {
   rosterTeam?: string;
   bracket?: BracketReading;
   xfactors?: XFactorsRead;
+  leaders?: LeadersRead;
   final?: FinalStats;
   /** What the game says before one of your games */
   preview?: PreviewDraft;
@@ -511,12 +513,14 @@ async function readPreview(passes: OcrWord[][], texts: string[], f: Franchise, g
   return { preview, results };
 }
 
+const readerOf = (img: HTMLImageElement): Reader => ({ lines: (boxes, characters) => readLines(img, boxes, characters), figures: (boxes, lettering) => readFigures(img, boxes, lettering) });
+
 /** The screens of NHL 27 with small or scattered texts, read piece by piece. Null when the photo is none of them. */
 async function readGameScreen(img: HTMLImageElement, passes: OcrWord[][], texts: string[], f: Franchise, games: Game[], known?: 'calendar' | 'standings', opponent?: Opponent): Promise<PhotoRead | null> {
   const teams = teamsOf(f), me = myTeam(f)?.abbr;
   const season = f.season || 2026;
   const later = ownCalendar(f);
-  const reader: Reader = { lines: (boxes, characters) => readLines(img, boxes, characters), figures: (boxes, lettering) => readFigures(img, boxes, lettering) };
+  const reader = readerOf(img);
   const nothing = { text: texts[0], standings: [], results: [], roster: [] };
   const date = saveDate(texts, season);
   if (looksLikeFinal(texts)) return readFinalScreen(passes, texts, f, games, reader);
@@ -591,6 +595,14 @@ export async function readSyncPhoto(file: File, f: Franchise, games: Game[], onP
   if (looksLikeXFactors(texts)) {
     const xfactors = await readXFactors([...words, ...(await names())], f, (boxes, characters) => readLines(img, boxes, characters));
     if (xfactors) return { kind: 'xfactors', text: texts[0], standings: [], results: [], roster: [], xfactors };
+  }
+  if (looksLikeLeaders(texts)) {
+    const passes = [...words, ...(await names())];
+    const reader = readerOf(img);
+    const mine = myTeam(f);
+    const leaders = await readLeaders(passes, teams, (abbr) => f.players.filter((p) => !isFreeAgent(p) && !isRetired(p) && (!abbr || (p.team ?? mine?.name) === teams.find((x) => x.abbr === abbr)?.name)), reader);
+    // The panel is on the right of the hub: a photo of the whole screen brings your record and the day too.
+    if (leaders) return { kind: 'leaders', text: texts[0], standings: recordsUnderNames(passes, teams, reader).map(rowOf), results: [], roster: [], leaders, date: saveDate(passes.map((p) => p.map((w) => w.text).join(' ')), f.season || 2026) };
   }
   const listed = looksLikeStandingsList(texts) || standings.length >= 4;
   if (looksLikeFinal(texts) || looksLikeCalendar(texts) || looksLikeBoxScores(texts) || looksLikeHub(texts) || looksLikeGrudge(texts) || maybeMatchup(texts) || listed) {
