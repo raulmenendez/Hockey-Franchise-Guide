@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
 import '../gameHeader.css';
 
 /**
@@ -90,7 +90,8 @@ export default function GameHeader({ icon, when, headline, outcome, action, me, 
         {outcome && <span className={`gh-outcome ${outcome.won ? 'w' : 'l'}`}>{outcome.text}</span>}
         {action && <span className="gh-action">{action}</span>}
       </div>
-      <h3 className="gh-head">{headline}</h3>
+      {/* On one line: the letters shrink to fit, down to a size that still reads well. */}
+      <h3 className="gh-head" style={{ '--len': headline.length } as CSSProperties}>{headline}</h3>
       <div className={`gh-teams ${score ? 'scored' : ''}`}>
         <Half side={me} bg={mine} mine score={score?.[0]} lost={Boolean(score && score[0] < score[1])} labels={labels} />
         <Half side={rival} bg={theirs} mine={false} score={score?.[1]} lost={Boolean(score && score[1] < score[0])} labels={labels} />

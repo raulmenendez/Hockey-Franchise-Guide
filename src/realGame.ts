@@ -90,20 +90,20 @@ export function realHeadline(g: RealGame, info: RealGameInfo, leaders: [Leaders,
   const [w, l] = awayWon ? [info.away, info.home] : [info.home, info.away];
   const mine = leaders?.[awayWon ? 0 : 1];
   const margin = Math.abs(g.awayGoals - g.homeGoals);
-  const vars = { me: nameOf(w.abbr), them: nameOf(l.abbr) };
+  const vars = { me: nameOf(w.abbr) };
   const top = mine?.scorers[0];
-  if (top && top.goals >= 3) return { text: '{p} marca {n} goles y los {me} ganan a los {them}', vars: { ...vars, p: surname(top.name), n: top.goals } };
+  if (top && top.goals >= 3) return { text: '{p} marca {n} goles', vars: { ...vars, p: surname(top.name), n: top.goals } };
   const goalie = mine?.goalie;
-  if (goalie && Math.min(g.awayGoals, g.homeGoals) === 0 && goalie.saves === goalie.against) return { text: '{p} para {n} tiros y deja a cero a los {them}', vars: { ...vars, p: surname(goalie.name), n: goalie.saves } };
-  if (run(l.streakBefore) >= 5) return { text: 'Los {me} cortan la racha de {n} victorias de los {them}', vars: { ...vars, n: run(l.streakBefore) } };
-  if (g.ot === 'SO') return { text: 'Los {me} ganan a los {them} en los penaltis', vars };
-  if (g.ot) return { text: 'Los {me} ganan a los {them} en la prórroga', vars };
-  if (margin >= 5) return { text: 'Los {me} arrollan a los {them} por {n} goles', vars: { ...vars, n: margin } };
-  if (run(w.line.streak) >= 5) return { text: 'Los {me} ganan a los {them} y suman {n} victorias seguidas', vars: { ...vars, n: run(w.line.streak) } };
+  if (goalie && Math.min(g.awayGoals, g.homeGoals) === 0 && goalie.saves === goalie.against) return { text: '{p} para los {n} tiros', vars: { ...vars, p: surname(goalie.name), n: goalie.saves } };
+  if (run(l.streakBefore) >= 5) return { text: 'Se acaba una racha de {n} victorias', vars: { ...vars, n: run(l.streakBefore) } };
+  if (g.ot === 'SO') return { text: 'Los {me} ganan en los penaltis', vars };
+  if (g.ot) return { text: 'Los {me} ganan en la prórroga', vars };
+  if (margin >= 5) return { text: 'Los {me} ganan por {n} goles', vars: { ...vars, n: margin } };
+  if (run(w.line.streak) >= 5) return { text: '{n} victorias seguidas', vars: { ...vars, n: run(w.line.streak) } };
   const star = mine?.points;
-  if (star && star.value >= 3 && star.names.length === 1) return { text: '{p} guía a los {me} ante los {them} con {n} puntos', vars: { ...vars, p: surname(star.names[0]), n: star.value } };
-  if (margin === 1) return { text: 'Los {me} ganan a los {them} por un solo gol', vars };
-  return { text: awayWon ? 'Los {me} ganan en la pista de los {them}' : 'Los {me} ganan en casa a los {them}', vars };
+  if (star && star.value >= 3 && star.names.length === 1) return { text: '{p} suma {n} puntos', vars: { ...vars, p: surname(star.names[0]), n: star.value } };
+  if (margin === 1) return { text: 'Los {me} ganan por un solo gol', vars };
+  return { text: awayWon ? 'Los {me} ganan fuera de casa' : 'Los {me} ganan en casa', vars };
 }
 
 /** Goals per game, scored and against. */

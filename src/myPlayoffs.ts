@@ -133,22 +133,23 @@ export function myPlayoffs(f: Franchise, rows: Rows): MyPlayoffs | null {
 /** Keeps the score of a series on one line inside a headline. */
 export const keepScore = (text: string) => text.replace(/(\d)-(\d)/g, '$1-\u2060$2');
 
-/** The story of a playoff game, from how its series stands. */
-export function playoffHeadline({ me, them, spot, result, away }: { me: string; them: string; spot: PlayoffSpot; result: Score | null; away: boolean }): string {
+/** The story of a playoff game, from how its series stands. `short`: on the header of the game, where the teams are named right under it. */
+export function playoffHeadline({ me, them, spot, result, away, short }: { me: string; them: string; spot: PlayoffSpot; result: Score | null; away: boolean; short?: boolean }): string {
   const need = WINS;
   const last = spot.series.round === 4;
   const [w, l] = spot.before;
   if (result) {
     const win = result[0] > result[1];
     const [a, b] = win ? [w + 1, l] : [w, l + 1];
-    if (a >= need) return last ? t('Los {me}, campeones: ganan la final a los {them}', { me, them }) : t('Los {me} eliminan a los {them} y pasan de ronda', { me, them });
-    if (b >= need) return last ? t('Los {me} pierden la final ante los {them}', { me, them }) : t('Los {me} caen eliminados ante los {them}', { me, them });
-    return win ? t('Los {me} ganan a los {them} y dejan la serie {a}-{b}', { me, them, a, b }) : t('Los {me} caen ante los {them} y dejan la serie {a}-{b}', { me, them, a, b });
+    if (a >= need) return last ? t('Los {me}, campeones', { me }) : t('Los {me} pasan de ronda', { me });
+    if (b >= need) return last ? t('Los {me} pierden la final', { me }) : t('Los {me}, eliminados', { me });
+    return win ? t('Los {me} dejan la serie {a}-{b}', { me, a, b }) : t('Los {me} caen y la serie va {a}-{b}', { me, a, b });
   }
-  if (w === need - 1 && l === need - 1) return t('Los {me} y los {them} se lo juegan todo a un partido', { me, them });
-  if (w === need - 1) return last ? t('Los {me}, a una victoria del título', { me }) : t('Los {me}, a una victoria de eliminar a los {them}', { me, them });
-  if (l === need - 1) return t('Los {me} ganan o se van a casa ante los {them}', { me, them });
-  if (w + l === 0) return last ? t('Los {me} y los {them} se juegan el título', { me, them }) : away ? t('Los {me} abren la serie en la pista de los {them}', { me, them }) : t('Los {me} abren la serie en casa ante los {them}', { me, them });
-  if (w === l) return t('Los {me} y los {them}, empatados {w}-{l}', { me, them, w, l });
-  return w > l ? t('Los {me} mandan {w}-{l} ante los {them}', { me, them, w, l }) : t('Los {me} van por detrás ({w}-{l}) ante los {them}', { me, them, w, l });
+  const say = (long: string, brief: string) => t(short ? brief : long, { me, them, w, l });
+  if (w === need - 1 && l === need - 1) return say('Los {me} y los {them} se lo juegan todo a un partido', 'Todo se decide en un partido');
+  if (w === need - 1) return last ? say('Los {me}, a una victoria del título', 'A una victoria del título') : say('Los {me}, a una victoria de eliminar a los {them}', 'A una victoria de pasar de ronda');
+  if (l === need - 1) return say('Los {me} ganan o se van a casa ante los {them}', 'Ganar o despedirse');
+  if (w + l === 0) return last ? say('Los {me} y los {them} se juegan el título', 'El título, en juego') : away ? say('Los {me} abren la serie en la pista de los {them}', 'La serie empieza fuera de casa') : say('Los {me} abren la serie en casa ante los {them}', 'La serie empieza en casa');
+  if (w === l) return say('Los {me} y los {them}, empatados {w}-{l}', 'La serie, empatada {w}-{l}');
+  return w > l ? say('Los {me} mandan {w}-{l} ante los {them}', 'Los {me} mandan {w}-{l}') : say('Los {me} van por detrás ({w}-{l}) ante los {them}', 'Los {me} pierden {w}-{l}');
 }

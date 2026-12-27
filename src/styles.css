@@ -509,40 +509,54 @@ table.standings { width: 100%; border-collapse: collapse; }
 .savecard { background: var(--hw-navy); color: #fff; border-radius: 18px; padding: 0.8rem 0.9rem 0.95rem; margin-bottom: 0.65rem; }
 [data-theme='dark'] .savecard { box-shadow: inset 0 0 0 1px #2a3a57; }
 .sc-eyebrow { font-size: 0.7rem; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; color: #94a3b8; }
-.sc-arrow { width: 2.5rem; height: 2.5rem; border-radius: 50%; border: none; background: rgba(255, 255, 255, 0.1); color: #fff; font-size: 1.35rem; padding: 0; flex: none; display: grid; place-items: center; }
-.sc-arrow:hover { background: rgba(255, 255, 255, 0.2); }
-.sc-date { flex: 1; min-width: 0; border: none; background: none; color: #fff; padding: 0.1rem 0; border-radius: 10px; text-align: center; }
-.sc-date:hover { background: rgba(255, 255, 255, 0.05); }
-.sc-big { font-family: var(--f-cond); font-size: 1.9rem; font-weight: 700; line-height: 1; text-transform: uppercase; letter-spacing: 0.03em; white-space: nowrap; }
-.sc-big i { font-style: normal; color: var(--hw-orange); font-size: 1rem; vertical-align: middle; }
 .sc-intro b { display: block; font-family: var(--f-disp); font-size: 1.1rem; margin-top: 0.25rem; }
 .sc-intro p { font-size: 0.8rem; color: #cbd5e1; margin: 0.3rem 0 0; }
 .sc-pick { margin-top: 0.7rem; border: none; background: var(--hw-orange); color: var(--hw-on-accent); font-weight: 800; font-size: 0.88rem; }
 /* The week of the day on screen: your rival and the result under each day */
 .wk { container: wk / inline-size; }
 .wk button { border: none; background: none; color: inherit; }
-.wk-month { display: flex; align-items: center; gap: 0.5rem; }
-.wk-month .sc-arrow { background: rgba(255, 255, 255, 0.14); } .wk-month .sc-arrow:disabled { opacity: 0.35; }
-.wk-month .sc-big { font-size: 1.6rem; font-weight: 800; }
-.wk-days { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 3px; margin-top: 0.5rem; }
-.wk-day { position: relative; display: flex; flex-direction: column; align-items: center; gap: 3px; min-width: 0; min-height: 92px; padding: 7px 0 6px; border-radius: 12px; }
+.wk button:focus-visible { outline: 2px solid #fff; outline-offset: -2px; }
+.wk-line { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+.wk-month { flex: none; display: flex; align-items: center; }
+.wk-arrow { flex: none; padding: 0; display: grid; place-items: center; width: 36px; height: 40px; border-radius: 10px; }
+.wk-arrow:hover, .wk-date:hover, .wk-goal:hover { background: rgba(255, 255, 255, 0.12); }
+.wk .wk-arrow:disabled { opacity: 0.35; background: none; cursor: default; }
+.wk-date { min-height: 40px; display: inline-flex; align-items: center; gap: 0.25rem; padding: 0 2px; border-radius: 10px; font-family: var(--f-cond); font-size: 1.25rem; font-weight: 800; line-height: 1; letter-spacing: 0.02em; text-transform: uppercase; white-space: nowrap; }
+/* Your series in the playoffs, or else the next key date */
+.wk-goal { min-width: 0; min-height: 40px; display: inline-flex; align-items: center; gap: 6px; padding-left: 4px; border-radius: 10px; font-size: 13px; font-weight: 600; white-space: nowrap; }
+.wk-goal > span:not(.wk-rounds) { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.wk-goal b { flex: none; }
+.wk-goal svg { flex: none; margin-left: -3px; }
+.wk-series { padding: 3px 8px; border-radius: 99px; background: #fff; color: #14213d; font-family: var(--f-cond); font-size: 15px; line-height: 1; font-variant-numeric: tabular-nums; }
+.wk-series.lost { background: #475569; color: #fff; }
+.wk-rounds { flex: none; display: inline-flex; gap: 3px; }
+.wk-rounds i { width: 6px; height: 6px; border-radius: 50%; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.75); }
+.wk-rounds i.on { background: #fff; }
+.wk-days { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 3px; margin-top: 2px; }
+/* Letter and number side by side, the rival under them and then the result */
+.wk-day { position: relative; display: grid; grid-template-columns: auto auto; justify-content: center; align-content: start; align-items: baseline; gap: 3px 4px; min-width: 0; min-height: 73px; padding: 5px 0; border-radius: 10px; }
 .wk-day:hover { background: rgba(255, 255, 255, 0.1); }
-.wk-day small { font-size: 0.75rem; color: rgba(255, 255, 255, 0.88); text-transform: capitalize; }
-.wk-day b { font-family: var(--f-cond); font-size: 1.4rem; font-weight: 800; line-height: 1; }
-.wk-rival { display: grid; place-items: center; height: 28px; }
-.wk-rival.logo { width: 34px; border-radius: 8px; background: #fff; } :root:root .page .wk-rival .badge.logo { --logo: 24px; width: 24px; height: 24px; margin: 0; padding: 0; background: none; } :root:root .page .wk-rival img { filter: none; }
-.wk-note { font-family: var(--f-cond); font-size: 0.8rem; font-weight: 700; line-height: 1; white-space: nowrap; }
+.wk .wk-day:disabled { opacity: 0.35; background: none; cursor: default; }
+.wk-day small { font-size: 12px; line-height: 1; color: rgba(255, 255, 255, 0.88); text-transform: capitalize; }
+.wk-day b { font-family: var(--f-cond); font-size: 1.15rem; font-weight: 800; line-height: 1; }
+.wk-word { display: none; }
+.wk-rival, .wk-note { grid-column: 1 / -1; justify-self: center; }
+.wk-rival { display: grid; place-items: center; height: 24px; }
+.wk-rival.logo { width: 32px; border-radius: 8px; background: #fff; }
+:root:root .page .wk-rival .badge.logo { --logo: 21px; width: 21px; height: 21px; margin: 0; padding: 0; background: none; }
+:root:root .page .wk-rival img { filter: none; }
+.wk-note { font-family: var(--f-cond); font-size: 13px; font-weight: 700; line-height: 1; white-space: nowrap; }
 .wk-day.today { box-shadow: inset 0 0 0 2px #fff; }
-.wk .wk-day.on { background: #fff; color: #14213d; box-shadow: none; } .wk-day.on small { color: inherit; } .wk-day.on .wk-rival.logo { box-shadow: inset 0 0 0 1px #dfe2e8; }
-.wk-moves { position: absolute; top: 12px; left: calc(50% + 11px); width: 6px; height: 6px; border-radius: 50%; background: #ffd34d; box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.45); }
-.wk .wk-key { display: flex; align-items: center; gap: 0.6rem; width: calc(100% + 1.8rem); min-height: 44px; margin: 0.6rem -0.9rem -0.95rem; padding: 0 0.9rem; border-radius: 0 0 18px 18px; background: rgba(0, 0, 0, 0.2); font-size: 0.84rem; white-space: nowrap; }
-.wk .wk-key:hover { background: rgba(0, 0, 0, 0.3); }
-.wk-key b { display: inline-flex; align-items: center; gap: 2px; font-weight: 700; }
-.wk-bar { flex: 1; min-width: 12px; height: 4px; border-radius: 4px; background: rgba(255, 255, 255, 0.28); overflow: hidden; } .wk-bar i { display: block; height: 100%; background: #fff; }
-.teamhero .savecard.th-day { padding: 0.6rem 0.75rem 0.95rem; }
-.th-day .wk .wk-key { width: calc(100% + 1.5rem); margin-inline: -0.75rem; padding: 0 1rem; border-radius: 0; }
-@container wk (max-width: 339px) { .wk-key > span:first-child { display: none; } .wk-note { font-size: 0.72rem; } }
-@media (min-width: 640px) { .page.layout-narrow .wk-key, .page.layout-narrow .wk-top { max-width: none; } }
+.wk .wk-day.on { background: #fff; color: #14213d; box-shadow: none; }
+.wk .wk-day.on.today { box-shadow: inset 0 0 0 2px #fff, inset 0 0 0 3.5px var(--hw-navy); }
+.wk-day.on small { color: inherit; }
+.wk-day.on .wk-rival.logo { box-shadow: inset 0 0 0 1px #dfe2e8; }
+.wk-moves { position: absolute; top: 4px; right: 4px; width: 6px; height: 6px; border-radius: 50%; background: #ffd34d; box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.45); }
+@container wk (min-width: 560px) { .wk-word { display: inline; } .wk-word + .wk-letter { display: none; } .wk-moves { right: 10px; } }
+@container wk (max-width: 364px) { .wk-year, .wk-rounds { display: none; } .wk-day { column-gap: 2px; } }
+@container wk (max-width: 339px) { .wk-note { font-size: 12px; } }
+.teamhero .savecard.th-day { padding: 2px 0.75rem 8px; }
+.th-day .sc-intro { padding: 0.6rem 0.25rem; }
 .ag-look { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; margin-bottom: 0.75rem; padding: 0.6rem 0.75rem; border: 1px solid var(--line); border-radius: 14px; background: var(--card); }
 .ag-look > div { min-width: 0; } .ag-look b { display: block; font-size: 0.92rem; } .ag-look b::first-letter { text-transform: uppercase; } .ag-look small { font-size: 0.8rem; color: var(--muted); }
 .hw .ag-look > button { flex: none; min-height: 44px; padding: 0 0.9rem; border: 1px solid var(--line); border-radius: 12px; background: none; font-size: 0.88rem; font-weight: 700; }
@@ -639,22 +653,6 @@ table.standings { width: 100%; border-collapse: collapse; }
 .gd-step span { min-width: 6.6rem; text-align: center; font-family: var(--f-cond); font-size: 1.15rem; font-weight: 700; white-space: nowrap; }
 .gd-step span::first-letter { text-transform: uppercase; }
 @media (max-width: 359px) { .hw .gd-step button { width: 28px; } .gd-step span { min-width: 0; } }
-
-/* Playoffs: your way through the rounds, on the dark card */
-.pp { position: relative; margin-top: 1rem; }
-.pp-track { position: absolute; left: 12.5%; right: 12.5%; top: 13px; height: 3px; border-radius: 3px; background: rgba(255, 255, 255, 0.2); }
-.pp-track.pp-fill { right: auto; background: var(--hw-orange); }
-.pp ol { position: relative; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); margin: 0; padding: 0; list-style: none; }
-.pp li { min-width: 0; text-align: center; color: #94a3b8; }
-.pp li b { display: flex; align-items: center; justify-content: center; width: max-content; min-width: 44px; height: 29px; margin: 0 auto; padding: 0 0.5rem; border: 2px solid #4b5563; border-radius: 99px; background: #1f2937; font-family: var(--f-cond); font-size: 16px; line-height: 1; font-variant-numeric: tabular-nums; }
-.pp li span { display: block; margin-top: 0.4rem; font-size: 11.5px; font-weight: 600; line-height: 1.2; }
-.pp li small { display: block; font-size: 11px; line-height: 1.2; }
-.pp li span, .pp li small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.pp li.reached span, .pp li.out span { color: #fff; }
-.pp li small, .pp li:not(.reached):not(.out) span { color: #cbd5e1; }
-.pp li.reached b { border-color: var(--hw-orange); background: var(--hw-orange); color: var(--hw-on-accent); }
-.pp li.out b { border-color: #64748b; background: #475569; color: #fff; }
-.pp li.now b { box-shadow: 0 0 0 4px color-mix(in srgb, var(--hw-orange) 35%, transparent); }
 
 /* A series game by game */
 .ss { padding: 0.65rem 0.75rem 0.7rem; }
@@ -827,14 +825,14 @@ table.standings { width: 100%; border-collapse: collapse; }
   .th-wide dl div { display: flex; flex-direction: column; }
   .th-wide dd { margin: 0; font-family: var(--f-cond); font-size: 34px; font-weight: 800; line-height: 1; white-space: nowrap; } .th-wide dt { font-size: 13px; }
   /* The week of the save, over your league and the agenda */
-  .teamhero.th-wide .savecard.th-day { padding: 0.6rem 0 0; }
-  .th-wide .wk-top { display: grid; grid-template-columns: 215px minmax(0, 1fr); align-items: center; gap: 1.6rem; max-width: 1440px; margin: 0 auto; padding: 0 2.5rem 0.6rem; }
-  .th-wide .wk-days { gap: 8px; margin: 0; } .th-wide .wk-day { min-height: 88px; }
-  .th-wide .wk .wk-key { width: 100%; margin: 0; padding: 0 max(2.5rem, calc(50vw - 720px + 2.5rem)); }
-  .th-wide .pp { max-width: 1440px; margin: 0 auto; padding: 0 2.5rem 0.7rem; }
+  .teamhero.th-wide .savecard.th-day { padding: 0.5rem 0; }
+  .th-wide .wk { display: grid; grid-template-columns: 250px minmax(0, 1fr); align-items: center; gap: 1.6rem; max-width: 1440px; margin: 0 auto; padding: 0 2.5rem; }
+  .th-wide .wk-line { flex-direction: column; align-items: flex-start; gap: 0; }
+  .th-wide .wk-goal { max-width: 100%; min-height: 32px; padding-left: 10px; }
+  .th-wide .wk-days { gap: 8px; margin: 0; }
   .th-wide .sc-intro { max-width: 1440px; margin: 0 auto; padding: 0 2.5rem 0.9rem; }
   /* The column is as tall as the window under the bars: the band pushes its end out of sight */
-  .page:has(.th-wide) .agendascroll { padding-bottom: calc(2rem + 300px); }
+  .page:has(.th-wide) .agendascroll { padding-bottom: calc(2rem + 225px); }
 }
 
 /* Menu: drawer from the left on phones and tablets, panel under the settings icon from 640px */
@@ -1334,11 +1332,6 @@ table.standings { width: 100%; border-collapse: collapse; }
   .st-table { font-size: 0.68rem; }
   .st-table th, .st-table td { padding-left: 0.1rem; padding-right: 0.1rem; }
   .st-table .spot { width: 1.2rem; height: 1.2rem; } .st-table th.c, .st-table td.c { width: 1.3rem; } .st-table .badge.sm { width: 1.5rem; margin-right: 0.05rem; }
-}
-
-/* Agenda column dragged narrow: same tightening as on small phones */
-@container agenda (max-width: 350px) {
-  .agendascroll .sc-big { font-size: 1.6rem; }
 }
 
 /* Notifications, like the basketball app: badges on the navigation, notices with undo */

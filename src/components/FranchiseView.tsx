@@ -146,7 +146,7 @@ export default function FranchiseView({ franchise, onChange, saves, onOpenSave, 
       <Header line={line} savesOpen={savesOpen} onSavesOpen={setSavesOpen} franchise={franchise} onChange={onChange} saves={saves} onOpenSave={onOpenSave} onBack={onBack} onDelete={onDelete} wide={wide} tab={tab} go={go} sections={SECTIONS.filter((x) => x.id !== 'standings' || first)} badges={badges}
         strip={reality ? <RealityStripMeter r={reality} /> : !follows && <span className="muted">{t('Desde la segunda temporada, tu liga sigue su propio camino.')}</span>}
         stripSide={reality && <RealityGapsButton r={reality} onOpen={() => setGapsOpen(true)} />}
-        hero={wide && tab === 'league' && me && <TeamHero key={me.id} team={me} line={line} season={seasonName(franchise.season)} onSeason={() => setSavesOpen(true)}>{calendar && <SaveWeek franchise={franchise} schedule={calendar} shown={shown} onShow={showDay} onOpenCalendar={openCalendar} file={follows ? real?.moves ?? null : null} moveIndex={index} />}</TeamHero>} />
+        hero={wide && tab === 'league' && me && <TeamHero key={me.id} team={me} line={line} season={seasonName(franchise.season)} onSeason={() => setSavesOpen(true)}>{calendar && <SaveWeek franchise={franchise} schedule={calendar} shown={shown} onShow={showDay} onOpenCalendar={openCalendar} onOpenBracket={openBracket} file={follows ? real?.moves ?? null : null} moveIndex={index} />}</TeamHero>} />
       <div className="shell">
         <main className={`content ${wide ? '' : 'withnav'}`}>
           {tab === 'agenda' && !wide && <div className="agenda hw">{agendaEl}</div>}

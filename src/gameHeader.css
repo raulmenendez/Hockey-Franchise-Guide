@@ -19,7 +19,7 @@
 .gh .gh-action button:hover { color: var(--gh-text); }
 .gh .gh-action svg { width: 1.05rem; height: 1.05rem; }
 
-.gh .gh-head { margin: 0; padding: 0.1rem 1rem 0.9rem; color: var(--gh-text); font-family: var(--gh-cond); font-size: 1.7rem; font-weight: 700; line-height: 1.08; letter-spacing: 0; text-wrap: balance; }
+.gh .gh-head { margin: 0; padding: 0.1rem 1rem 0.9rem; color: var(--gh-text); font-family: var(--gh-cond); font-size: clamp(1.15rem, calc((100cqi - 2rem) / (var(--len) * 0.46)), 1.7rem); font-weight: 700; line-height: 1.08; letter-spacing: 0; text-wrap: balance; }
 
 .gh .gh-teams { position: relative; display: flex; gap: 3px; }
 .gh .gh-half { flex: 1 1 0; min-width: 0; box-sizing: border-box; display: flex; flex-direction: column; align-items: flex-start; gap: 0.2rem; padding: 0.875rem; }
@@ -51,7 +51,7 @@
 .gh .gh-result svg { width: 1rem; height: 1rem; }
 
 @container (min-width: 600px) {
-  .gh .gh-head { font-size: 2.2rem; }
+  .gh .gh-head { font-size: clamp(1.7rem, calc((100cqi - 2rem) / (var(--len) * 0.46)), 2.2rem); }
   .gh .gh-half { padding: 1.1rem 1.35rem; }
   .gh .gh-crest { width: 60px; height: 60px; font-size: 24px; }
   .gh .gh-score { font-size: 64px; }

@@ -73,7 +73,7 @@ export default function Agenda({ franchise, onChange, mode, onModeChange, shown,
   if (mode === 'history') return <>{tabs}<Seasons franchise={franchise} onChange={onChange} moves={file?.moves ?? NO_MOVES} index={moveIndex} onOpenTrades={() => onOpenMoves('trades', false)} /></>;
 
   const synced = file && <span className="ag-sync"><RefreshCw size={12} aria-hidden />{t('Al día con la liga real · datos del {d} (Wikipedia)', { d: shortDate(file.built) })}</span>;
-  const week = <SaveWeek franchise={franchise} schedule={schedule} shown={shown} onShow={onShow} onOpenCalendar={onOpenCalendar} file={file} moveIndex={moveIndex} />;
+  const week = <SaveWeek franchise={franchise} schedule={schedule} shown={shown} onShow={onShow} onOpenCalendar={onOpenCalendar} onOpenBracket={onOpenBracket} file={file} moveIndex={moveIndex} />;
   const league = !wide && <LeagueDay franchise={franchise} schedule={schedule} day={shown} records={rows} onChange={onChange} />;
   // The week goes inside the header of your team on phones, on a card of its own beside the sections and, next to your league, over both columns
   const top = (
