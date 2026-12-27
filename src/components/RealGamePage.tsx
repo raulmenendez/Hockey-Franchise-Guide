@@ -4,7 +4,7 @@ import type { Franchise } from '../types';
 import { savedResult } from '../gameday';
 import { getLang, t } from '../i18n';
 import { myTeam, nickname, teamByAbbr } from '../league';
-import { useLogos } from '../logos';
+import { useBigLogo } from '../logos';
 import { gameLeaders, myGameOf, perGame, realGameInfo, realHeadline, surname, useLeaders, type Leaders, type Mark, type RealSide } from '../realGame';
 import type { RealGame } from '../realLeague';
 import { longDate, pointsPct, realResult, seasonName, won, wlo, type Schedule } from '../schedule';
@@ -57,7 +57,7 @@ const saves = (l: Leaders) => l.goalie && { value: l.goalie.saves, who: `${surna
 export default function RealGamePage({ franchise, schedule, game: g, onChange, onBack }: {
   franchise: Franchise; schedule: Schedule; game: RealGame; onChange: (f: Franchise) => void; onBack: () => void;
 }) {
-  const logos = useLogos();
+  const logos = { [g.away]: useBigLogo(g.away), [g.home]: useBigLogo(g.home) };
   const file = useLeaders();
   const [scoring, setScoring] = useState(false);
   const info = useMemo(() => realGameInfo(schedule, g), [schedule, g]);

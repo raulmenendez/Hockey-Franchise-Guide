@@ -9,6 +9,7 @@ import '../gameHeader.css';
 export interface GameHeaderSide {
   name: string;
   abbr: string;
+  /** The big one, when the app keeps it: it is drawn at up to 190 px. */
   logo?: string;
   color: string;
   color2?: string;
@@ -61,17 +62,17 @@ function backgrounds(me: GameHeaderSide, rival: GameHeaderSide): [string, string
 }
 
 function Half({ side, bg, mine, score, lost, labels }: { side: GameHeaderSide; bg: string; mine: boolean; score?: number; lost: boolean; labels: GameHeaderProps['labels'] }) {
-  const ink = [side.color, side.color2].find((c) => isHex(c) && contrast(c, WHITE) >= 3) ?? DARK;
   return (
-    <div className={`gh-half ${mine ? '' : 'right'}`} style={{ background: bg, color: contrast(bg, WHITE) >= 4.5 ? WHITE : DARK }}>
+    <div className={`gh-half ${mine ? '' : 'right'}`} style={{ color: contrast(bg, WHITE) >= 4.5 ? WHITE : DARK }}>
       <div className="gh-row">
-        <span className="gh-crest" style={{ color: ink }} aria-hidden>
+        <span className="gh-crest" aria-hidden>
           {side.logo ? <img src={side.logo} alt="" draggable={false} /> : side.abbr}
         </span>
         {score !== undefined && <span className={`gh-score ${lost ? 'lost' : ''}`}>{score}</span>}
       </div>
       <span className="gh-where">{side.home ? labels.home : labels.away}</span>
-      <strong className="gh-name">{side.name}</strong>
+      {/* Long names shrink to stay on their side of the diagonal. */}
+      <strong className="gh-name" style={{ '--len': side.name.length } as CSSProperties}>{side.name}</strong>
       <span className="gh-meta">
         {side.record && (side.onRecord ? <button type="button" onClick={side.onRecord}>{side.record}</button> : <span>{side.record}</span>)}
         {side.average !== undefined && <span title={labels.averageTitle}>{labels.average} {side.average}</span>}
@@ -92,11 +93,12 @@ export default function GameHeader({ icon, when, headline, outcome, action, me, 
       </div>
       {/* On one line: the letters shrink to fit, down to a size that still reads well. */}
       <h3 className="gh-head" style={{ '--len': headline.length } as CSSProperties}>{headline}</h3>
-      <div className={`gh-teams ${score ? 'scored' : ''}`}>
+      {/* The colours, cut on the diagonal, are painted by the CSS from these two. */}
+      <div className={`gh-teams ${score ? `scored d${String(Math.max(...score)).length}` : ''}`} style={{ '--mine': mine, '--theirs': theirs } as CSSProperties}>
         <Half side={me} bg={mine} mine score={score?.[0]} lost={Boolean(score && score[0] < score[1])} labels={labels} />
         <Half side={rival} bg={theirs} mine={false} score={score?.[1]} lost={Boolean(score && score[1] < score[0])} labels={labels} />
-        {/* VS at home, @ on the road: your team never changes side. */}
-        <span className="gh-mark" aria-hidden>{me.home ? 'VS' : '@'}</span>
+        {/* VS at home, @ on the road: your team never changes side. The score takes its place. */}
+        {!score && <span className="gh-mark" aria-hidden>{me.home ? 'VS' : '@'}</span>}
       </div>
       {below}
       {(facts || onScore) && (

@@ -18,7 +18,7 @@ import NextGame from './NextGame';
 import RivalStrip from './RivalStrip';
 import TeamBadge from './TeamBadge';
 import GameHeader from './GameHeader';
-import { useLogos } from '../logos';
+import { useBigLogo, useLogos } from '../logos';
 import { FranchiseBadge } from './Stars';
 import { leagueStars } from '../stars';
 import { notify } from '../notices';
@@ -106,7 +106,7 @@ function MatchHeader({ franchise, m, label, action, below, seriesScore, onScore 
   franchise: Franchise; m: Matchup; /** Line over the headline; without it, the headline goes first; empty, it only counts the games of a playoff series. Who won is said by the headline and the score */ label?: string; action?: ReactNode; /** Between the teams and the facts */ below?: ReactNode;
   /** Games won in the series, to show while this game has no result */ seriesScore?: [number, number]; onScore?: () => void;
 }) {
-  const logos = useLogos();
+  const [myLogo, theirLogo] = [useBigLogo(m.me?.abbr ?? ''), useBigLogo(m.game?.rival ?? '')];
   if (!m.game || !m.me) return null;
   const g = m.game;
   const r = m.resultOf(g);
@@ -137,8 +137,8 @@ function MatchHeader({ franchise, m, label, action, below, seriesScore, onScore 
       when={label === undefined ? '' : [spot && t('Partido {n}', { n: spot.n }), label].filter(Boolean).join(' · ')}
       headline={headline}
       action={action}
-      me={{ name: nickname(m.me), abbr: m.me.abbr, logo: logos[m.me.abbr], color: m.me.color ?? '', color2: m.me.color2, home: !g.away, record: recordText(m.me.abbr, m.myRecord!), average: myAvg ?? undefined }}
-      rival={{ name: m.rival ? nickname(m.rival) : g.rival, abbr: g.rival, logo: logos[g.rival], color: m.rival?.color ?? '', color2: m.rival?.color2, home: g.away, record: recordText(g.rival, rf), average: theirAvg ?? undefined }}
+      me={{ name: nickname(m.me), abbr: m.me.abbr, logo: myLogo, color: m.me.color ?? '', color2: m.me.color2, home: !g.away, record: recordText(m.me.abbr, m.myRecord!), average: myAvg ?? undefined }}
+      rival={{ name: m.rival ? nickname(m.rival) : g.rival, abbr: g.rival, logo: theirLogo, color: m.rival?.color ?? '', color2: m.rival?.color2, home: g.away, record: recordText(g.rival, rf), average: theirAvg ?? undefined }}
       score={r ? [r[0], r[1]] : seriesScore}
       onScore={onScore}
       below={m.special ? <>{below}<SpecialStrip labels={m.special.labels} /></> : below}
