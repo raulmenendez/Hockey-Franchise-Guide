@@ -15,6 +15,7 @@ import XFactorsCard from './XFactors';
 import { mergePicks } from '../linesOcr';
 import PlayerPicker, { type PickerOption } from './PlayerPicker';
 import NextGame from './NextGame';
+import RivalStrip from './RivalStrip';
 import TeamBadge from './TeamBadge';
 import GameHeader from './GameHeader';
 import { useLogos } from '../logos';
@@ -518,8 +519,6 @@ export function GameDayCard({ franchise, schedule, onChange, onOpen, onOpenCalen
   franchise: Franchise; schedule: Schedule; onChange: (f: Franchise) => void; onOpen: () => void; onOpenCalendar: () => void;
 }) {
   const m = useMatchup(franchise, schedule);
-  const logos = useLogos();
-  const withLogos = !!m.upcoming?.some((g) => logos[g.rival]);
   const stars = useFranchiseIds(franchise);
   const [scoring, setScoring] = useState(false);
   if (!m.me) return null;
@@ -546,21 +545,7 @@ export function GameDayCard({ franchise, schedule, onChange, onOpen, onOpenCalen
       {m.upcoming!.length > 0 && (
         <div className="gd-next">
           <span className="gd-sub">{t('Próximos rivales')}</span>
-          <ul className={withLogos ? 'nx-list' : undefined}>
-            {m.upcoming!.map((g) => {
-              const r = teamByAbbr(franchise, g.rival);
-              return (
-                <li key={gameKey(g)}>
-                  {withLogos
-                    ? <NextGame abbr={g.rival} name={r?.name} color={r?.color} color2={r?.color2} logo={logos[g.rival]} away={g.away} date={shortDate(g.date)} />
-                    : <>
-                      <span className="mini" style={{ background: r?.color, boxShadow: `inset 0 -2px 0 ${r?.color2}` }}>{g.away && <i>@</i>}{g.rival}</span>
-                      <small>{shortDate(g.date)}</small>
-                    </>}
-                </li>
-              );
-            })}
-          </ul>
+          <RivalStrip franchise={franchise} games={m.upcoming!} />
         </div>
       )}
       {scoring && <ScoreSheet franchise={franchise} games={m.games} game={m.game} onChange={onChange} onClose={() => setScoring(false)} />}
@@ -668,7 +653,7 @@ export function GameDayPage({ franchise, onChange, onBack, showBack, onOpenBrack
 
       {m.forms && !m.resultOf(m.game) && <GameStoryCard story={gameStory(franchise, schedule, { game: m.game, me: m.me, rival: m.rival, teams: teamsOf(franchise), before: m.before!, resultOf: m.resultOf, forms: m.forms, rows, preview: franchise.previews?.[gameKey(m.game)] })} />}
 
-      {!playoffs && result && stats && <GameReportCard report={gameReport(franchise, { game: m.game, result, stats, me: m.me, rival: m.rival, teams: teamsOf(franchise), games: m.games, resultOf: m.resultOf, rows })} />}
+      {!playoffs && result && stats && <GameReportCard franchise={franchise} report={gameReport(franchise, { game: m.game, result, stats, me: m.me, rival: m.rival, teams: teamsOf(franchise), games: m.games, resultOf: m.resultOf, schedule, rows })} />}
 
       {!playoffs && stats && <GameStatsCard stats={stats} me={m.me} rival={m.rival} rivalAbbr={m.game.rival} ca={ca} cb={cb} />}
 
