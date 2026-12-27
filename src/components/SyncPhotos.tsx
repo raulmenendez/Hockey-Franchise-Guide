@@ -9,7 +9,7 @@ import { gameKey, shortDate, weekday, type Game, type Schedule } from '../schedu
 import { CELLS, cellOk, mergeDrafts, previewOf, swapSides, type CellId, type PreviewDraft } from '../preview';
 import { STATS, cleanStat, cleanStats } from '../gameStats';
 import { readSyncPhoto, type FinalStats, type GameRow, type PhotoRead, type ResultRow, type StandRow } from '../photoSync';
-import { placed, saveRows, withRows } from '../saveStandings';
+import { olderStandings, placed, saveRows, withRows } from '../saveStandings';
 import { lastLikelyDay, leagueKey, leagueRow, opponentIn, scoreOf, type LeagueRow } from '../leagueResults';
 import { matchPlayer } from '../players';
 import { scoreText } from '../gameday';
@@ -285,7 +285,7 @@ function SyncSheet({ franchise, schedule, onChange, files, onClose }: {
       const lists = tables.map((l) => l.filter((x) => rows[x]));
       // A photo with your team says how many of your games it holds; without it, the results noted so far count as held.
       f = me && rows[me.abbr]
-        ? { ...f, saveStandings: { date: f.currentDate ?? '', rows: placed({ ...franchise.saveStandings?.rows, ...rows }, teamsOf(franchise), lists, saved), sorted: true } }
+        ? { ...f, saveStandings: { date: f.currentDate ?? '', rows: placed({ ...franchise.saveStandings?.rows, ...rows }, teamsOf(franchise), lists, saved), sorted: true, before: olderStandings(f, f.currentDate ?? '') } }
         : withRows(f, { ...saved, ...rows }, lists, saved);
       n += standToSave.length;
     }

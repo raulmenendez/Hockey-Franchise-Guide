@@ -18,15 +18,16 @@ import { isFirstSeason } from '../season';
 import { linesOf, playoffsStart } from '../playoffs';
 import { MyPlayoffs, RealPlayoffs } from './Playoffs';
 import RealGamePage, { streakText } from './RealGamePage';
+import LeagueStories from './LeagueStories';
 import { MyResults, RealResults } from './StandingsResults';
 import { t } from '../i18n';
 
 type Mode = 'Conferencia Este' | 'Conferencia Oeste' | 'div';
 /** Your save or the real league: both have the same tabs, and switching keeps the one you are on. */
 type World = 'mine' | 'real';
-type Tab = 'table' | 'results' | 'power' | 'playoffs';
-const TABS: Tab[] = ['table', 'results', 'power', 'playoffs'];
-const TAB_LABEL: Record<Tab, string> = { table: 'Clasificación', results: 'Resultados', power: 'Power', playoffs: 'Playoffs' };
+type Tab = 'stories' | 'table' | 'results' | 'power' | 'playoffs';
+const TABS: Tab[] = ['stories', 'table', 'results', 'power', 'playoffs'];
+const TAB_LABEL: Record<Tab, string> = { stories: 'Historias', table: 'Clasificación', results: 'Resultados', power: 'Power', playoffs: 'Playoffs' };
 const WORLD_KEY = 'hfg-standings-world';
 const TAB_KEY = 'hfg-standings-tab';
 const stored = (key: string) => { try { return localStorage.getItem(key); } catch { return null; } };
@@ -61,7 +62,9 @@ export default function Standings({ franchise, onChange, landed = false }: {
     if (!inReal && day >= playoffsStart(franchise.season)) return 'playoffs';
     return landed ? 'results' : TABS.find((x) => x === stored(TAB_KEY)) ?? 'table';
   });
-  const tabs = first || (me && schedule?.[me.abbr]?.length) || Object.keys(franchise.leagueResults ?? {}).length ? TABS : TABS.filter((x) => x !== 'results');
+  const hasResults = first || !!(me && schedule?.[me.abbr]?.length) || Object.keys(franchise.leagueResults ?? {}).length > 0;
+  // The stories are your save's: real life has its own newspapers.
+  const tabs = TABS.filter((x) => (x !== 'results' || hasResults) && (x !== 'stories' || !inReal));
   const tab = tabs.includes(picked) ? picked : 'table';
   // A real game opens in place of this screen; going back returns to its day, where you were.
   const [realGame, setRealGame] = useState<RealGame | null>(null);
@@ -97,7 +100,8 @@ export default function Standings({ franchise, onChange, landed = false }: {
   const changes = useMemo(() => placeChanges(places, seenBefore), [places, seenBefore]);
 
   // Both power rankings, each showing the place in the other one.
-  const ranked = useMemo(() => savePower(teams.map((x) => x.abbr), save, teamOvrs(franchise)), [franchise, save]);
+  const ovrs = useMemo(() => teamOvrs(franchise), [franchise]);
+  const ranked = useMemo(() => savePower(teams.map((x) => x.abbr), save, ovrs), [franchise, save, ovrs]);
   const realRanked = useMemo(() => (lastDay ? realPower(lines) : []), [lines, lastDay]);
 
   const head = (
@@ -159,7 +163,7 @@ export default function Standings({ franchise, onChange, landed = false }: {
       ))}
     </div></SectionTabs>
   );
-  const source = first && tab !== 'playoffs' && (
+  const source = first && tab !== 'playoffs' && tab !== 'stories' && (
     <p className="st-note">
       {lastDay ? t('Liga real hasta el {date}', { date: longDate(lastDay) }) : t('La temporada real aún no ha empezado en tu día.')}
       {' · '}{t('Fuente: Wikipedia')}
@@ -172,6 +176,7 @@ export default function Standings({ franchise, onChange, landed = false }: {
       {first && worldSwitch}
       <div className={inReal ? 'st-real' : ''}>
         {tabBar}
+        {tab === 'stories' && <LeagueStories franchise={franchise} schedule={schedule} rows={save} ovrs={ovrs} onPower={() => pickTab('power')} />}
         {tab === 'table' && inReal && <NewsStrip franchise={franchise} changes={changes} />}
         {tab === 'table' && modeTabs}
         {tab === 'table' && !inReal && (
