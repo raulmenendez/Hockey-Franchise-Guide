@@ -1872,6 +1872,7 @@ button.ln-spot:hover { background: color-mix(in srgb, var(--muted) 12%, transpar
 .ls :is(dl, ul) i { display: block; height: 9px; } .ls :is(dl, ul) i span { display: block; height: 100%; border-radius: 3px; background: #64748b; } .ls :is(.mine, .me i) span { background: var(--hw-orange); }
 .ls-item { display: flex; gap: 0.7rem; padding: 0.85rem 0; border-top: 1px solid var(--line); } .ls-item:first-of-type { border-top: none; padding-top: 0.4rem; } .ls-item:last-child { padding-bottom: 0.1rem; }
 .ls-item > div { min-width: 0; } .ls-item .badge { flex: none; margin-top: 0.1rem; } .hw .ls .ls-item p { margin-top: 0.25rem; }
+.ls-crests { flex: none; display: flex; flex-direction: column; gap: 0.3rem; }
 .ls-power, .ls-race ul { margin: 0; padding: 0; list-style: none; }
 .ls-power li { display: grid; grid-template-columns: 1.3rem auto 1fr auto; align-items: center; gap: 0.6rem; padding: 0.6rem 0; border-top: 1px solid var(--line); } .ls-power li:first-child { border-top: none; }
 .ls-power strong { font-family: var(--f-cond); font-size: 1.35rem; text-align: center; } .ls-power b { font-size: 0.95rem; } .ls-power small { display: block; color: var(--muted); font-size: 0.8rem; line-height: 1.35; }

@@ -1465,4 +1465,10 @@ export const EN: Record<string, string> = {
   'Conferencia y división': 'Conference and division',
   '{date}: {team}, {place}.º con {pts} puntos': '{date}: {team}, no. {place} with {pts} points',
   'Con fotos de Box Scores (Entire League) hay también rachas de los demás equipos.': 'Photos of Box Scores (Entire League) also bring the streaks of the other teams.',
+  'Los playoffs': 'The playoffs',
+  'Lo que viene': 'What comes next',
+  'Los partidos': 'The games',
+  'Sin partidos apuntados: {list}.': 'No games noted yet: {list}.',
+  'Las historias de las series salen del cuadro de playoffs: ponlo al día a mano o con una foto.': 'The stories of the series come from the playoff bracket: keep it up to date by hand or with a photo.',
+  'Leer la crónica del último partido': 'Read the report of the last game',
 };
