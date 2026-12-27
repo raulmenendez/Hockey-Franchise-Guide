@@ -1,27 +1,27 @@
-import type { CSSProperties } from 'react';
+import type { CSSProperties, ReactNode, Ref } from 'react';
 import { LEAGUE } from '../leagueLogo';
 import '../leagueHero.css';
 
 export interface LeagueFact { id: string; label: string; value: string; /** The team's logo, or its abbreviation on its colour */ logo?: string; abbr: string; color: string }
 
 /**
- * Cover of the real league and of yours once the player imports the logo of the league: the real one in its colours,
- * yours in the ones of your team. The same file in the three apps, like its styles.
+ * Cover of the real league, with its logo and colours, and of yours, with the ones of your team. The same file in the three apps, like its styles.
  */
-export default function LeagueHero({ logo, real, eyebrow, title, text, facts }: {
-  logo: string; real: boolean; eyebrow: string; title: string; text: string;
+export default function LeagueHero({ art, titleRef, real, eyebrow, title, text, facts }: {
+  /** What goes on the slanted band: the logo of the league, or the one of your team */
+  art: ReactNode; titleRef?: Ref<HTMLHeadingElement>; real: boolean; eyebrow: string; title: string; text: string;
   /** Who leads each conference, and your team */
   facts: LeagueFact[];
 }) {
   const vars = { '--lgh-len': title.length, ...(real && { '--lgh-bg': LEAGUE.color, '--lgh-slab': LEAGUE.slab }) } as CSSProperties;
   return (
-    <header className="lgh" style={vars}>
+    <header className={`lgh ${real ? 'lgh-real' : ''}`} style={vars}>
       <div className="lgh-top">
         <span className="lgh-slab" aria-hidden="true" />
-        <img className="lgh-logo" src={logo} alt={LEAGUE.name} draggable={false} />
+        {art}
         <div className="lgh-words">
           <small>{eyebrow}</small>
-          <h1>{title}</h1>
+          <h1 ref={titleRef}>{title}</h1>
           <p>{text}</p>
         </div>
       </div>

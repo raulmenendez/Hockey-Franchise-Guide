@@ -8,7 +8,7 @@ import { seasonName, wlo } from '../schedule';
 import { isFirstSeason } from '../season';
 import { t } from '../i18n';
 import { Ic } from './Icon';
-import { badgeLabel, type NavBadges } from '../badges';
+import type { NavBadges } from '../badges';
 import { notify } from '../notices';
 import Badge from './Badge';
 import Overlay, { CloseButton, useEscape } from './Overlay';
@@ -60,7 +60,7 @@ interface Props {
 const nameOf = (f: Franchise) => { const tm = myTeam(f); return tm ? nickname(tm) : f.team; };
 
 /**
- * Phone: menu, your team (it opens your saves) and the cup (standings). Tablet: the same plus the settings
+ * Phone: menu, your team (it opens your saves) on the bar. Tablet: the same plus the settings
  * icon. PC: your team, sections and settings, and a strip under it with how close your league is to the real one.
  * While the big header of the first screen is in view, which already says the team, the bar only has the season
  * (phones) or the name of the app (PC).
@@ -82,7 +82,6 @@ export default function Header({ franchise, onChange, saves, onOpenSave, onBack,
   // From the second season on there is no real league to follow.
   const later = !isFirstSeason(franchise);
   const leagueLogo = useLeagueLogo();
-  const cupLabel = badges.standings ? `${t('Liga real')}, ${badgeLabel(badges.standings)}` : t('Liga real');
   const close = () => { setDrawer(false); setSettings(false); };
   const item = (id: Tab, icon: typeof Trophy, label: string, logo?: string | null) => (
     <button key={id} className={`mn-item ${tab === id ? 'on' : ''}`} aria-current={tab === id ? 'page' : undefined} onClick={() => { close(); go(id); }}>
@@ -110,7 +109,8 @@ export default function Header({ franchise, onChange, saves, onOpenSave, onBack,
     </>
   );
 
-  const over = useHeroInView();
+  // On a wide screen only the band of your team is a header in line with the bar: the cover of the real league is a card.
+  const over = useHeroInView() && (!wide || !!hero);
   const me = myTeam(franchise);
   const season = seasonName(franchise.season);
   const savesLabel = { onClick: () => onSavesOpen(true), 'aria-haspopup': 'dialog' as const, 'aria-label': t('Cambiar de partida ({team} · {season})', { team: nameOf(franchise), season }) };
@@ -142,7 +142,7 @@ export default function Header({ franchise, onChange, saves, onOpenSave, onBack,
               {sections.map((x) => {
                 const on = tab === x.id;
                 return (
-                  <button key={x.id} className={on ? 'on' : ''} aria-current={on ? 'page' : undefined} onClick={() => go(x.id)}>
+                  <button key={x.id} className={`${x.id === 'standings' ? 'nav-real' : ''} ${on ? 'on' : ''}`} aria-current={on ? 'page' : undefined} onClick={() => go(x.id)}>
                     {x.id === 'standings' && leagueLogo && <img className="lgh-item" src={leagueLogo} alt="" />}<span className="nl-short">{x.short()}</span><span className="nl-full">{x.label()}</span><Badge badge={badges[x.id]} />
                   </button>
                 );
@@ -161,9 +161,6 @@ export default function Header({ franchise, onChange, saves, onOpenSave, onBack,
               </div>
             )}
           </div>
-          {!wide && !later && (
-            <button className={`tb-round ${leagueLogo ? 'has-lgh-cup' : ''} ${tab === 'standings' ? 'on' : ''}`} onClick={() => go('standings')} aria-current={tab === 'standings' ? 'page' : undefined} aria-label={cupLabel} title={cupLabel}>{leagueLogo && <img className="lgh-cup" src={leagueLogo} alt="" />}<Trophy size={20} aria-hidden /><Badge badge={badges.standings} /></button>
-          )}
         </div>
       </header>
       {hero}
