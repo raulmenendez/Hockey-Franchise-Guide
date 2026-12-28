@@ -1,4 +1,4 @@
-{"season":2026,"source":"Wikipedia (team season pages)","built":"2026-12-27","arenas":{"ANA":"Honda Center","BOS":"TD Garden","BUF":"KeyBank Center","CGY":"Scotiabank Saddledome","CAR":"Lenovo Center","CHI":"United Center","COL":"Ball Arena","CBJ":"Nationwide Arena","DAL":"American Airlines Center","DET":"Little Caesars Arena","EDM":"Rogers Place","FLA":"Amerant Bank Arena","LAK":"Crypto.com Arena","MIN":"Grand Casino Arena","MTL":"Bell Centre","NSH":"Bridgestone Arena","NJD":"Prudential Center","NYI":"UBS Arena","NYR":"Madison Square Garden","OTT":"Canadian Tire Centre","PHI":"Xfinity Mobile Arena","PIT":"PPG Paints Arena","SJS":"SAP Center","SEA":"Climate Pledge Arena","STL":"Enterprise Center","TBL":"Benchmark International Arena","TOR":"Scotiabank Arena","UTA":"Delta Center","VAN":"Rogers Arena","VGK":"T-Mobile Arena","WSH":"Capital One Arena","WPG":"Canada Life Centre"},"games":[
+{"season":2026,"source":"Wikipedia (team season pages)","built":"2026-12-28","arenas":{"ANA":"Honda Center","BOS":"TD Garden","BUF":"KeyBank Center","CGY":"Scotiabank Saddledome","CAR":"Lenovo Center","CHI":"United Center","COL":"Ball Arena","CBJ":"Nationwide Arena","DAL":"American Airlines Center","DET":"Little Caesars Arena","EDM":"Rogers Place","FLA":"Amerant Bank Arena","LAK":"Crypto.com Arena","MIN":"Grand Casino Arena","MTL":"Bell Centre","NSH":"Bridgestone Arena","NJD":"Prudential Center","NYI":"UBS Arena","NYR":"Madison Square Garden","OTT":"Canadian Tire Centre","PHI":"Xfinity Mobile Arena","PIT":"PPG Paints Arena","SJS":"SAP Center","SEA":"Climate Pledge Arena","STL":"Enterprise Center","TBL":"Benchmark International Arena","TOR":"Scotiabank Arena","UTA":"Delta Center","VAN":"Rogers Arena","VGK":"T-Mobile Arena","WSH":"Capital One Arena","WPG":"Canada Life Centre"},"games":[
 ["2026-09-29","NYR","BOS",0,3,"","Shesterkin","Swayman",17850],
 ["2026-09-29","FLA","CAR",1,0,"OT","Markström","Bussi",19250],
 ["2026-09-29","VAN","EDM",6,5,"OT","Lankinen","Jarry",18347],
@@ -611,11 +611,11 @@
 ["2026-12-26","VGK","SJS",3,4,"SO","Hill","Nedeljkovic",17345],
 ["2026-12-26","CBJ","WSH",4,6,"","Greaves","Thompson",18347],
 ["2026-12-27","COL","ANA",null,null,"","",""],
-["2026-12-27","EDM","CBJ",null,null,"","",""],
-["2026-12-27","PHI","CHI",null,null,"","",""],
-["2026-12-27","DAL","MTL",null,null,"","",""],
+["2026-12-27","EDM","CBJ",4,3,"OT","Levi","",17770],
+["2026-12-27","PHI","CHI",1,3,"","Woll","",20382],
+["2026-12-27","DAL","MTL",2,3,"OT","",""],
 ["2026-12-27","BOS","NJD",null,null,"","",""],
-["2026-12-27","OTT","NYI",null,null,"","",""],
+["2026-12-27","OTT","NYI",1,2,"","Ullmark","",17345],
 ["2026-12-27","NYR","STL",null,null,"","",""],
 ["2026-12-28","DET","BUF",null,null,"","",""],
 ["2026-12-28","TBL","CAR",null,null,"","",""],
