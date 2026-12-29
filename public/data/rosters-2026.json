@@ -1,4 +1,4 @@
-{"season":2026,"source":"Wikipedia (rosters and player statistics)","ratings":true,"built":"2026-12-28","activeDate":"2026-12-28","fields":["name","pos","sec","age","ovr","shoots","nhl","num","inj","est","acceleration","speed","deking","passing","slapShot","wristShot"],"freeAgents":[],"teams":{
+{"season":2026,"source":"Wikipedia (rosters and player statistics)","ratings":true,"built":"2026-12-29","activeDate":"2026-12-29","fields":["name","pos","sec","age","ovr","shoots","nhl","num","inj","est","acceleration","speed","deking","passing","slapShot","wristShot"],"freeAgents":[],"teams":{
 "ANA":[
 ["Jackson LaCombe","LD","",25,88,"L",1,2,0,1,null,null,null,null,null,null],
 ["Leo Carlsson","C","",22,87,"L",1,91,0,1,null,null,null,null,null,null],
@@ -21,7 +21,7 @@
 ["James Hamblin","C","",27,73,"L",1,38,1,1,null,null,null,null,null,null],
 ["Jeff Malott","LW","",30,73,"L",1,39,1,1,null,null,null,null,null,null],
 ["Corey Schueneman","LD","",31,73,"L",1,26,1,1,null,null,null,null,null,null],
-["Stian Solberg","LD","",20,73,"L",1,50,0,1,null,null,null,null,null,null],
+["Stian Solberg","LD","",21,73,"L",1,50,0,1,null,null,null,null,null,null],
 ["Anton Wahlberg","C","",21,71,"L",1,24,0,1,null,null,null,null,null,null],
 ["Tim Washe","C","",25,71,"L",1,42,1,1,null,null,null,null,null,null],
 ["Judd Caulfield","RW","",25,70,"R",1,28,0,1,null,null,null,null,null,null],
@@ -109,7 +109,7 @@
 ["Konsta Helenius","C","",20,77,"R",1,94,0,1,null,null,null,null,null,null],
 ["Sam Carrick","C","",34,75,"R",1,10,0,1,null,null,null,null,null,null],
 ["Justin Danforth","RW","",33,75,"R",1,15,0,1,null,null,null,null,null,null],
-["Tyson Kozak","C","",23,71,"L",1,48,0,1,null,null,null,null,null,null],
+["Tyson Kozak","C","",24,71,"L",1,48,0,1,null,null,null,null,null,null],
 ["Beck Malenstyn","LW","",28,71,"L",1,29,0,1,null,null,null,null,null,null],
 ["Jason Polin","RW","",27,70,"R",1,14,0,1,null,null,null,null,null,null],
 ["Zach Metsa","RD","",28,69,"R",1,73,0,1,null,null,null,null,null,null],
@@ -687,12 +687,11 @@
 ["Logan Stanley","LD","",28,78,"L",1,8,0,1,null,null,null,null,null,null],
 ["Victor Eklund","RW","",20,77,"R",1,38,0,1,null,null,null,null,null,null],
 ["Ondřej Palát","LW","",35,77,"L",1,81,0,1,null,null,null,null,null,null],
-["Mitchell Chaffee","RW","",28,76,"R",1,26,1,1,null,null,null,null,null,null],
+["Mitchell Chaffee","RW","",28,76,"R",1,26,0,1,null,null,null,null,null,null],
 ["Ben Hutton","LD","",33,76,"L",1,71,0,1,null,null,null,null,null,null],
 ["Semyon Varlamov","G","",38,76,"L",1,40,0,1,null,null,null,null,null,null],
 ["Casey Cizikas","C","",35,75,"L",1,53,0,1,null,null,null,null,null,null],
 ["Pierre Engvall","LW","",30,74,"L",1,18,0,1,null,null,null,null,null,null],
-["Joshua Kotai","G","",23,73,"R",1,60,0,1,null,null,null,null,null,null],
 ["Matthew Kessel","RD","",26,72,"R",1,4,0,1,null,null,null,null,null,null],
 ["Kyle MacLean","C","",27,72,"L",1,32,0,1,null,null,null,null,null,null],
 ["Quinn Finley","LW","",22,69,"L",1,12,0,1,null,null,null,null,null,null],
@@ -707,6 +706,7 @@
 ["Vítek Vaněček","G","",30,75,"L",0,41,0,1,null,null,null,null,null,null],
 ["Liam Foudy","C","",26,73,"L",0,43,0,1,null,null,null,null,null,null],
 ["Isaiah George","LD","",22,73,"L",0,36,0,1,null,null,null,null,null,null],
+["Joshua Kotai","G","",23,73,"R",0,60,0,1,null,null,null,null,null,null],
 ["Malte Gustafsson","LD","",18,72,"L",0,null,0,1,null,null,null,null,null,null],
 ["Marshall Warren","LD","",25,72,"L",0,7,0,1,null,null,null,null,null,null],
 ["Alex Jefferies","LW","",25,71,"R",0,45,0,1,null,null,null,null,null,null],
@@ -927,6 +927,7 @@
 ["Barclay Goodrow","C","",33,72,"L",1,23,0,1,null,null,null,null,null,null],
 ["Zack Ostapchuk","C","",23,71,"L",1,63,1,1,null,null,null,null,null,null],
 ["Logan Couture","C","",37,69,"L",1,39,1,1,null,null,null,null,null,null],
+["Patrick Giles","RW","",26,69,"R",1,54,0,1,null,null,null,null,null,null],
 ["Alex Barré-Boulet","C","",29,77,"L",0,16,0,1,null,null,null,null,null,null],
 ["Filip Bystedt","C","",22,76,"L",0,18,0,1,null,null,null,null,null,null],
 ["Brett Leason","RW","",27,76,"R",0,17,0,1,null,null,null,null,null,null],
@@ -935,7 +936,6 @@
 ["Mattias Havelid","RD","",22,72,"R",0,22,0,1,null,null,null,null,null,null],
 ["Libor Hájek","LD","",28,70,"L",0,24,0,1,null,null,null,null,null,null],
 ["Eric Pohlkamp","RD","",22,70,"R",0,48,0,1,null,null,null,null,null,null],
-["Patrick Giles","RW","",26,69,"R",0,54,0,1,null,null,null,null,null,null],
 ["Kyle Keyser","G","",27,null,"L",0,36,0,0,null,null,null,null,null,null]
 ],
 "SEA":[

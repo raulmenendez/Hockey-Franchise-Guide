@@ -1,4 +1,4 @@
-{"season":2026,"source":"Wikipedia (2026–27 NHL transactions)","built":"2026-12-28","from":"2026-09-29","moves":[
+{"season":2026,"source":"Wikipedia (2026–27 NHL transactions)","built":"2026-12-29","from":"2026-09-29","moves":[
 {"id":"s2026-09-29-carson-soucy","d":"2026-09-29","k":"s","n":"Carson Soucy","p":"LD","to":"CBJ","from":"NYI"},
 {"id":"t2026-10-01-david-goyette","d":"2026-10-01","k":"t","legs":[["PHI",[["David Goyette",""]],[]],["SEA",[["Devin Kaplan","RW"]],[]]]},
 {"id":"s2026-10-06-michael-bunting","d":"2026-10-06","k":"s","n":"Michael Bunting","p":"LW","to":"PHI","from":"DAL"},
@@ -51,5 +51,6 @@
 {"id":"t2026-12-16-victor-mancini","d":"2026-12-16","k":"t","legs":[["NYR",[["Victor Mancini","RD"]],[]],["VAN",[["Vincent Iorio","RD"]],["2027-5"]]]},
 {"id":"r2026-12-18-eduards-tralmaks","d":"2026-12-18","k":"r","n":"Eduards Tralmaks","p":"","from":"EDM"},
 {"id":"w2026-12-19-nick-blankenburg","d":"2026-12-19","k":"w","n":"Nick Blankenburg","p":"","to":"PIT","from":"TOR"},
-{"id":"r2026-12-25-kalle-vaisanen","d":"2026-12-25","k":"r","n":"Kalle Väisänen","p":"","from":"BOS"}
+{"id":"r2026-12-25-kalle-vaisanen","d":"2026-12-25","k":"r","n":"Kalle Väisänen","p":"","from":"BOS"},
+{"id":"s2026-12-28-cal-petersen","d":"2026-12-28","k":"s","n":"Cal Petersen","p":"","to":"DAL"}
 ]}
