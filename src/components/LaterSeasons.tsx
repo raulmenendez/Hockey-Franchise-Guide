@@ -2,13 +2,15 @@ import { GraduationCap } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { thinPositions } from '../advisor';
 import { inSeason } from '../history';
-import { nickname, teamByAbbr } from '../league';
+import { myTeam, nickname, teamByAbbr } from '../league';
 import { shortDate, seasonName } from '../schedule';
 import { FREE_AGENT, RETIRED, ovrText, type Franchise, type LogEntry, type Player } from '../types';
 import { t, tx } from '../i18n';
 import { AdvisorTab } from './Market';
 import PageHead from './PageHead';
 import { TradesTabs } from './RealMoves';
+import { RosterBox, RosterHero, RosterPlayer } from './RosterArt';
+import { useTableTeam } from '../tableTeam';
 import TeamBadge from './TeamBadge';
 
 /**
@@ -52,17 +54,18 @@ export function SeasonRetirements({ franchise }: { franchise: Franchise }) {
 
 export function SeasonDraft({ franchise, onSelect }: { franchise: Franchise; onSelect: (p: Player) => void }) {
   const thin = useMemo(() => thinPositions(franchise).slice(0, 5), [franchise]);
+  const art = useTableTeam(franchise);
+  const mine = myTeam(franchise), me = mine && art(mine.abbr);
+  const young = (p?: Player) => (p ? t('Tu mejor joven: {name} ({ovr}, {age} años)', { name: p.name, ovr: ovrText(p), age: p.age }) : t('No tienes a nadie de 25 años o menos'));
   return (
     <>
       <PageHead icon={GraduationCap} eyebrow={`${t('Temporada')} ${seasonName(franchise.season)} · ${t('Tu liga')}`} title={t('Draft de {n}', { n: franchise.season + 1 })} text={t('Desde la segunda temporada los jugadores del draft los crea el juego. Esto es lo que más le falta a tu cantera: a igualdad de nivel, elige estas posiciones.')} />
-      <ol className="card adv-draft">
-        {thin.map(({ position, best }) => (
-          <li key={position}>
-            <span className="pos">{position}</span>
-            {best ? <button className="linkish" onClick={() => onSelect(best)}>{t('Tu mejor joven: {name} ({ovr}, {age} años)', { name: best.name, ovr: ovrText(best), age: best.age })}</button> : <span>{t('No tienes a nadie de 25 años o menos')}</span>}
-          </li>
-        ))}
-      </ol>
+      {thin[0] && me && (
+        <RosterHero team={me} big={thin[0].position} kicker={t('Tu primera elección')} name={t('Elige {pos}', { pos: thin[0].position })} line={young(thin[0].best)} />
+      )}
+      {thin.length > 1 && me && (
+        <RosterBox><ul>{thin.slice(1).map(({ position, best }) => <RosterPlayer key={position} team={me} say num={position} name={young(best)} value={best && ovrText(best)} onClick={best && (() => onSelect(best))} />)}</ul></RosterBox>
+      )}
     </>
   );
 }

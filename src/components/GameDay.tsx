@@ -379,9 +379,9 @@ function LinesCard({ franchise, m, ca, cb, onChange }: { franchise: Franchise; m
     <section className="card linescard">
       <div className="sectionhead">
         <h3 className="sectiontitle">{t('Líneas')}</h3>
-        <div className="segmented small ln-seg" role="tablist">
-          <button className={mine ? 'on' : ''} onClick={() => setSide('mine')} role="tab" aria-selected={mine}>{names.mine}</button>
-          <button className={mine ? '' : 'on'} onClick={() => setSide('theirs')} role="tab" aria-selected={!mine}>{names.theirs}</button>
+        <div className="ui-tabs sm ln-seg" role="tablist">
+          <button onClick={() => setSide('mine')} role="tab" aria-selected={mine}>{names.mine}</button>
+          <button onClick={() => setSide('theirs')} role="tab" aria-selected={!mine}>{names.theirs}</button>
         </div>
       </div>
       {(teams.mine.length > 0 || teams.theirs.length > 0) && <LinesPhoto side={side} names={names} teams={teams} lines={m.lines!} onSave={savePhoto} />}
@@ -452,8 +452,8 @@ function Goalies({ franchise, m, ca, cb, stars, onChange, children }: { franchis
       {open && (
         <PlayerPicker key={side} title={t('Portero del partido')} players={franchise.players} options={options} selected={goalies![side]?.id} myTeam={me?.name ?? ''}
           onPick={write} onReset={picked[side] ? () => write() : undefined} resetLabel={t('Volver al probable')} onClose={() => setOpen(false)}>
-          <div className="segmented small" role="tablist">
-            {(['mine', 'theirs'] as const).map((x) => <button key={x} className={side === x ? 'on' : ''} onClick={() => setSide(x)} role="tab" aria-selected={side === x}>{names[x]}</button>)}
+          <div className="ui-tabs sm" role="tablist">
+            {(['mine', 'theirs'] as const).map((x) => <button key={x} onClick={() => setSide(x)} role="tab" aria-selected={side === x}>{names[x]}</button>)}
           </div>
           <p className="small-print muted">{t('Solo cambia este partido.')}</p>
         </PlayerPicker>
@@ -464,19 +464,6 @@ function Goalies({ franchise, m, ca, cb, stars, onChange, children }: { franchis
 
 const short = (name: string) => { const p = name.split(' '); return p.length > 1 ? `${p[0][0]}. ${p.slice(1).join(' ')}` : name; };
 
-/** The lines at a glance in the card: who wins each line and pair. */
-function MatchupStrip({ m, ca, cb, onOpen }: { m: Matchup; ca: string; cb: string; onOpen: () => void }) {
-  const units = unitsOf(m.duels!);
-  const [me, rival] = [nickname(m.me!), m.rival ? nickname(m.rival) : m.game!.rival];
-  const headline = unitsHeadline(units, me, rival);
-  return (
-    <button className="mstrip" onClick={onOpen}>
-      <span className="gd-sec">{t('Duelos línea a línea')}</span>
-      {headline && <span className="un-verdict">{headline}</span>}
-      {units.map((u) => <UnitHead key={u.title} u={u} me={me} rival={rival} ca={ca} cb={cb} />)}
-    </button>
-  );
-}
 const last = (name: string) => { const p = name.split(' '); return p.length > 1 ? p.slice(1).join(' ') : name; };
 
 function KeyLine({ k }: { k: Key }) {
@@ -518,7 +505,6 @@ export function PlayoffCard({ franchise, schedule, rows, playoffs, onChange, onO
   const saved = playoffsOf(franchise);
   const openSeries = (s: Series) => setOpen({ key: s.key });
   if (!m.me) return null;
-  const colors = sideColors(m.me, m.rival);
   return (
     <>
       {next && m.game ? (
@@ -530,8 +516,6 @@ export function PlayoffCard({ franchise, schedule, rows, playoffs, onChange, onO
           {next.n === 1 && run.series!.round === 1 && (!saved.seeds || saved.auto) && (
             <p className="gd-guess">{t('Rival según tu clasificación.')} <button type="button" onClick={onOpenBracket}>{t('¿No es este? Corrige los puestos')}</button></p>
           )}
-          {m.duels!.filter((d) => d.mine?.overall || d.theirs?.overall).length >= 3 && onOpen && <MatchupStrip m={m} ca={colors.ca} cb={colors.cb} onOpen={onOpen} />}
-          {m.keys![0] && <div className="gd-key"><KeyLine k={m.keys![0]} /></div>}
         </section>
       ) : <RunCard franchise={franchise} run={run} bracket={bracket} onOpenSeries={openSeries} onOpenBracket={onOpenBracket} />}
       {!next && onOpen && playoffs.games.length > 0 && <button type="button" className="card gd-lineup" onClick={onOpen}>{t('Leer la crónica del último partido')} ›</button>}
@@ -560,7 +544,7 @@ export function DayGameCard({ franchise, schedule, rows, playoffs, game, onChang
   );
 }
 
-/** The game in the Agenda: header, the duels at a glance, a key and the next games. */
+/** The game in the Agenda: header, the goalies and the next games. */
 export function GameDayCard({ franchise, schedule, onChange, onOpen, onAdvance, between }: {
   franchise: Franchise; schedule: Schedule; onChange: (f: Franchise) => void; onOpen: () => void;
   /** Moves the save to the day of the game */ onAdvance: (day: string) => void; /** The rest of the league that day (phones): after the game and before its details */ between?: ReactNode;
@@ -572,7 +556,6 @@ export function GameDayCard({ franchise, schedule, onChange, onOpen, onAdvance, 
   if (!m.game) return <><section className="card"><h2 style={{ marginTop: 0 }}>{t('Temporada regular terminada')}</h2><p className="muted">{t('Tu equipo ya ha jugado sus {n} partidos.', { n: GAMES })}</p></section>{between}</>;
   const { ca, cb } = sideColors(m.me, m.rival);
   const { date } = m.game;
-  const shown = m.duels!.filter((d) => d.mine?.overall || d.theirs?.overall);
   const today = m.game.date === m.day;
   const details = (
     <>
@@ -583,11 +566,9 @@ export function GameDayCard({ franchise, schedule, onChange, onOpen, onAdvance, 
           </Goalies>
         </div>
       )}
-      {shown.length >= 3 && <MatchupStrip m={m} ca={ca} cb={cb} onOpen={onOpen} />}
       {!areRated(franchise.players) && franchise.players.length > 0 && <p className="small-print muted gd-norate">{NO_RATINGS()}</p>}
       <EstimatedNote players={franchise.players} className="gd-norate" />
       <button className="gd-lineup" onClick={onOpen}><Ic as={ListOrdered} />{t('Las líneas de los dos equipos')} ›</button>
-      {m.keys![0] && <div className="gd-key"><KeyLine k={m.keys![0]} /></div>}
       {m.upcoming!.length > 0 && (
         <div className="gd-next">
           <span className="gd-sub">{t('Próximos rivales')}</span>
@@ -669,7 +650,7 @@ export function GameDayPage({ franchise, onChange, onBack, showBack, onOpenBrack
   const head = (
     <>
       {showBack && <button className="backlink" onClick={onBack}>‹ {t('Agenda')}</button>}
-      <header className="pagehead hwhead"><small><Ic as={Puck} />{t('Temporada')} {seasonName(franchise.season)}</small><h1>Game Day</h1></header>
+      <header className="pagehead hwhead"><small><Ic as={Puck} />{t('Temporada')} {seasonName(franchise.season)}</small><h1 className="ui-title">Game Day</h1></header>
     </>
   );
   if (!schedule) return <>{head}<p className="muted">{t('Cargando calendario…')}</p></>;
@@ -712,7 +693,7 @@ export function GameDayPage({ franchise, onChange, onBack, showBack, onOpenBrack
       <header className="gd-bar">
         <div>
           {showBack && <button type="button" className="gd-back" onClick={onBack}><ChevronLeft size={16} aria-hidden />{t('Agenda')}</button>}
-          <h1 className={showBack ? 'sr-only' : ''}>Game Day</h1>
+          <h1 className={showBack ? 'sr-only' : 'ui-title'}>Game Day</h1>
         </div>
         <div className="gd-step">
           <button type="button" disabled={!before} onClick={() => setPicked(gameKey(before))} aria-label={t('Partido anterior')}><ChevronLeft size={20} aria-hidden /></button>

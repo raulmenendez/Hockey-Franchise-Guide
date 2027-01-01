@@ -1,4 +1,4 @@
-import { Check, ChevronLeft, PenLine, Target } from 'lucide-react';
+import { Check, ChevronLeft, Target } from 'lucide-react';
 import { useState } from 'react';
 import { GOALS, boardAt, expectedGoal, goalLimit, goalTag, goalText, moodName, moodTone, requestText, rosterRank, type Mood, type Verdict } from '../board';
 import { t } from '../i18n';
@@ -6,7 +6,9 @@ import { myTeam, nickname } from '../league';
 import { played, seasonName } from '../schedule';
 import { recordAt, type SeasonView } from '../seasonView';
 import type { Franchise, GoalId } from '../types';
-import { Ic } from './Icon';
+import { useTableTeam } from '../tableTeam';
+import { RosterHero, RosterNums, RosterSection, actStyle, longestWord } from './RosterArt';
+import type { TableTeam } from './TableArt';
 
 /** The five steps of the board's mood, from «at the limit» to «thrilled». */
 export function MoodBar({ mood }: { mood: Mood }) {
@@ -18,30 +20,43 @@ export function MoodBar({ mood }: { mood: Mood }) {
   );
 }
 
-/** What the board thinks of your season, or the way to set its goal. */
-export function BoardCard({ view, onGoal }: { view: SeasonView; onGoal: () => void }) {
+type Nums = [value: string, label: string][];
+
+/** What the board thinks of your season, or the way to set its goal. `nums`: your record, under the band. */
+export function BoardCard({ view, nums, onGoal }: { view: SeasonView; nums: Nums; onGoal: () => void }) {
   const { goal } = view.f;
+  const team = useTableTeam(view.f)(view.me.abbr);
+  const numbers = nums.length > 0 && <RosterNums items={nums} />;
   if (!goal) return (
-    <section className="st-card bd-card bd-empty">
-      <h2 className="sectiontitle">{t('La directiva')}</h2>
-      <h3>{t('Ponte un objetivo para la temporada')}</h3>
-      <p>{t('La directiva te medirá con él, y las noticias contarán si estás cerca o lejos. Solo da su opinión: no cambia nada de tu partida.')}</p>
-      <button className="se-cta" onClick={onGoal}><Target size={18} aria-hidden />{t('Elegir objetivo')}</button>
-    </section>
+    <RosterHero team={team} kicker={t('La directiva')} name={t('Ponte un objetivo para la temporada')}>
+      {numbers}
+      <p className="rt-text">{t('La directiva te medirá con él, y las noticias contarán si estás cerca o lejos. Solo da su opinión: no cambia nada de tu partida.')}</p>
+      <div className="rt-sign gap" style={actStyle(team.color)}><button onClick={onGoal}><Target size={17} aria-hidden />{t('Elegir objetivo')}</button></div>
+    </RosterHero>
   );
   const b = boardAt(view, goal, view.done);
   const request = b.request && requestText(b.request);
   const open = played(recordAt(view, view.done)) < goalLimit(goal);
+  const mood = moodName(b.mood);
   return (
-    <section className="st-card bd-card ls-mine">
-      <div className="bd-top"><h2 className="sectiontitle">{t('La directiva')}</h2><small>{t('Objetivo: {goal}', { goal: goalText(goal.id).short })}</small></div>
-      <h3 className={`bd-name ${moodTone(b.mood)}`}>{moodName(b.mood)}</h3>
+    <RosterHero team={team} kicker={t('La directiva')} name={mood} longest={Math.max(9, longestWord(mood))} line={t('Objetivo: {goal}', { goal: goalText(goal.id).short })}>
+      {numbers}
       <MoodBar mood={b.mood} />
-      <p>{b.lead}</p>
+      <p className="rt-text">{b.lead}</p>
       {b.reasons.length > 0 && <Signs list={b.reasons} />}
-      {request && <div className="bd-ask"><small>{t('Lo que te piden')}</small><h3>{request.title}</h3><p>{request.text}</p></div>}
-      {open && <button className="st-link bd-change" onClick={onGoal}><Ic as={PenLine} />{t('Cambiar el objetivo')}</button>}
-    </section>
+      {request && <div className="bd-ask"><small>{t('Lo que te piden')}</small><h3 className="rt-title">{request.title}</h3><p className="rt-text">{request.text}</p></div>}
+      {open && <div className="rt-sign gap"><button className="second" onClick={onGoal}>{t('Cambiar el objetivo')}</button></div>}
+    </RosterHero>
+  );
+}
+
+/** The games are over but not the season: the board waits to see how it ends. */
+export function BoardWaits({ view, goal, nums }: { view: SeasonView; goal: GoalId; nums: Nums }) {
+  return (
+    <RosterHero team={useTableTeam(view.f)(view.me.abbr)} kicker={t('La directiva')} name={t('El veredicto, cuando acabe tu temporada')} line={t('Objetivo: {goal}', { goal: goalText(goal).short })}>
+      {nums.length > 0 && <RosterNums items={nums} />}
+      <p className="rt-text">{t('Saldrá aquí en cuanto el cuadro de playoffs diga hasta dónde has llegado.')}</p>
+    </RosterHero>
   );
 }
 
@@ -64,7 +79,7 @@ export function GoalPage({ view, ovrs, onChange, onBack }: { view: SeasonView; o
     <div className="hw standings-page bd-page">
       <button type="button" className="gd-back" onClick={onBack}><ChevronLeft size={16} aria-hidden />{t('Tu equipo')}</button>
       <small>{t('Temporada')} {seasonName(f.season)}{team && ` · ${nickname(team)}`}</small>
-      <h1>{t('¿Qué objetivo te pones este año?')}</h1>
+      <h1 className="ui-title">{t('¿Qué objetivo te pones este año?')}</h1>
       <p>{t('Las noticias te medirán con él hasta el final de la temporada.')}{rank && team && ` ${t('Tu plantilla es la n.º {n} de la liga, con una media de {ovr}.', { n: rank, ovr: ovrs[team.abbr].toFixed(1) })}`}</p>
       <div role="radiogroup" aria-label={t('Objetivo de la temporada')}>
         {[...GOALS].reverse().map((g) => {
@@ -84,18 +99,18 @@ export function GoalPage({ view, ovrs, onChange, onBack }: { view: SeasonView; o
 }
 
 /** What the board says of a season that is over. `next`: what it expects from the next one, while it has not started. */
-export function VerdictCard({ season, verdict, next }: { season: number; verdict: Verdict; next?: GoalId }) {
+export function VerdictCard({ season, team, verdict, nums = [], next }: { season: number; team: TableTeam; verdict: Verdict; nums?: Nums; next?: GoalId }) {
   return (
-    <section className="st-card bd-card bd-verdict">
-      <header><small>{t('El veredicto de la directiva')} · {seasonName(season)}</small><h2>{verdict.title}</h2></header>
-      <p>{verdict.text}</p>
+    <RosterHero team={team} kicker={`${t('El veredicto de la directiva')} · ${seasonName(season)}`} name={verdict.title}>
+      {nums.length > 0 && <RosterNums items={nums} />}
+      <p className="rt-text">{verdict.text}</p>
       {verdict.exams.length > 0 && (
         <>
-          <h3 className="sectiontitle">{t('Los exámenes')}</h3>
+          <div className="rt-full"><RosterSection>{t('Los exámenes')}</RosterSection></div>
           <ol className="bd-exams">{verdict.exams.map((x) => <li key={x.game} className={moodTone(x.mood)}><b>{moodName(x.mood)}</b><small>{t('Partido {n}', { n: x.game })}</small></li>)}</ol>
         </>
       )}
-      {next && <p className="bd-next"><Check size={16} aria-hidden />{t('Para la próxima temporada, la directiva espera {goal}. Al cerrar esta podrás elegir tu objetivo.', { goal: goalText(next).short })}</p>}
-    </section>
+      {next && <p className="rt-text bd-next"><Check size={16} aria-hidden />{t('Para la próxima temporada, la directiva espera {goal}. Al cerrar esta podrás elegir tu objetivo.', { goal: goalText(next).short })}</p>}
+    </RosterHero>
   );
 }

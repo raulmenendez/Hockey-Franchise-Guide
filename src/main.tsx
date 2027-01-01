@@ -2,6 +2,11 @@ import React from 'react';
 import ReactDOM from 'react-dom/client';
 import App from './App';
 import './styles.css';
+// After the base: they share its specificity.
+import './ui.css';
+import './moveArt.css';
+import './rosterArt.css';
+import './otherSeries.css';
 import { PrefsProvider } from './i18n';
 import { initPwaUpdates } from './pwaUpdate';
 import UpdatePrompt from './components/UpdatePrompt';

@@ -1,17 +1,18 @@
 import { useMemo, useState } from 'react';
 import { LEVELS, levelLabel, POSITIONS, type Franchise, type Player, ovrText } from '../types';
-import { Camera, Star } from 'lucide-react';
+import { Star } from 'lucide-react';
 import { t } from '../i18n';
-import { MAX_FRANCHISE, toggleFranchise, type TeamStars } from '../stars';
-import { Ic } from './Icon';
-import { InjuredTag, InjuryButton, useInjury } from './Injury';
+import { MAX_FRANCHISE, mainSkills, toggleFranchise, type TeamStars } from '../stars';
+import { RosterPlayer, paint } from './RosterArt';
+import type { TableTeam } from './TableArt';
+import { InjuryButton, useInjury } from './Injury';
 
 type SortKey = 'overall' | 'age' | 'name' | 'salary' | 'years';
 
 /** Players of a team, to filter, sort and edit. */
-export default function Roster({ franchise, players, stars, onChange, onSelect, onAdd, onPhoto }: {
-  franchise: Franchise; players: Player[]; stars?: TeamStars; onChange: (f: Franchise) => void;
-  onSelect: (p: Player) => void; onAdd: () => void; onPhoto: () => void;
+export default function Roster({ franchise, team, players, stars, onChange, onSelect }: {
+  franchise: Franchise; team: TableTeam; players: Player[]; stars?: TeamStars; onChange: (f: Franchise) => void;
+  onSelect: (p: Player) => void;
 }) {
   const injury = useInjury(franchise, onChange);
   const [level, setLevel] = useState<string>('NHL');
@@ -52,30 +53,29 @@ export default function Roster({ franchise, players, stars, onChange, onSelect, 
           <option value="name">{t('Ordenar')}: {t('Nombre')}</option>
         </select>
       </div>
-      <div className="row">
-        <button className="primary" onClick={() => onAdd()}>+ {t('Añadir jugador')}</button>
-        <button onClick={onPhoto}><Ic as={Camera} />{t('Leer fotos')}</button>
-      </div>
       <p className="muted">{t('{n} jugador(es)', { n: list.length })}</p>
-      <table className="roster">
-        <thead>
-          <tr><th>OVR</th><th>{t('Nombre')}</th><th>Pos</th><th>{t('Edad')}</th><th>Pot</th><th>{t('Salario')}</th><th>{t('Años')}</th><th><span className="sr-only">{t('Lesión')}</span></th></tr>
-        </thead>
-        <tbody>
-          {list.map((p) => (
-            <tr key={p.id} onClick={() => onSelect(p)}>
-              <td className="ovr">{ovrText(p)}</td>
-              <td>{stars && p.overall > 0 && <StarToggle on={stars.franchise.includes(p)} full={stars.franchise.length >= MAX_FRANCHISE} name={p.name} onClick={() => onChange(toggleFranchise(franchise, stars, p))} />}{p.name}{p.level !== 'NHL' && <span className="muted"> · {p.level}</span>}{p.injured && <> <InjuredTag />{subOf(p) && <small className="inj-sub">{t('Sale {name}', { name: subOf(p)! })}</small>}</>}</td>
-              <td style={{ whiteSpace: 'nowrap' }}>{p.primaryPosition}{p.secondaryPositions.length ? <span className="muted">/{p.secondaryPositions.join('/')}</span> : null}</td>
-              <td>{p.age}</td>
-              <td>{p.potential ?? '–'}</td>
-              <td>{p.contract.salary.toFixed(1)}</td>
-              <td>{p.contract.yearsLeft}</td>
-              <td><InjuryButton player={p} onClick={() => injury.toggle(p)} /></td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
+      {list.length > 0 && (
+        <div className="rt" style={paint(team)}>
+          <ul>
+            {list.map((p) => {
+              const sub = subOf(p), star = stars?.franchise.includes(p), skills = star ? mainSkills(p) : [];
+              return (
+                <RosterPlayer key={p.id} num={p.primaryPosition} name={p.name} value={p.overall > 0 ? ovrText(p) : '–'} onClick={() => onSelect(p)} sub={<>
+                  {p.injured && <><span className="hurt">{t('Lesionado')}</span>{sub && ` · ${t('Sale {name}', { name: sub })}`} · </>}
+                  {[p.secondaryPositions.join('/'), p.age && t('{n} años', { n: p.age }), p.potential && `Pot ${p.potential}`, p.level !== 'NHL' && levelLabel(p.level),
+                    p.contract.salary > 0 && `${p.contract.salary.toFixed(1)} M$`, p.contract.yearsLeft > 0 && `${t('Años contrato')}: ${p.contract.yearsLeft}`].filter(Boolean).join(' · ')}
+                  {skills.length > 0 && <span className="rt-skills">{skills.map((k) => `${t(k.label)} ${k.value}`).join(' · ')}</span>}
+                </>}>
+                  <div className="rt-acts">
+                    {stars && p.overall > 0 && <StarToggle on={!!star} full={stars.franchise.length >= MAX_FRANCHISE} name={p.name} onClick={() => onChange(toggleFranchise(franchise, stars, p))} />}
+                    <InjuryButton player={p} onClick={() => injury.toggle(p)} />
+                  </div>
+                </RosterPlayer>
+              );
+            })}
+          </ul>
+        </div>
+      )}
       {injury.sheet}
     </>
   );

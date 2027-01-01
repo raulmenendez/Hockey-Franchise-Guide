@@ -1,13 +1,13 @@
-import { ArrowLeftRight, Check, ChevronDown, ChevronRight, PenLine, UserMinus, X, type LucideIcon } from 'lucide-react';
+import { ArrowLeftRight, Check, ChevronDown, PenLine, UserMinus, type LucideIcon } from 'lucide-react';
 import { useState } from 'react';
 import type { PendingMoves } from '../badges';
-import { nickname, teamByAbbr } from '../league';
-import { doMove, headliner, moveTitle, movedPlayers, sectionOf, skipMove, undoMove, type Move, type MoveIndex, type MovesSection } from '../moves';
+import { doMove, moveTitle, sectionOf, skipMove, undoMove, type Move, type MoveIndex, type MovesSection } from '../moves';
 import { notify } from '../notices';
 import { shortDate } from '../schedule';
-import { FREE_AGENT, type Franchise } from '../types';
+import type { Franchise } from '../types';
 import { t, tx } from '../i18n';
-import TeamBadge from './TeamBadge';
+import MoveCard from './MoveCard';
+import SwipeRow from './SwipeRow';
 
 interface Props {
   franchise: Franchise;
@@ -51,6 +51,9 @@ export default function PendingTasks({ franchise, onChange, day, pending, index,
     notify({ text, detail: moveTitle(franchise, m, index), undo: (f) => undoMove(f, m.id, m) });
   };
 
+  const done = (m: Move) => () => decide(m, doMove(franchise, m, index), t('Hecho'));
+  const skip = (m: Move) => () => decide(m, skipMove(franchise, m.id), t('Omitido'));
+
   return (
     <section className={`card tasks ${total ? '' : 'clear'} ${folded ? 'folded' : ''}`} aria-labelledby="tasks-title">
       <h3 className="tk-head"><button onClick={fold} aria-expanded={!folded} aria-controls="tasks-detail">
@@ -76,10 +79,11 @@ export default function PendingTasks({ franchise, onChange, day, pending, index,
             <h4>{g.label} <span>{g.list.length}</span></h4>
             <ul>
               {g.list.slice(0, shown).map((m) => (
-                <Task key={m.id} move={m} franchise={franchise} index={index} late={g.id === 'late'}
+                <SwipeRow key={m.id} onDone={done(m)} onSkip={skip(m)} doneLabel={t('Hecho')} skipLabel={t('Omitir')}>
+                  <MoveCard move={m} franchise={franchise} index={index} late={g.id === 'late'}
                   onOpen={() => onOpen(sectionOf(m), true)}
-                  onDone={() => decide(m, doMove(franchise, m, index), t('Hecho'))}
-                  onSkip={() => decide(m, skipMove(franchise, m.id), t('Omitido'))} />
+                  status="pending" year={false} onDone={done(m)} onSkip={skip(m)} />
+                </SwipeRow>
               ))}
             </ul>
           </div>
@@ -87,29 +91,5 @@ export default function PendingTasks({ franchise, onChange, day, pending, index,
         {hidden > 0 && <button className="st-more" onClick={() => setShown(shown + MORE)}>{t('Ver más ({n})', { n: hidden })}</button>}
       </div>
     </section>
-  );
-}
-
-function Task({ move: m, franchise, index, late, onOpen, onDone, onSkip }: { move: Move; franchise: Franchise; index: MoveIndex; late: boolean; onOpen: () => void; onDone: () => void; onSkip: () => void }) {
-  const [name, , to] = headliner(m, index);
-  const { icon: Icon } = TILES.find((x) => x.id === sectionOf(m))!;
-  const title = moveTitle(franchise, m, index);
-  // Who gets him; when nobody does, who loses him.
-  const team = teamByAbbr(franchise, m.k !== 't' && (m.k === 'x' || to === FREE_AGENT) ? m.from ?? '' : to);
-  const others = movedPlayers(m).length - 1;
-  const where = m.k === 'x' ? t('Se retira') : `${t(m.k === 't' ? 'Traspaso' : m.k === 'w' ? 'Waivers' : m.k === 'r' ? 'Rescisión' : 'Fichaje')} → ${to === FREE_AGENT ? t('Agente libre') : team ? nickname(team) : to}`;
-  return (
-    <li>
-      <button className="tk-open" onClick={onOpen}>
-        {team ? <TeamBadge team={team} size="sm" /> : <span className="tk-noteam" aria-hidden><Icon size={15} /></span>}
-        <span>
-          <b>{name}</b>
-          <small>{late && <i>{shortDate(m.d)} · </i>}{where}{others > 0 && ` · ${others === 1 ? t('y 1 jugador más') : t('y {n} jugadores más', { n: others })}`}</small>
-        </span>
-        <ChevronRight size={15} aria-hidden />
-      </button>
-      <button className="tk-skip" onClick={onSkip} aria-label={`${t('Omitir')}: ${title}`} title={t('Omitir')}><X size={17} aria-hidden /></button>
-      <button className="tk-done" onClick={onDone} aria-label={`${t('Hecho en mi partida')}: ${title}`} title={t('Hecho en mi partida')}><Check size={19} strokeWidth={2.75} aria-hidden /></button>
-    </li>
   );
 }

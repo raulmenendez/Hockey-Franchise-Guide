@@ -58,7 +58,7 @@ export default function MoveLog({ franchise: f, onChange, onOpenMoves }: { franc
     <div className="hw">
       <div className="lg-head">
         <div>
-          <h1>{t('Registro de movimientos')}</h1>
+          <h1 className="ui-title">{t('Registro de movimientos')}</h1>
           <p className="muted">{t('Los movimientos reales que has marcado y los fichajes, traspasos y cambios de equipo que haces tú en la app.')}</p>
         </div>
         {entries.length > 0 && <button onClick={csv}><Ic as={Download} />{t('Descargar CSV')}</button>}

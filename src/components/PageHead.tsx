@@ -12,7 +12,7 @@ export default function PageHead({ icon: Icon, eyebrow, title, team, text, brief
     <header className="ph">
       <div>
         {eyebrow && <small className="ph-eyebrow">{Icon && <Icon size={14} aria-hidden />}{eyebrow}</small>}
-        <h1>{title}{team && <span> · {team}</span>}</h1>
+        <h1 className="ui-title">{title}{team && <span> · {team}</span>}</h1>
         {text && <p className={brief ? 'ph-brief' : undefined}>{text}</p>}
       </div>
       {children}

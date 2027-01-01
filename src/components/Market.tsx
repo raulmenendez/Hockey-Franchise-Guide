@@ -1,4 +1,4 @@
-import { ArrowLeftRight, Search, UserPlus } from 'lucide-react';
+import { ArrowLeftRight, PenLine, Search, UserPlus } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { FREE_AGENT, POSITIONS, STRATEGIES, isFreeAgent, isMine, isRetired, levelLabel, teamLabel, type Franchise, type Player, type Position, ovrText } from '../types';
 import { evaluateTrade, playerValue, rankCandidates, type Fit } from '../market';
@@ -8,12 +8,14 @@ import { logChange } from '../log';
 import { notify } from '../notices';
 import TradeFromPhoto, { type PhotoOffer } from './TradeFromPhoto';
 import TeamSelect from './TeamSelect';
-import { myTeam, rivalTeams, type LeagueTeam } from '../league';
+import { myTeam, nickname, rivalTeams, type LeagueTeam } from '../league';
 import { t } from '../i18n';
 import Advisor, { Fold } from './Advisor';
 import FilterBar, { Pills } from './FilterBar';
 import Overlay, { CloseButton } from './Overlay';
 import PageHead from './PageHead';
+import { RosterBox, RosterChips, RosterHero, RosterMore, RosterRow, actStyle, longestWord } from './RosterArt';
+import { useTableTeam } from '../tableTeam';
 import { norm } from '../players';
 import { knowsContract } from '../season';
 import { seasonName } from '../schedule';
@@ -39,27 +41,29 @@ export function FreeAgents({ franchise, onChange, onSelect, onAdd }: Props) {
       <PageHead icon={UserPlus} eyebrow={`${t('Temporada')} ${seasonName(franchise.season)} · ${t('Tu liga')}`} title={t('Bolsa de agentes libres')} brief
         text={t('Jugadores sin equipo en tu liga: despedidos y agentes libres que aún no han firmado. Primero, los que más ayudan a tu equipo. Fíchalos con cualquier equipo.')} />
       <StrategyBar franchise={franchise} onChange={onChange} />
-      <FilterBar query={query} onQuery={setQuery} placeholder={t('Buscar jugador…')} team={null} chips={pos ? [{ label: pos, onRemove: () => setPos('') }] : []}
+      <FilterBar query={query} onQuery={setQuery} placeholder={t('Buscar jugador…')} team={null} chips={[]}
         count={shown.length === 1 ? t('1 agente libre') : t('{n} agentes libres', { n: shown.length })}>
-        <PosSelect value={pos} onChange={setPos} />
         <button onClick={() => onAdd(FREE_AGENT)}>+ {t('Añadir agente libre')}</button>
       </FilterBar>
-      <FitList key={`${pos}|${q}`} fits={shown} empty={fas.length ? t('Ningún agente libre con estos filtros.') : t('Añade los agentes libres que veas en el juego (a mano, por CSV o con una foto) y te digo cuáles encajan mejor.')}
-        action={(f) => <SignRow franchise={franchise} onSign={(team) => signPlayer(franchise, onChange, f.player, team)} />} onSelect={onSelect} />
+      {fas.length > 0 && <RosterChips value={pos} onPick={setPos} items={[{ id: '', label: t('Todos'), n: fas.length }, ...POSITIONS.map((p) => ({ id: p, label: p, n: atPosition(fas, p).length }))]} />}
+      <FitList key={`${pos}|${q}`} hero franchise={franchise} fits={shown} empty={fas.length ? t('Ningún agente libre con estos filtros.') : t('Añade los agentes libres que veas en el juego (a mano, por CSV o con una foto) y te digo cuáles encajan mejor.')}
+        action={(f) => <SignRow franchise={franchise} player={f.player} onSign={(team) => signPlayer(franchise, onChange, f.player, team)} />} onSelect={onSelect} />
     </>
   );
 }
 
-/** «Fichar» for your team, or for any other of your league. */
-function SignRow({ franchise, onSign }: { franchise: Franchise; onSign: (team?: string) => void }) {
-  const [team, setTeam] = useState('');
+/** Sign him for your team with one tap, or for the one you choose. */
+function SignRow({ franchise, player, onSign }: { franchise: Franchise; player: Player; onSign: (team?: string) => void }) {
+  const [other, setOther] = useState('');
+  const me = myTeam(franchise);
+  const team = other ? rivalTeams(franchise).find((x) => x.name === other) : me;
   return (
-    <div className="signrow">
-      <select value={team} onChange={(e) => setTeam(e.target.value)} aria-label={t('Elige equipo…')}>
-        <option value="">{myTeam(franchise)?.name ?? franchise.team} ({t('Mi equipo')})</option>
+    <div className="rt-sign" style={actStyle(team?.color)}>
+      <button type="button" onClick={() => onSign(other || undefined)}><PenLine size={15} aria-hidden />{team ? t('Fichar para los {team}', { team: nickname(team) }) : t('Fichar')}</button>
+      <select value={other} onChange={(e) => setOther(e.target.value)} aria-label={t('Equipo que ficha a {name}', { name: player.name })}>
+        <option value="">{t('Otro equipo…')}</option>
         {rivalTeams(franchise).map((x) => x.name).sort().map((x) => <option key={x}>{x}</option>)}
       </select>
-      <button className="primary" onClick={() => onSign(team || undefined)}>{t('Fichar')}</button>
     </div>
   );
 }
@@ -89,8 +93,8 @@ export function AdvisorTab({ franchise, onChange, onSelect, onAdd, open }: Props
             <PosSelect value={pos} onChange={setPos} />
             <button onClick={() => onAdd(rivalTeams(franchise)[0]?.name ?? 'Otro equipo')}>+ {t('Añadir jugador de otro equipo')}</button>
           </FilterBar>
-          <FitList key={`${pos}|${q}`} fits={shown} empty={t('Añade jugadores de otros equipos que te interesen y te los ordeno por encaje y por lo que costarían.')}
-            action={(f) => <button className="primary" onClick={() => ask(f.player)}>{t('Preparar este traspaso')}</button>} onSelect={onSelect} />
+          <FitList key={`${pos}|${q}`} franchise={franchise} fits={shown} empty={t('Añade jugadores de otros equipos que te interesen y te los ordeno por encaje y por lo que costarían.')}
+            action={(f) => <div className="rt-sign"><button type="button" onClick={() => ask(f.player)}>{t('Preparar este traspaso')}</button></div>} onSelect={onSelect} />
         </Fold>
         <button className="fold foldbtn" onClick={() => setTrading(true)}><ArrowLeftRight size={16} aria-hidden /><span>{t('Evaluar un traspaso tuyo')}</span>{give.length + get.length > 0 && <em>{t('a medias')}</em>}</button>
       </Advisor>
@@ -121,7 +125,7 @@ function StrategyBar({ franchise, onChange }: { franchise: Franchise; onChange: 
   const sum = teamSummary(franchise.players.filter(isMine));
   return (
     <div className="strategy">
-      <Pills className="big" label={t('Estrategia')} value={strategy} onChange={(s) => onChange({ ...franchise, strategy: s })} options={STRATEGIES.map((s) => [s.id, t(s.label)])} />
+      <Pills big label={t('Estrategia')} value={strategy} onChange={(s) => onChange({ ...franchise, strategy: s })} options={STRATEGIES.map((s) => [s.id, t(s.label)])} />
       <p className="muted">{[
         myTeam(franchise)?.name ?? franchise.team,
         sum.contracts && `${t('salarios')} ${sum.payroll.toFixed(0)} M$`,
@@ -133,30 +137,47 @@ function StrategyBar({ franchise, onChange }: { franchise: Franchise; onChange: 
 }
 
 const PAGE = 30;
-function FitList({ fits, empty, action, onSelect }: { fits: Fit[]; empty: string; action: (f: Fit) => JSX.Element; onSelect: (p: Player) => void }) {
+/** Players ranked by how much they help you: the first one in large (`hero`) and a row that unfolds for each of the others. */
+function FitList({ franchise, fits, empty, action, onSelect, hero }: { franchise: Franchise; fits: Fit[]; empty: string; action: (f: Fit) => JSX.Element; onSelect: (p: Player) => void; hero?: boolean }) {
   const [shown, setShown] = useState(PAGE);
+  const [open, setOpen] = useState('');
+  const art = useTableTeam(franchise);
   if (!fits.length) return <p className="muted">{empty}</p>;
-  return (
+  const abbrs = new Map(rivalTeams(franchise).map((x) => [x.name, x.abbr]));
+  // A free agent is nobody's: no team colours, and his position in place of a logo.
+  const slab = (p: Player) => {
+    const abbr = p.team && abbrs.get(p.team);
+    return { ...(abbr ? art(abbr) : { id: p.id, abbr: p.primaryPosition, color: '#3f4654', color2: '#8a93a5' }), name: p.name };
+  };
+  const facts = (p: Player) => [[p.primaryPosition, ...p.secondaryPositions].join('/'), t('{n} años', { n: p.age }), p.potential && `Pot ${p.potential}`].filter(Boolean).join(' · ');
+  const body = (f: Fit) => (
     <>
-    <ul className="fits">
-      {fits.slice(0, shown).map((f, i) => (
-        <li key={f.player.id} className={`card fit ${f.gain > 0 ? 'helps' : ''}`}>
-          <div className="fithead" onClick={() => onSelect(f.player)}>
-            <span className="rank">{i + 1}</span>
-            <span className="ovr big">{ovrText(f.player)}</span>
-            <div>
-              <strong>{f.player.name}</strong>
-              <div className="muted">{f.player.primaryPosition}{f.player.secondaryPositions.length ? `/${f.player.secondaryPositions.join('/')}` : ''} · {t('{n} años', { n: f.player.age })} · pot {f.player.potential ?? '–'} · {teamLabel(f.player)}</div>
-              <div className="muted">{knowsContract(f.player) ? `${f.cost.toFixed(1)} ${t('M$/año')}` : t('Contrato sin apuntar')}{f.player.contract.yearsLeft ? ` · ${t('{n} años', { n: f.player.contract.yearsLeft })}` : ''} · {t('valor')} {f.value.toFixed(0)}</div>
-            </div>
-          </div>
-          <ul className="reasons">{f.reasons.map((r, j) => <li key={r} className={f.tones[j]}>{r}</li>)}</ul>
-          <div className="row">{action(f)}</div>
-        </li>
-      ))}
-    </ul>
-    {fits.length > shown && <button className="more" onClick={() => setShown(shown + PAGE)}>{t('Ver más')}</button>}
+      <p className="rt-tip">{[
+        knowsContract(f.player) ? `${f.cost.toFixed(1)} ${t('M$/año')}${f.player.contract.yearsLeft ? ` · ${t('{n} años', { n: f.player.contract.yearsLeft })}` : ''}` : t('Contrato sin apuntar'), `${t('valor')} ${f.value.toFixed(0)}`,
+      ].join(' · ')}</p>
+      <ul className="rt-hints">{f.reasons.map((r, j) => <li key={r} className={f.tones[j] === 'pro' ? 'good' : f.tones[j] === 'con' ? 'bad' : ''}>{r}</li>)}</ul>
+      {action(f)}
+      <RosterMore label={t('Ver su ficha')} onClick={() => onSelect(f.player)} />
     </>
+  );
+  const best = hero ? fits[0] : undefined;
+  const rest = fits.slice(best ? 1 : 0, shown);
+  return (
+    <div className="rt-stack tight">
+      {best && (
+        <RosterHero key={best.player.id} team={slab(best.player)} big={ovrText(best.player)} kicker={`${t('El que más te ayuda')} · ${best.player.primaryPosition}`} name={best.player.name} longest={longestWord(best.player.name)} line={facts(best.player)}>{body(best)}</RosterHero>
+      )}
+      {rest.length > 0 && (
+        <RosterBox>
+          {rest.map((f) => (
+            <RosterRow key={f.player.id} team={slab(f.player)} line={facts(f.player)} openLine={f.player.team && !isFreeAgent(f.player) ? `${facts(f.player)} · ${teamLabel(f.player)}` : facts(f.player)} value={ovrText(f.player)}
+              gain={f.gain > 0 ? `+${f.gain.toFixed(0)}` : undefined} gainTitle={t('Lo que gana tu equipo en esa posición')}
+              open={open === f.player.id} onToggle={() => setOpen(open === f.player.id ? '' : f.player.id)}>{body(f)}</RosterRow>
+          ))}
+        </RosterBox>
+      )}
+      {fits.length > shown && <button className="more" onClick={() => setShown(shown + PAGE)}>{t('Ver más')}</button>}
+    </div>
   );
 }
 

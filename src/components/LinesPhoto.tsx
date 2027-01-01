@@ -115,8 +115,8 @@ function Review({ side: first, names, teams, lines, files, onSave, onClose }: Pr
       <div className="mn-head"><h2>{t('Líneas de la foto')}</h2><CloseButton onClick={onClose} /></div>
       {busy ? <p className="lp-busy" role="status"><Loader2 size={18} className="spin" aria-hidden />{t('Leyendo la foto…')} {Math.round(progress * 100)}%</p> : <>
         {note && <p className="sy-hint">{note}</p>}
-        <div className="segmented small" role="tablist">
-          {SIDES.map((s) => <button key={s} className={side === s ? 'on' : ''} role="tab" aria-selected={side === s} onClick={() => setSide(s)}>{names[s]} · {count(s)}</button>)}
+        <div className="ui-tabs sm" role="tablist">
+          {SIDES.map((s) => <button key={s} role="tab" aria-selected={side === s} onClick={() => setSide(s)}>{names[s]} · {count(s)}</button>)}
         </div>
         <p className="muted small-print">{t('{n} de {total} puestos leídos. Revísalos: los que dejes vacíos siguen como estaban.', { n: count(side), total })}</p>
         {(['forward', 'defense', 'goalie'] as const).map((kind) => (

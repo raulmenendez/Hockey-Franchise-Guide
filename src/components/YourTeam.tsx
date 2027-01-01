@@ -1,6 +1,6 @@
 import { useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { teamOvrs } from '../advisor';
-import { expectedGoal, goalText, rosterRank, verdictOf } from '../board';
+import { expectedGoal, rosterRank, verdictOf } from '../board';
 import { myOutcome } from '../history';
 import { t } from '../i18n';
 import { myTeam, nickname, teamByAbbr } from '../league';
@@ -10,10 +10,12 @@ import { OPENING_DAY, type Game, type Schedule } from '../schedule';
 import { seasonView } from '../seasonView';
 import { storylines } from '../storylines';
 import type { Franchise, Rec } from '../types';
-import { BoardCard, GoalPage, VerdictCard } from './Board';
-import { Item } from './LeagueStories';
+import { BoardCard, BoardWaits, GoalPage, VerdictCard } from './Board';
+import { StoryRow } from './LeagueStories';
+import { RosterBox, RosterHead, RosterNums } from './RosterArt';
 import { StorylineCards } from './Storylines';
-import TeamPlay, { PlayTiles } from './TeamPlay';
+import { useTableTeam } from '../tableTeam';
+import TeamPlay, { useTeamNums } from './TeamPlay';
 
 type Part = 'goal' | 'stories' | 'play';
 const PARTS: Part[] = ['goal', 'stories', 'play'];
@@ -42,40 +44,37 @@ export default function YourTeam({ franchise, schedule, rows, games, onChange, o
   // With a goal, the board already says how your team is doing; in the playoffs, the series do.
   const mine = useMemo(() => (franchise.goal || playoffs ? undefined : leagueStory(franchise, schedule, rows, ovrs).mine), [franchise, schedule, rows, ovrs, playoffs]);
   const me = myTeam(franchise);
+  const art = useTableTeam(franchise);
+  const nums = useTeamNums(franchise, games, me && rows?.[me.abbr]);
   if (!view || !me) return null;
 
   if (choosing) return <div className="ag-full yt" ref={top}><GoalPage view={view} ovrs={ovrs} onChange={onChange} onBack={() => setChoosing(false)} /></div>;
-  const tiles = <PlayTiles franchise={franchise} games={games} row={rows?.[me.abbr]} />;
   return (
     <div className="ag-full yt" ref={top}>
-      <div className="st-modes" role="tablist" aria-label={t('Tu equipo')}>
-        {PARTS.map((x) => <button key={x} role="tab" aria-selected={part === x} className={part === x ? 'on' : ''} onClick={() => setPart(x)}>{t(PART_LABEL[x])}</button>)}
+      <div className="ui-tabs" role="tablist" aria-label={t('Tu equipo')}>
+        {PARTS.map((x) => <button key={x} role="tab" aria-selected={part === x} onClick={() => setPart(x)}>{t(PART_LABEL[x])}</button>)}
       </div>
       {part === 'goal' && (
-        <>
-          {tiles}
-          <div className="ls">
-            {verdict ? <VerdictCard season={franchise.season} verdict={verdict} next={expectedGoal(rosterRank(franchise, ovrs))} /> : !playoffs && <BoardCard view={view} onGoal={() => setChoosing(true)} />}
-            {/* The games are over but not the season: the board waits to see how it ends. */}
-            {!verdict && playoffs && franchise.goal && (
-              <section className="st-card bd-card ls-mine">
-                <div className="bd-top"><h2 className="sectiontitle">{t('La directiva')}</h2><small>{t('Objetivo: {goal}', { goal: goalText(franchise.goal.id).short })}</small></div>
-                <h3>{t('El veredicto, cuando acabe tu temporada')}</h3>
-                <p>{t('Saldrá aquí en cuanto el cuadro de playoffs diga hasta dónde has llegado.')}</p>
-              </section>
+        <div className="rt-stack tight">
+          {verdict ? <VerdictCard season={franchise.season} team={art(me.abbr)} verdict={verdict} nums={nums} next={expectedGoal(rosterRank(franchise, ovrs))} />
+            : !playoffs ? <BoardCard view={view} nums={nums} onGoal={() => setChoosing(true)} />
+            : franchise.goal ? <BoardWaits view={view} goal={franchise.goal.id} nums={nums} />
+            : (
+              <>
+                {nums.length > 0 && <RosterBox><RosterNums items={nums} /></RosterBox>}
+                <p className="st-note">{t('Esta temporada la jugaste sin objetivo. Podrás elegir uno al empezar la próxima.')}</p>
+              </>
             )}
-            {playoffs && !franchise.goal && <p className="st-note">{t('Esta temporada la jugaste sin objetivo. Podrás elegir uno al empezar la próxima.')}</p>}
-            {mine && <section className="st-card"><h2 className="sectiontitle">{t('Cómo vas')}</h2><Item franchise={franchise} story={mine} /></section>}
-          </div>
-        </>
+          {mine && <><RosterHead title={t('Cómo vas')} /><RosterBox><ul><StoryRow franchise={franchise} story={mine} /></ul></RosterBox></>}
+        </div>
       )}
       {part === 'stories' && (
-        <div className="ls">
+        <div>
           <StorylineCards view={view} list={stories} over={playoffs} />
           {!stories.length && <p className="st-note">{playoffs ? t('Esta temporada no ha dejado ninguna trama.') : t('Aquí saldrán las tramas de tu temporada: rachas, traspasos y rivales que se te atragantan.')}</p>}
         </div>
       )}
-      {part === 'play' && <>{tiles}<TeamPlay franchise={franchise} games={games} onAdd={onAdd} /></>}
+      {part === 'play' && <TeamPlay franchise={franchise} games={games} nums={nums} onAdd={onAdd} />}
     </div>
   );
 }

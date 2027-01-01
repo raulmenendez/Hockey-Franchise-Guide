@@ -124,7 +124,7 @@ export default function Standings({ franchise, onChange, world, inHome = false, 
     <header className="pagehead hwhead st-head">
       <div>
         <small><Ic as={Trophy} />{t('Temporada')} {seasonName(franchise.season)}{inReal && ` · ${lastDay ? t('Hasta el {date}', { date: shortDate(lastDay) }) : t('Sin empezar')}`}</small>
-        <h1>{inReal ? t('Liga real') : t('Tu liga')}</h1>
+        <h1 className="ui-title">{inReal ? t('Liga real') : t('Tu liga')}</h1>
       </div>
       {tools}
     </header>
@@ -134,9 +134,9 @@ export default function Standings({ franchise, onChange, world, inHome = false, 
   if (realGame) return <RealGamePage franchise={franchise} schedule={schedule} game={realGame} onChange={onChange} onBack={() => setRealGame(null)} />;
 
   const modeTabs = (
-    <div className="st-modes" role="tablist">
+    <div className="ui-tabs sm" role="tablist">
       {(Object.keys(MODE_LABEL) as Mode[]).map((m) => (
-        <button key={m} role="tab" aria-selected={mode === m} className={mode === m ? 'on' : ''} onClick={() => setMode(m)}>
+        <button key={m} role="tab" aria-selected={mode === m} onClick={() => setMode(m)}>
           {t(MODE_LABEL[m])}
         </button>
       ))}
@@ -154,9 +154,9 @@ export default function Standings({ franchise, onChange, world, inHome = false, 
     <span className="nbadge"><span aria-hidden>{badgeText(fresh)}</span><span className="sr-only"> {fresh === 1 ? t('1 resultado nuevo') : t('{n} resultados nuevos', { n: fresh })}</span></span>
   );
   const tabBar = (
-    <SectionTabs active={`${world}-${tab}`}><div className="st-views" role="tablist">
+    <SectionTabs active={`${world}-${tab}`}><div className="ui-tabs" role="tablist">
       {tabs.map((v) => (
-        <button key={v} role="tab" aria-selected={tab === v} className={tab === v ? 'on' : ''} onClick={() => pickTab(v)}>
+        <button key={v} role="tab" aria-selected={tab === v} onClick={() => pickTab(v)}>
           {!inReal && v === 'results' ? t('Partidos del día') : t(TAB_LABEL[v])}{inReal && v === 'results' && tab !== 'results' && newBadge}
         </button>
       ))}
