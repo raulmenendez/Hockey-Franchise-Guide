@@ -84,6 +84,19 @@ let changeSaves: (c: Change) => void = () => {};
 /** Copies brought from the cloud (or removed because of it) on their way to localStorage, with their version. */
 const incoming = new WeakMap<Franchise, number>();
 const removing = new Map<string, number>();
+/** Copies the app touched up by itself, with the one each comes from. */
+const touchedUp = new WeakMap<Franchise, Franchise>();
+
+/**
+ * Call when the app changes a save without you doing anything (e.g. estimated overalls that follow the
+ * real season, which every device works out by itself). It is not a change of yours to upload: if it were,
+ * a device that had been closed would seem to have changed apart as soon as it opens, and instead of taking
+ * the newer copy of the account it would ask which one to keep.
+ */
+export function noteTouchUp(from: Franchise, to: Franchise) {
+  if (to !== from) touchedUp.set(to, from);
+  return to;
+}
 
 export function connectSaves(change: (c: Change) => void) {
   changeSaves = change;
@@ -100,7 +113,12 @@ export function noteSaves(list: Franchise[]) {
     if (cloudVersion !== undefined) meta.saves[id] = { version: cloudVersion };
     else { metaOf(id).dirty = true; schedulePush(id); }
   };
-  for (const f of list) if (before.get(f.id) !== f) mark(f.id, incoming.get(f));
+  for (const f of list) {
+    const old = before.get(f.id);
+    let source = f;
+    for (let from: Franchise | undefined; source !== old && (from = touchedUp.get(source)); ) source = from;
+    if (source !== old) mark(f.id, incoming.get(source));
+  }
   for (const id of before.keys()) if (!local.has(id)) { mark(id, removing.get(id)); removing.delete(id); }
   if (changed) saveMeta();
 }

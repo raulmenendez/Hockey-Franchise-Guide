@@ -15,7 +15,7 @@ import { fillOveralls, loadRosters, rosterPlayers } from './rosters';
 import { t, tx, usePrefs } from './i18n';
 import { QuickPrefs } from './components/Preferences';
 import { ChooseSaveDialog, CloudConflictDialog, CloudSyncPanel } from './components/CloudSync';
-import { connectSaves, noteSaves, useCloudSync } from './cloud/sync';
+import { connectSaves, noteSaves, noteTouchUp, useCloudSync } from './cloud/sync';
 import { notify } from './notices';
 
 export default function App() {
@@ -75,7 +75,7 @@ export default function App() {
   useEffect(() => {
     if (!currentId) return;
     loadRosters().then((file) => {
-      if (file) setFranchises((l) => l.map((x) => (x.id === currentId ? fillOveralls(x, file) : x)));
+      if (file) setFranchises((l) => l.map((x) => (x.id === currentId ? noteTouchUp(x, fillOveralls(x, file)) : x)));
     });
   }, [currentId]);
 
