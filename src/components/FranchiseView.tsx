@@ -12,8 +12,8 @@ import { isFirstSeason } from '../season';
 import { useNewRumors } from '../hooks/useNewRumors';
 import { hasLiveRumors } from '../rumors';
 import { inRealSeason, indexMoves, loadMoves, type MovesFile, type MovesSection } from '../moves';
-import { OPENING_DAY, loadSchedule, seasonName, shortDate, type Schedule } from '../schedule';
-import { ownCalendar, useSchedule } from '../mySchedule';
+import { OPENING_DAY, seasonName, shortDate } from '../schedule';
+import { useSchedule } from '../mySchedule';
 import { newResults, useRealSeen } from '../realNews';
 import { navBadges, pendingMoves, type NavBadge } from '../badges';
 import { notify } from '../notices';
@@ -91,21 +91,21 @@ export default function FranchiseView({ franchise, onChange, saves, onOpenSave, 
 
   // Badges, as in the basketball app: real moves due by the day of the save and what is new in the real league
   const day = franchise.currentDate ?? OPENING_DAY;
-  const [real, setReal] = useState<{ moves: MovesFile | null; schedule: Schedule } | null>(null);
+  const [movesFile, setMovesFile] = useState<MovesFile | null>(null);
   useEffect(() => {
     let on = true;
-    // From the second season on there are no real results to announce.
-    const own = ownCalendar(franchise);
-    Promise.all([loadMoves(), own ? {} : loadSchedule()]).then(([moves, schedule]) => on && setReal({ moves, schedule }));
+    loadMoves().then((file) => on && setMovesFile(file));
     return () => { on = false; };
   }, [franchise.season]);
   // From the second season on everything is new: no real moves to copy, so no tasks, badges or notices about them.
   const follows = inRealSeason(franchise);
-  const moves = useMemo(() => (follows && real?.moves?.moves) || [], [real, follows]);
+  const moves = useMemo(() => (follows && movesFile?.moves) || [], [movesFile, follows]);
   const index = useMemo(() => indexMoves(franchise, moves), [franchise, moves]);
   const pending = useMemo(() => pendingMoves(franchise, moves, index, day), [franchise, moves, index, day]);
   const seen = useRealSeen(franchise.id);
-  const results = useMemo(() => (real ? newResults(real.schedule, day, seen) : 0), [real, day, seen]);
+  // Your own calendar, from the second season on, has no real results to announce.
+  const calendar = useSchedule(franchise);
+  const results = useMemo(() => (calendar ? newResults(calendar, seen) : 0), [calendar, seen]);
   const rumors = useNewRumors(hasLiveRumors(franchise));
   // Opens Traspasos or Fichajes on what a notice is about (n remounts it there); any other way in starts it as usual.
   const [request, setRequest] = useState<{ view: MovesView; n: number; search?: string }>({ view: 'done', n: 0 });
@@ -131,11 +131,10 @@ export default function FranchiseView({ franchise, onChange, saves, onOpenSave, 
 
   // Your team and how it is doing, for the header
   const me = myTeam(franchise);
-  const calendar = useSchedule(franchise);
   const line = useMemo(() => teamLine(franchise, (me && calendar?.[me.abbr]) || []), [franchise, calendar, me?.abbr]);
   const [savesOpen, setSavesOpen] = useState(false);
 
-  const agendaEl = <Agenda franchise={franchise} onChange={onChange} mode={home} onModeChange={setHome} shown={shown} onShow={showDay} onAdvance={advance} onOpenCalendar={openCalendar} weekAbove={wide && tab === 'league'} wide={wide} goTo={go} onOpenBracket={openBracket} pending={follows && real?.moves ? pending : null} file={follows ? real?.moves ?? null : null} moveIndex={index} onOpenMoves={(section, pendingOnly) => openMoves(section, pendingOnly ? 'pending' : 'done')} onEvaluateTrade={() => openMoves('trades', 'trade')} onOpenAdvisor={() => openMoves('trades', 'advisor')} onOpenReal={() => go('standings')} realBadge={badges.standings} onOpenGameDay={(key) => { go('gameday'); setFocusGame(key); }} />;
+  const agendaEl = <Agenda franchise={franchise} onChange={onChange} mode={home} onModeChange={setHome} shown={shown} onShow={showDay} onAdvance={advance} onOpenCalendar={openCalendar} weekAbove={wide && tab === 'league'} wide={wide} goTo={go} onOpenBracket={openBracket} pending={follows && movesFile ? pending : null} file={follows ? movesFile ?? null : null} moveIndex={index} onOpenMoves={(section, pendingOnly) => openMoves(section, pendingOnly ? 'pending' : 'done')} onEvaluateTrade={() => openMoves('trades', 'trade')} onOpenAdvisor={() => openMoves('trades', 'advisor')} onOpenReal={() => go('standings')} realBadge={badges.standings} onOpenGameDay={(key) => { go('gameday'); setFocusGame(key); }} />;
 
   const navBtn = ({ id, short, icon }: (typeof BOTTOM)[number]) => (
     <NavBtn key={id} icon={icon!} label={short()} on={tab === id} onClick={() => go(id)} badge={badges[id]} />
@@ -146,7 +145,7 @@ export default function FranchiseView({ franchise, onChange, saves, onOpenSave, 
       <Header line={line} savesOpen={savesOpen} onSavesOpen={setSavesOpen} franchise={franchise} onChange={onChange} saves={saves} onOpenSave={onOpenSave} onBack={onBack} onDelete={onDelete} wide={wide} tab={tab} go={go} sections={SECTIONS.filter((x) => x.id !== 'standings' || first)} badges={badges}
         strip={reality ? <RealityStripMeter r={reality} /> : !follows && <span className="muted">{t('Desde la segunda temporada, tu liga sigue su propio camino.')}</span>}
         stripSide={reality && <RealityGapsButton r={reality} onOpen={() => setGapsOpen(true)} />}
-        hero={wide && tab === 'league' && me && <TeamHero key={me.id} team={me} line={line} season={seasonName(franchise.season)} onSeason={() => setSavesOpen(true)}>{calendar && <SaveWeek franchise={franchise} schedule={calendar} shown={shown} onShow={showDay} onOpenCalendar={openCalendar} onOpenBracket={openBracket} file={follows ? real?.moves ?? null : null} moveIndex={index} />}</TeamHero>} />
+        hero={wide && tab === 'league' && me && <TeamHero key={me.id} team={me} line={line} season={seasonName(franchise.season)} onSeason={() => setSavesOpen(true)}>{calendar && <SaveWeek franchise={franchise} schedule={calendar} shown={shown} onShow={showDay} onOpenCalendar={openCalendar} onOpenBracket={openBracket} file={follows ? movesFile : null} moveIndex={index} />}</TeamHero>} />
       <div className="shell">
         <main className={`content ${wide ? '' : 'withnav'}`}>
           {tab === 'agenda' && !wide && <div className="agenda hw">{agendaEl}</div>}

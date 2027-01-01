@@ -3,7 +3,7 @@ import type { Franchise, Rec, Score } from '../types';
 import { scoreText } from '../gameday';
 import { myTeam, nickname, teamByAbbr } from '../league';
 import { leagueGames, leagueKey, leagueResult } from '../leagueResults';
-import { fixturesOn, gameDays, gamesOn, realLines, type Fixture, type RealGame } from '../realLeague';
+import { fixturesOn, gameDays, gamesOn, realLines, resultDays, type Fixture, type RealGame } from '../realLeague';
 import { OPENING_DAY, addDays, gameKey, longDate, monthName, wlo, type Record3, type Schedule } from '../schedule';
 import { useTableTeam } from '../tableTeam';
 import { t } from '../i18n';
@@ -48,16 +48,21 @@ function WeekStrip({ days, day, onPick, isPlayed, count }: {
 
 const nameOf = (f: Franchise, abbr: string) => { const tm = teamByAbbr(f, abbr); return tm ? nickname(tm) : abbr; };
 
-/** Real games of a day: the results up to the day of your save and, from then on, the games still to play. */
-export function RealResults({ franchise, schedule, today, lastDay, records, startDay, onOpen }: {
-  franchise: Franchise; schedule: Schedule; /** Day your save is on */ today: string; /** Last day with results before it */ lastDay: string | null; records: Rows;
+/**
+ * Real games of a day, played or still to play, as in the basketball app: every real result there is, also those after
+ * the day of your save. It opens on the last ones before that day or, with results you have not seen, on the newest.
+ */
+export function RealResults({ franchise, schedule, fresh, lastDay, records, startDay, onOpen }: {
+  franchise: Franchise; schedule: Schedule; /** There are results you have not seen */ fresh: boolean; /** Last day with results before the one of your save */ lastDay: string | null; records: Rows;
   /** Day to come back to after looking at one of its games */ startDay?: string; onOpen: (g: RealGame) => void;
 }) {
   const me = myTeam(franchise)?.abbr;
   const team = useTableTeam(franchise);
   const days = useMemo(() => gameDays(schedule), [schedule]);
+  const playedDays = useMemo(() => resultDays(schedule), [schedule]);
   const home = lastDay ?? days[0];
-  const [day, setDay] = useState(startDay ?? home);
+  const latest = playedDays[playedDays.length - 1];
+  const [day, setDay] = useState(startDay ?? (fresh && latest ? latest : home));
   // A new day in your save shows its last results.
   const [base, setBase] = useState(home);
   if (base !== home) { setBase(home); setDay(home); }
@@ -66,15 +71,14 @@ export function RealResults({ franchise, schedule, today, lastDay, records, star
   if (!day) return <p className="muted">{t('No hay partidos.')}</p>;
   const isMine = (g: Fixture) => g.away === me || g.home === me;
   const mineFirst = <T extends Fixture>(list: T[]) => list.sort((a, b) => Number(isMine(b)) - Number(isMine(a)));
-  const past = day < today;
-  const results = past ? mineFirst(gamesOn(schedule, day)) : [];
-  const pending = mineFirst(fixturesOn(schedule, day).filter((g) => !past || !g.played));
+  const results = mineFirst(gamesOn(schedule, day));
+  const pending = mineFirst(fixturesOn(schedule, day).filter((g) => !g.played));
   const n = results.length + pending.length;
   return (
     <>
-      <WeekStrip days={days} day={day} onPick={setDay} isPlayed={(d) => d < today} count={(d) => fixturesOn(schedule, d).length} />
-      <ResultsDay title={longDate(day)} note={`${n === 1 ? t('1 partido') : t('{n} partidos', { n })}${past ? '' : ` · ${t('por jugar')}`}`}
-        back={day !== home ? { label: lastDay ? t('Últimos resultados') : t('Volver a tu día'), go: () => setDay(home) } : undefined} />
+      <WeekStrip days={days} day={day} onPick={setDay} isPlayed={(d) => playedDays.includes(d)} count={(d) => fixturesOn(schedule, d).length} />
+      <ResultsDay title={longDate(day)} note={`${n === 1 ? t('1 partido') : t('{n} partidos', { n })}${results.length ? '' : ` · ${t('por jugar')}`}`}
+        back={day !== home ? { label: lastDay && day < home ? t('Últimos resultados') : t('Volver a tu día'), go: () => setDay(home) } : undefined} />
       <ResultsGrid>
         {results.map((g) => <ResultCard key={leagueKey(g)} franchise={franchise} g={g} mine={isMine(g)} lines={dayLines} onOpen={() => onOpen(g)} />)}
         {pending.map((g) => <ResultTile key={leagueKey(g)} away={{ team: team(g.away), record: records[g.away]?.join('-') }} home={{ team: team(g.home), record: records[g.home]?.join('-') }} me={me} />)}
