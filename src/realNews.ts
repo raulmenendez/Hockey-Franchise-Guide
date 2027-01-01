@@ -5,13 +5,13 @@ import { realResult, type Schedule } from './schedule';
 import type { Franchise } from './types';
 
 /**
- * News of the real league since your last look at Clasificación, as in the basketball app. The real
- * season advances with the day of your save, so what is new are the results between both days.
+ * News of the real league since your last look at Clasificación, as in the basketball app: the real
+ * results that have come in since then, whatever day your save is on, and the teams that changed places.
  * What you last saw is kept on this device, per save.
  */
 export interface RealSeen {
-  /** Day your save was on: you had seen the results before it */
-  day: string;
+  /** Real games with a result when you last looked. Missing in what older versions stored */
+  played?: number;
   /** Place of each team in its conference then */
   places: Record<string, number>;
 }
@@ -55,11 +55,18 @@ export function leaguePlaces(f: Franchise, s: Schedule, day: string): Record<str
   return out;
 }
 
-/** Real results you have not seen, each game once. The first time, only the last day with games counts. */
-export function newResults(s: Schedule, day: string, seen: RealSeen | null): number {
-  const played = Object.values(s).flatMap((games) => games.filter((g) => !g.away && g.date < day && realResult(g)).map((g) => g.date));
-  const from = seen?.day ?? played.reduce((a, b) => (b > a ? b : a), '');
-  return played.filter((d) => d >= from).length;
+/** Day of every real game with a result, each game once. */
+const playedDays = (s: Schedule) => Object.values(s).flatMap((games) => games.filter((g) => !g.away && realResult(g)).map((g) => g.date));
+
+/** How many real games have a result. */
+export const playedCount = (s: Schedule) => playedDays(s).length;
+
+/** Real results that have come in since you last looked. The first time, only the last day with games counts. */
+export function newResults(s: Schedule, seen: RealSeen | null): number {
+  const days = playedDays(s);
+  if (seen?.played !== undefined) return Math.max(0, days.length - seen.played);
+  const last = days.reduce((a, b) => (b > a ? b : a), '');
+  return days.filter((d) => d === last).length;
 }
 
 /** Teams whose place in their conference changed since `seen`: positive = places up. */

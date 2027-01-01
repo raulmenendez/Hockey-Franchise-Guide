@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { myTeam } from './league';
+import { LIVE_RESULTS_EVENT, refreshLiveResults } from './liveResults';
 import { GAMES, SEASON, addDays, keyDates, loadSchedule, type Game, type Schedule } from './schedule';
 import type { Franchise } from './types';
 
@@ -32,8 +33,20 @@ export function useSchedule(f: Franchise): Schedule | null {
   useEffect(() => {
     if (own) return;
     let on = true;
-    loadSchedule().then((s) => on && setReal(s));
-    return () => { on = false; };
+    const load = () => { loadSchedule().then((s) => on && setReal(s)); };
+    load();
+    // Real results newer than the app arrive on their own, now and when it comes back to the foreground.
+    window.addEventListener(LIVE_RESULTS_EVENT, load);
+    const check = () => { if (document.visibilityState === 'visible') void refreshLiveResults(); };
+    check();
+    document.addEventListener('visibilitychange', check);
+    const timer = setInterval(check, 30 * 60 * 1000);
+    return () => {
+      on = false;
+      window.removeEventListener(LIVE_RESULTS_EVENT, load);
+      document.removeEventListener('visibilitychange', check);
+      clearInterval(timer);
+    };
   }, [own]);
   const mine = useMemo(() => scheduleOf(f), [f.schedule, f.myTeamId, f.teams]); // eslint-disable-line react-hooks/exhaustive-deps
   return own ? mine : real;

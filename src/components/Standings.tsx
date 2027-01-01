@@ -16,7 +16,7 @@ import { useLeagueLogo } from '../leagueLogo';
 import SyncPhotos from './SyncPhotos';
 import StandingsEditor from './StandingsEditor';
 import { compareWithReal, saveRows, type RealCompare } from '../saveStandings';
-import { leaguePlaces, markRealSeen, newResults, placeChanges, readRealSeen } from '../realNews';
+import { leaguePlaces, markRealSeen, newResults, placeChanges, playedCount, readRealSeen } from '../realNews';
 import { badgeText } from '../badges';
 import { isFirstSeason } from '../season';
 import { linesOf, playoffsStart } from '../playoffs';
@@ -96,8 +96,8 @@ export default function Standings({ franchise, onChange, world, inHome = false, 
   // but the strip, the counter and the arrows stay for this visit.
   const [seenBefore] = useState(() => readRealSeen(franchise.id));
   const places = useMemo(() => (schedule ? leaguePlaces(franchise, schedule, day) : {}), [franchise.teams, schedule, day]);
-  useEffect(() => { if (schedule && inReal) markRealSeen(franchise.id, { day, places }); }, [franchise.id, schedule, day, places, inReal]);
-  const fresh = useMemo(() => (schedule ? newResults(schedule, day, seenBefore) : 0), [schedule, day, seenBefore]);
+  useEffect(() => { if (schedule && inReal) markRealSeen(franchise.id, { played: playedCount(schedule), places }); }, [franchise.id, schedule, places, inReal]);
+  const fresh = useMemo(() => (schedule ? newResults(schedule, seenBefore) : 0), [schedule, seenBefore]);
   const changes = useMemo(() => placeChanges(places, seenBefore), [places, seenBefore]);
 
   // Both power rankings, each showing the place in the other one.
@@ -162,9 +162,11 @@ export default function Standings({ franchise, onChange, world, inHome = false, 
       ))}
     </div>{underBand && tools}</SectionTabs>
   );
+  // The results are all there are; the standings stop at the day of your save.
+  const upTo = inReal && tab === 'results' ? resultDays(schedule).pop() : lastDay;
   const source = first && (tab === 'table' || tab === 'results') && (
     <p className="st-note">
-      {lastDay ? t('Liga real hasta el {date}', { date: longDate(lastDay) }) : t('La temporada real aún no ha empezado en tu día.')}
+      {upTo ? t('Liga real hasta el {date}', { date: longDate(upTo) }) : t('La temporada real aún no ha empezado en tu día.')}
       {' · '}{t('Fuente: Wikipedia')}
     </p>
   );
@@ -191,7 +193,7 @@ export default function Standings({ franchise, onChange, world, inHome = false, 
         )}
         {tab === 'results' && inReal && (
           <section className="st-card">
-            <RealResults franchise={franchise} schedule={schedule} today={day} lastDay={lastDay} records={Object.fromEntries(lines.map((r) => [r.abbr, [r.w, r.l, r.otl] as Rec]))} startDay={lastOpened?.date} onOpen={openGame} />
+            <RealResults franchise={franchise} schedule={schedule} fresh={fresh > 0} lastDay={lastDay} records={Object.fromEntries(lines.map((r) => [r.abbr, [r.w, r.l, r.otl] as Rec]))} startDay={lastOpened?.date} onOpen={openGame} />
           </section>
         )}
         {inHome && tools}
