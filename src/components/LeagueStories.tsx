@@ -1,5 +1,5 @@
 import { ArrowDown, ArrowUp, ChevronDown } from 'lucide-react';
-import { useMemo, useState, type CSSProperties } from 'react';
+import { Fragment, useMemo, useState } from 'react';
 import { MIN_GAMES } from '../headline';
 import { t } from '../i18n';
 import { myTeam, nickname, teamByAbbr } from '../league';
@@ -9,11 +9,11 @@ import { ownCalendar } from '../mySchedule';
 import { myPlayoffs } from '../myPlayoffs';
 import { playoffPage } from '../seriesStory';
 import { shortDate, type Schedule } from '../schedule';
-import { teamTheme } from '../teamTheme';
+import { useTableTeam } from '../tableTeam';
 import type { Franchise, Rec } from '../types';
 import DivisionTracks from './DivisionTracks';
 import LeagueLeaders from './LeagueLeaders';
-import TeamBadge from './TeamBadge';
+import { RosterBars, RosterBox, RosterHead, RosterHero, RosterMore, RosterPlayer, crestOf } from './RosterArt';
 
 /** Races shown before unfolding the rest. */
 const RACES = 2;
@@ -26,6 +26,7 @@ export default function LeagueStories({ franchise, schedule, rows, ovrs, onPower
 }) {
   const page = useMemo(() => leagueStory(franchise, schedule, rows, ovrs), [franchise, schedule, rows, ovrs]);
   const [open, setOpen] = useState(false);
+  const art = useTableTeam(franchise);
   const { lead, more, power, races, since, missing } = page;
   const date = franchise.saveStandings?.date;
   const me = myTeam(franchise)?.abbr;
@@ -44,10 +45,10 @@ export default function LeagueStories({ franchise, schedule, rows, ovrs, onPower
   ].filter(Boolean) : [];
   // In the playoffs the news are the series: the standings are already closed.
   if (series) return (
-    <div className="ls">
+    <div className="rt-stack tight">
       {series.lead && <Lead franchise={franchise} story={series.lead} label={t('Los playoffs')} />}
-      {series.next && <section className="st-card ls-mine"><h2 className="sectiontitle">{t('Lo que viene')}</h2><Item franchise={franchise} story={series.next} teams={series.next.teams} /></section>}
-      {series.more.length > 0 && <section className="st-card"><h2 className="sectiontitle">{series.lead?.abbr === me ? t('Las otras series') : t('Más historias')}</h2>{series.more.map((s) => <Item key={s.abbr} franchise={franchise} story={s} />)}</section>}
+      {series.next && <><RosterHead title={t('Lo que viene')} /><RosterBox><ul><StoryRow franchise={franchise} story={series.next} teams={series.next.teams} /></ul></RosterBox></>}
+      {series.more.length > 0 && <><RosterHead title={series.lead?.abbr === me ? t('Las otras series') : t('Más historias')} /><RosterBox><ul>{series.more.map((s) => <StoryRow key={s.abbr} franchise={franchise} story={s} />)}</ul></RosterBox></>}
       <LeagueLeaders franchise={franchise} />
       {page.tracks.length > 0 && <DivisionTracks franchise={franchise} tracks={page.tracks} me={me} />}
       <p className="st-note">{[
@@ -57,45 +58,34 @@ export default function LeagueStories({ franchise, schedule, rows, ovrs, onPower
     </div>
   );
   return (
-    <div className="ls">
+    <div className="rt-stack tight">
       {!rows && (
-        <section className="st-card st-empty">
-          <h2>{t('Tu liga aún no tiene historias')}</h2>
-          <p>{t('Lee una foto de la clasificación de tu partida y aquí verás qué equipos sorprenden, cuáles se hunden y quién pelea por los playoffs.')}</p>
-        </section>
+        <RosterBox><div className="rt-body">
+          <h2 className="rt-title">{t('Tu liga aún no tiene historias')}</h2>
+          <p className="rt-text">{t('Lee una foto de la clasificación de tu partida y aquí verás qué equipos sorprenden, cuáles se hunden y quién pelea por los playoffs.')}</p>
+        </div></RosterBox>
       )}
       {lead && <Lead franchise={franchise} story={lead} />}
-      {more.length > 0 && (
-        <section className="st-card"><h2 className="sectiontitle">{t('Más historias')}</h2>{more.map((s) => <Item key={s.abbr} franchise={franchise} story={s} />)}</section>
-      )}
+      {more.length > 0 && <><RosterHead title={t('Más historias')} /><RosterBox><ul>{more.map((s) => <StoryRow key={s.abbr} franchise={franchise} story={s} />)}</ul></RosterBox></>}
       {power.length > 0 && (
-        <section className="st-card">
-          <h2 className="sectiontitle">{t('Los más fuertes')}</h2>
-          <ol className="ls-power">
-            {power.map((r) => {
-              const team = teamByAbbr(franchise, r.abbr);
-              return (
-                <li key={r.abbr} className={r.abbr === me ? 'me' : ''}>
-                  <strong>{r.place}</strong><TeamBadge team={team} size="sm" />
-                  <div><b>{team ? nickname(team) : r.abbr}</b><small>{r.why}</small></div>
-                  <Move move={r.move} />
-                </li>
-              );
-            })}
-          </ol>
-          <button className="st-fold" onClick={onPower}>{t('Ver el power ranking entero')}</button>
-        </section>
+        <>
+          <RosterHead title={t('Los más fuertes')} />
+          <RosterBox>
+            <ol>{power.map((r) => <RosterPlayer key={r.abbr} team={art(r.abbr)} num={crestOf(art(r.abbr))} name={art(r.abbr).name} sub={r.why} value={<span className="ls-place"><Move move={r.move} />{r.place}</span>} />)}</ol>
+            <RosterMore label={t('Ver el power ranking entero')} onClick={onPower} />
+          </RosterBox>
+        </>
       )}
       {races.length > 0 && (
-        <section className="st-card">
-          <h2 className="sectiontitle">{t('Las carreras')}</h2>
-          <div className="ls-races">{(open ? races : races.slice(0, RACES)).map((r) => <RaceRows key={r.id} franchise={franchise} race={r} me={me} />)}</div>
+        <>
+          <RosterHead title={t('Las carreras')} />
+          <div className="ls-races">{(open ? races : races.slice(0, RACES)).map((r) => <RaceRows key={r.id} franchise={franchise} race={r} />)}</div>
           {races.length > RACES && (
-            <button className={`st-fold ${open ? 'open' : ''}`} aria-expanded={open} onClick={() => setOpen(!open)}>
+            <button className={`rt-more ${open ? 'open' : ''}`} aria-expanded={open} onClick={() => setOpen(!open)}>
               {open ? t('Ver solo las más igualadas') : t('Ver las otras carreras')}<ChevronDown size={16} aria-hidden />
             </button>
           )}
-        </section>
+        </>
       )}
       <LeagueLeaders franchise={franchise} />
       {page.tracks.length > 0 && <DivisionTracks franchise={franchise} tracks={page.tracks} me={me} />}
@@ -104,31 +94,20 @@ export default function LeagueStories({ franchise, schedule, rows, ovrs, onPower
   );
 }
 
+/** The story that matters most, in the colours of its team. */
 function Lead({ franchise, story, label }: { franchise: Franchise; story: Story; label?: string }) {
-  const team = teamByAbbr(franchise, story.abbr);
-  const theme = teamTheme(team?.color ?? '#0b1f3a', team?.color2 ?? '#c8102e');
-  const max = Math.max(1, ...(story.versus ?? []));
+  const team = useTableTeam(franchise)(story.abbr);
   return (
-    <article className="ls-lead" style={{ '--c': theme['--team-bg'], '--c2': theme['--team-accent'] } as CSSProperties}>
-      <header><div><TeamBadge team={team} size="sm" /><small>{label ?? t('La historia de la semana')}</small></div><h2>{story.title}</h2></header>
-      <div className="ls-body">
-        <p>{story.text}</p>
-        {story.versus && (
-          <dl>
-            {story.versus.map((n, i) => (
-              <div key={i}><dt>{i ? t('Vida real') : t('Tu partida')}</dt><i className={i ? '' : 'mine'} aria-hidden><span style={{ width: `${(n / max) * 100}%` }} /></i><dd>{t('{n} pts', { n })}</dd></div>
-            ))}
-          </dl>
-        )}
-      </div>
-    </article>
+    <RosterHero team={team} kicker={label ?? t('La historia de la semana')} name={story.title}>
+      <p className="rt-text">{story.text}</p>
+      {story.versus && <RosterBars team={team} items={story.versus.map((n, i) => ({ label: i ? t('Vida real') : t('Tu partida'), n, text: t('{n} pts', { n }) }))} />}
+    </RosterHero>
   );
 }
 
-export function Item({ franchise, story, teams = [story.abbr] }: { franchise: Franchise; story: Story; teams?: string[] }) {
-  return (
-    <div className="ls-item"><div className="ls-crests">{teams.map((abbr) => <TeamBadge key={abbr} team={teamByAbbr(franchise, abbr)} size="sm" />)}</div><div><h3>{story.title}</h3>{story.text && <p>{story.text}</p>}</div></div>
-  );
+export function StoryRow({ franchise, story, teams = [story.abbr] }: { franchise: Franchise; story: Story; teams?: string[] }) {
+  const art = useTableTeam(franchise);
+  return <RosterPlayer say team={art(teams[0])} num={teams.map((abbr) => <Fragment key={abbr}>{crestOf(art(abbr))}</Fragment>)} name={story.title} sub={story.text} />;
 }
 
 function Move({ move }: { move: PowerRow['move'] }) {
@@ -140,25 +119,21 @@ function Move({ move }: { move: PowerRow['move'] }) {
   return <span className={`placetag ${move > 0 ? 'up' : 'down'}`} title={label}><Icon size={12} strokeWidth={3} aria-hidden /><span aria-hidden>{n}</span><span className="sr-only">{label}</span></span>;
 }
 
-function RaceRows({ franchise, race, me }: { franchise: Franchise; race: Race; me?: string }) {
+function RaceRows({ franchise, race }: { franchise: Franchise; race: Race }) {
+  const art = useTableTeam(franchise);
   const max = Math.max(1, ...race.rows.map((r) => r.pts));
   const firstOut = race.rows.findIndex((r) => r.out);
   return (
-    <div className="ls-race">
-      <h3>{race.title}</h3>
-      <small>{race.text}</small>
-      <ul>
-        {race.rows.map((r, i) => {
-          const team = teamByAbbr(franchise, r.abbr);
-          return (
-            <li key={r.abbr} className={`${r.out ? 'out' : ''} ${r.abbr === me ? 'me' : ''}`}>
-              {i === firstOut && <span className="ls-cut">{t('Fuera de los playoffs')}</span>}
-              <TeamBadge team={team} size="sm" /><span className="ls-name">{team ? nickname(team) : r.abbr}</span>
-              <i aria-hidden><span style={{ width: `${(r.pts / max) * 100}%` }} /></i><b>{r.pts}</b>
-            </li>
-          );
-        })}
+    <RosterBox>
+      <div className="rt-top wraps block"><h3>{race.title}</h3>{race.text}</div>
+      <ul className="ls-rows">
+        {race.rows.map((r, i) => (
+          <Fragment key={r.abbr}>
+            {i === firstOut && <li className="rt-cut">{t('Fuera de los playoffs')}</li>}
+            <RosterPlayer team={art(r.abbr)} num={crestOf(art(r.abbr))} name={art(r.abbr).name} bar={r.pts / max} dim={r.out} value={r.pts} />
+          </Fragment>
+        ))}
       </ul>
-    </div>
+    </RosterBox>
   );
 }

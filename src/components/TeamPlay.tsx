@@ -4,6 +4,9 @@ import { wlo, type Game, type Record3 } from '../schedule';
 import { playAdvice, playedGames, recordOf, type PlayAdvice } from '../teamPlay';
 import type { Franchise, Rec } from '../types';
 import { t, tx } from '../i18n';
+import { myTeam } from '../league';
+import { useTableTeam } from '../tableTeam';
+import { RosterBox, RosterHead, RosterHero, RosterNums, actStyle } from './RosterArt';
 
 interface Text { good?: true; title: string; groups: [string, string]; todo: string }
 
@@ -37,53 +40,58 @@ const Split = ({ label, rec }: { label: string; rec: Record3 }) => (
 
 const useGames = (f: Franchise, games: Game[]) => useMemo(() => playedGames(f, games), [f.results, f.gameStats, games]);
 
-/** Your record: whole, at home, away and lately. `row`: your team in your standings. */
-export function PlayTiles({ franchise, games, row }: { franchise: Franchise; games: Game[]; row?: Rec }) {
+/** Your record: whole, at home, away and lately; nothing without games. `row`: your team in your standings. */
+export function useTeamNums(franchise: Franchise, games: Game[], row?: Rec): [value: string, label: string][] {
   const list = useGames(franchise, games);
-  const total = recordOf(list);
+  if (!list.length) return [];
   const home = list.filter((g) => g.away === false), away = list.filter((g) => g.away);
-  const tiles: [string, string][] = [
-    [row?.some((n) => n > 0) ? row.join('-') : wlo(total), t('Balance')],
+  return [
+    [row?.some((n) => n > 0) ? row.join('-') : wlo(recordOf(list)), t('Balance')],
     ...(home.length + away.length ? [[wlo(recordOf(home)), t('En casa')], [wlo(recordOf(away)), t('Fuera')]] as [string, string][] : []),
     [wlo(recordOf(list.slice(-10))), t('Últimos 10')],
   ];
-  if (!list.length) return null;
-  return <div className="tp-tiles">{tiles.map(([value, label]) => <div key={label}><b>{value}</b><small>{label}</small></div>)}</div>;
 }
 
 /** Agenda → Tu equipo → Tu juego: what repeats itself in the games of your save, and what to try. */
-export default function TeamPlay({ franchise, games, onAdd }: { franchise: Franchise; games: Game[]; onAdd: () => void }) {
+export default function TeamPlay({ franchise, games, nums, onAdd }: { franchise: Franchise; games: Game[]; nums: [string, string][]; onAdd: () => void }) {
   const list = useGames(franchise, games);
-  const advice = useMemo(() => playAdvice(list), [list]);
+  const team = useTableTeam(franchise)(myTeam(franchise)?.abbr ?? '');
+  const [first, ...rest] = useMemo(() => playAdvice(list).map((a) => ({ a, x: adviceText(a) })), [list]);
   const withStats = list.filter((g) => g.stats).length;
   const n = list.length;
+  const kind = (x: Text) => (x.good ? t('Lo que te funciona') : t('Para mejorar'));
+  const body = ({ a, x }: { a: PlayAdvice; x: Text }) => (
+    <>
+      {x.groups.map((label, i) => <Split key={label} label={label} rec={a.groups[i]} />)}
+      <p className="tp-todo"><b>{t('Prueba esto:')}</b> {x.todo}</p>
+    </>
+  );
   return (
-    <div className="tp">
-      {advice.length > 0 && (
-        <>
+    <div className="tp rt-stack tight">
+      {first ? (
+        <RosterHero team={team} kicker={kind(first.x)} name={first.x.title}>
+          <RosterNums items={nums} />
           <div className="tp-legend" aria-hidden><span><i className="w" />{t('Victorias')}</span><span><i className="o" />{t('Derrotas en la prórroga')}</span><span><i className="l" />{t('Derrotas')}</span></div>
-          <div className="tp-list">
-            {advice.map((a) => {
-              const x = adviceText(a);
-              return (
-                <section key={a.id} className="card tp-card">
-                  <h2><em className={x.good ? 'good' : ''}>{x.good ? <Check size={15} strokeWidth={3} aria-hidden /> : <TriangleAlert size={14} strokeWidth={2.5} aria-hidden />}</em>{x.title}</h2>
-                  {x.groups.map((label, i) => <Split key={label} label={label} rec={a.groups[i]} />)}
-                  <p><b>{t('Prueba esto:')}</b> {x.todo}</p>
-                </section>
-              );
-            })}
+          {body(first)}
+        </RosterHero>
+      ) : n > 0 && <RosterBox><RosterNums items={nums} /></RosterBox>}
+      {rest.length > 0 && <RosterHead title={t('También se repite')} />}
+      {rest.map((r) => (
+        <RosterBox key={r.a.id}>
+          <div className="rt-top wraps">{r.x.good ? <Check size={18} className="tp-good" aria-label={kind(r.x)} /> : <TriangleAlert size={18} className="rt-warn" aria-label={kind(r.x)} />}<h3>{r.x.title}</h3></div>
+          <div className="rt-body">{body(r)}</div>
+        </RosterBox>
+      ))}
+      {(!first || !withStats) && (
+        <RosterBox>
+          <div className="rt-body">
+            <p className="rt-text">{!n ? t('Apunta los resultados de tus partidos y aquí verás qué se repite cuando ganas y cuando pierdes.')
+              : !first ? t('Todavía no hay nada que se repita con claridad en tus partidos. Los consejos salen a medida que apuntas más.')
+              : t('Estos consejos salen solo de los resultados.')}
+            {' '}{t('Con fotos de la pantalla del final del partido, la app también mira los tiros, los saques, las penalizaciones y las superioridades.')}</p>
+            <div className="rt-sign gap" style={actStyle(team.color)}><button onClick={onAdd}>{t('Añadir partidos o fotos')}</button></div>
           </div>
-        </>
-      )}
-      {(!advice.length || !withStats) && (
-        <section className="card tp-more">
-          <p>{!n ? t('Apunta los resultados de tus partidos y aquí verás qué se repite cuando ganas y cuando pierdes.')
-            : !advice.length ? t('Todavía no hay nada que se repita con claridad en tus partidos. Los consejos salen a medida que apuntas más.')
-            : t('Estos consejos salen solo de los resultados.')}
-          {' '}{t('Con fotos de la pantalla del final del partido, la app también mira los tiros, los saques, las penalizaciones y las superioridades.')}</p>
-          <button className="se-cta" onClick={onAdd}>{t('Añadir partidos o fotos')}</button>
-        </section>
+        </RosterBox>
       )}
       {n > 0 && <p className="tp-note">{n === 1 ? t('Con 1 partido apuntado') : t('Con {n} partidos apuntados', { n })}{withStats > 0 && `, ${t('{n} con estadísticas', { n: withStats })}`}. {tx('Que dos cosas pasen a la vez no siempre significa que una cause la otra.', 'Two things happening together does not always mean that one causes the other.')}</p>}
     </div>

@@ -432,8 +432,8 @@ function SeedsSheet({ franchise, seeds, onSave, onReset, onClose }: {
   return (
     <Sheet title={t('Puestos de playoffs')} onClose={onClose}>
       <p className="calsub">{t('Primero la división del mejor líder (1.º, 2.º y 3.º), después la otra y al final las dos wild cards. Si dos equipos están empatados, ponlos en el orden que sale en tu partida.')}</p>
-      <div className="st-modes" role="tablist">
-        {LEAGUE_KEYS.map((k) => <button key={k} type="button" role="tab" aria-selected={league === k} className={league === k ? 'on' : ''} onClick={() => setLeague(k)}>{t(leagueName(k))}</button>)}
+      <div className="ui-tabs sm" role="tablist">
+        {LEAGUE_KEYS.map((k) => <button key={k} type="button" role="tab" aria-selected={league === k} onClick={() => setLeague(k)}>{t(leagueName(k))}</button>)}
       </div>
       {value[league].map((id, i) => (
         <label key={i} className="po-pick">

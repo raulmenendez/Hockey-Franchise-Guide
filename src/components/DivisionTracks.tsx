@@ -5,6 +5,7 @@ import { shortDivision } from '../gameStory';
 import type { Track } from '../progress';
 import { shortDate } from '../schedule';
 import type { Franchise } from '../types';
+import { RosterBox, RosterHead } from './RosterArt';
 import TeamBadge from './TeamBadge';
 
 const time = (iso: string) => Date.parse(`${iso}T12:00:00Z`);
@@ -30,11 +31,12 @@ export default function DivisionTracks({ franchise, tracks, me }: { franchise: F
   const name = (abbr: string) => { const team = teamByAbbr(franchise, abbr); return team ? nickname(team) : abbr; };
   const say = (i: number) => t('{date}: {team}, {place}.º con {pts} puntos', { date: shortDate(dates[i]), team: name(on.abbr), place: on.places[i], pts: on.pts[i] });
   return (
-    <section className="st-card dt">
-      <h2 className="sectiontitle">{t('La progresión')}</h2>
+    <section className="dt">
+      <RosterHead title={t('La progresión')} />
+      <RosterBox><div className="rt-body">
       {tracks.length > 1 && (
-        <div className="dt-tabs" role="group" aria-label={t('Conferencia y división')}>
-          {tracks.map((d) => <button key={d.id} className={d === track ? 'on' : ''} aria-pressed={d === track} onClick={() => { setId(d.id); setPicked(''); setAt(null); }}>{shortDivision(d.division)}</button>)}
+        <div className="ui-tabs sm" role="group" aria-label={t('Conferencia y división')}>
+          {tracks.map((d) => <button key={d.id} aria-pressed={d === track} onClick={() => { setId(d.id); setPicked(''); setAt(null); }}>{shortDivision(d.division)}</button>)}
         </div>
       )}
       <div className="dt-chart">
@@ -58,6 +60,7 @@ export default function DivisionTracks({ franchise, tracks, me }: { franchise: F
       <p className="dt-say" aria-live="polite">{say(shown)}</p>
       <ul className="sr-only">{dates.map((d, i) => <li key={d}>{say(i)}</li>)}</ul>
       <p className="st-note">{t('Puesto en la división en cada clasificación que has leído. Toca un equipo para seguirlo.')}</p>
+      </div></RosterBox>
     </section>
   );
 }

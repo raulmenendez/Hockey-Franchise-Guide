@@ -1,11 +1,13 @@
-import { ArrowRight, ChevronDown, ExternalLink, RefreshCw } from 'lucide-react';
+import { ArrowRight, ChevronDown, RefreshCw } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
-import { myTeam, nickname, teamByAbbr } from '../league';
+import { myTeam } from '../league';
 import type { Move } from '../moves';
 import { markRumorsSeen, readRumors, refreshRumors, tradeForRumor, unseenRumorIds, type Rumor, type RumorKind, type RumorList } from '../rumors';
 import type { Franchise } from '../types';
 import { getLang, t, tx } from '../i18n';
 import { RegionOptions, inTeamFilter, isRegion, teamFilterName } from './FilterBar';
+import { RosterBox, RosterHead, RosterHero, RosterNews } from './RosterArt';
+import { useTableTeam } from '../tableTeam';
 
 const SCOPE_KEY = 'hfg-rumors-scope';
 const kindLabel = (k: RumorKind) => (k === 'trade' ? tx('Traspaso', 'Trade talk') : k === 'signing' ? t('Contrato') : tx('Rumor', 'Rumor'));
@@ -16,6 +18,16 @@ function ago(iso: string) {
   if (mins < 60) return rtf.format(-Math.max(mins, 1), 'minute');
   const hours = Math.round(mins / 60);
   return hours < 24 ? rtf.format(-hours, 'hour') : rtf.format(-Math.round(hours / 24), 'day');
+}
+
+/** Days are shown whole until there are this many headlines; the rest, on demand. */
+const FIRST_HEADLINES = 25;
+function dayName(date: Date) {
+  const now = new Date();
+  if (date.toDateString() === now.toDateString()) return t('Hoy');
+  now.setDate(now.getDate() - 1);
+  if (date.toDateString() === now.toDateString()) return t('Ayer');
+  return date.toLocaleDateString(getLang() === 'es' ? 'es-ES' : 'en-US', { weekday: 'long', day: 'numeric' });
 }
 
 /** The whole league ('all'), your team ('mine') or a league or division, as in the team filter of the lists. */
@@ -70,6 +82,22 @@ export default function RumorsView({ franchise, moves, onOpenTrade }: Props) {
 
   const items = (list?.items ?? []).filter((r) => (scope === 'mine' ? r.teams.includes(me!.abbr) : inTeamFilter(franchise, region, r.teams)) && (!tradesOnly || r.kind === 'trade'));
 
+  const team = useTableTeam(franchise);
+  const teamOf = (r: Rumor) => (r.teams.length ? team(r.teams[0]) : { id: '', abbr: 'NHL', name: '', color: '#3f4654', color2: '#8a93a5' });
+  // In large, the latest about your team; without any, the latest.
+  const about = me ? items.find((r) => r.teams.includes(me.abbr)) : undefined;
+  const lead = about ?? items[0];
+  const [allDays, setAllDays] = useState(false);
+  const days: { day: string; date: Date; rumors: Rumor[] }[] = [];
+  for (const r of items) {
+    if (r === lead) continue;
+    const date = new Date(r.date), day = date.toDateString(), last = days[days.length - 1];
+    if (last?.day === day) last.rumors.push(r); else days.push({ day, date, rumors: [r] });
+  }
+  let count = 0;
+  const shownDays = allDays ? days : days.filter((d) => count < FIRST_HEADLINES && (count += d.rumors.length));
+  const hidden = days.slice(shownDays.length).reduce((n, d) => n + d.rumors.length, 0);
+
   return (
     <div className="rumors">
       <div className="subtabs">
@@ -101,9 +129,32 @@ export default function RumorsView({ franchise, moves, onOpenTrade }: Props) {
         <p className="card center muted">{scope === 'mine' && !tradesOnly ? t('No hay rumores sobre tu equipo en las dos últimas semanas.') : t('Ningún rumor con estos filtros.')}</p>
       )}
 
-      <ul className="moves">
-        {items.map((r) => <RumorCard key={r.id} rumor={r} isNew={fresh.has(r.id)} franchise={franchise} moves={moves} onOpenTrade={onOpenTrade} />)}
-      </ul>
+      {lead && (
+        <RosterHero team={about ? team(me!.abbr) : teamOf(lead)} kicker={about ? t('Lo último de tu equipo') : t('Lo último')}
+          name={<a href={lead.link} target="_blank" rel="noopener noreferrer" lang="en">{lead.title}</a>}
+          line={`${kindLabel(lead.kind)} · ${ago(lead.date)} · ${lead.source}`}>
+          <RealTrade rumor={lead} moves={moves} onOpenTrade={onOpenTrade} />
+        </RosterHero>
+      )}
+      {shownDays.map(({ day, date, rumors }) => (
+        <section key={day} className="rt-part">
+          <RosterHead title={dayName(date)} note={rumors.length === 1 ? t('1 titular') : t('{n} titulares', { n: rumors.length })} />
+          <RosterBox>
+            <ul>
+              {rumors.map((r) => (
+                <RosterNews key={r.id} team={teamOf(r)} title={r.title} href={r.link} lang="en" sub={[r.teams.map((x) => team(x).name).join(', '), r.source].filter(Boolean).join(' · ')}
+                  meta={<>
+                    <b className={r.kind === 'trade' ? 'rt-warn' : r.kind === 'signing' ? 'rt-info' : ''}>{kindLabel(r.kind)}</b>
+                    {fresh.has(r.id) && <span className="rt-new">{t('Nuevo')}</span>}
+                    <span>{ago(r.date)}</span>
+                    <RealTrade rumor={r} moves={moves} onOpenTrade={onOpenTrade} />
+                  </>} />
+              ))}
+            </ul>
+          </RosterBox>
+        </section>
+      ))}
+      {hidden > 0 && <button className="rt-more" onClick={() => setAllDays(true)}>{t('Ver días anteriores ({n})', { n: hidden })}</button>}
 
       {list && (
         <p className="muted small center">
@@ -116,28 +167,9 @@ export default function RumorsView({ franchise, moves, onOpenTrade }: Props) {
   );
 }
 
-function RumorCard({ rumor, isNew, franchise, moves, onOpenTrade }: { rumor: Rumor; isNew: boolean; franchise: Franchise; moves: Move[]; onOpenTrade: (player: string) => void }) {
+/** A rumor that came true: the way to its trade. */
+function RealTrade({ rumor, moves, onOpenTrade }: { rumor: Rumor; moves: Move[]; onOpenTrade: (player: string) => void }) {
   const real = useMemo(() => tradeForRumor(rumor, moves), [rumor, moves]);
-  const color = (abbr: string) => teamByAbbr(franchise, abbr)?.color;
-  return (
-    <li className="rumor" style={{ borderLeftColor: color(rumor.teams[0] ?? '') }}>
-      <div className="mvtags">
-        <span className={`mvtag ${real ? 'rm-real' : `rm-${rumor.kind}`}`}>{real ? t('Ya es real') : kindLabel(rumor.kind)}</span>
-        {isNew && <span className="mvtag rm-new">{t('Nuevo')}</span>}
-        <span className="muted">{rumor.source} · {ago(rumor.date)}</span>
-      </div>
-      <a className="rmtitle" href={rumor.link} target="_blank" rel="noopener noreferrer" lang="en">{rumor.title}</a>
-      <div className="rmfoot">
-        <span className="rmteams">
-          {rumor.teams.map((x) => {
-            const tm = teamByAbbr(franchise, x);
-            return <span key={x} title={tm && nickname(tm)}><i className="rmdot" style={{ background: tm?.color }} aria-hidden /> {x}</span>;
-          })}
-        </span>
-        {real
-          ? <button className="linkish" onClick={() => onOpenTrade(real)}>{t('Ver en Traspasos')} <ArrowRight size={14} aria-hidden /></button>
-          : <a href={rumor.link} target="_blank" rel="noopener noreferrer" aria-label={`${t('Leer')}: ${rumor.title}`}>{t('Leer')} <ExternalLink size={14} aria-hidden /></a>}
-      </div>
-    </li>
-  );
+  if (!real) return null;
+  return <button type="button" className="rt-real" onClick={() => onOpenTrade(real)}>{t('Ya es real')} · {t('Ver en Traspasos')}<ArrowRight size={14} aria-hidden /></button>;
 }

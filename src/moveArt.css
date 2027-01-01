@@ -1,0 +1,91 @@
+/* A move in the colours of its teams (MoveArt.tsx) */
+.mv {
+  --mv-card: #fffdf8; --mv-text: #13233f; --mv-muted: #5f6677; --mv-line: #e6dece; --mv-soft: #f7f2e8; --mv-tag: #3f4654; --mv-late: #c81e1e; --mv-ok: #067647;
+  --mv-cond: 'Barlow Condensed', 'Arial Narrow', system-ui, sans-serif;
+  container-type: inline-size; position: relative; overflow: hidden; border: 1px solid var(--mv-line); border-radius: 13px; background: var(--mv-card); color: var(--mv-text);
+}
+[data-theme='dark'] .mv { --mv-card: #17243a; --mv-text: #f4e9d4; --mv-muted: #9aa5ba; --mv-line: #2b3b58; --mv-soft: #0e1828; --mv-tag: #4a566d; --mv-late: #ff8a7a; --mv-ok: #4ade94; }
+.mv.skipped > :not(.mv-body) { opacity: 0.6; }
+/* The app's own look for buttons does not apply in here. */
+:where(.mv) button { min-height: 0; margin: 0; padding: 0; border: 0; border-radius: 0; background: none; color: inherit; font: inherit; cursor: pointer; }
+:where(.mv) :is(p, ul) { margin: 0; }
+/* A white edge keeps the logo apart from a background of its own colour. */
+.mv img { object-fit: contain; filter: drop-shadow(1px 0 0 #fff) drop-shadow(-1px 0 0 #fff) drop-shadow(0 1px 0 #fff) drop-shadow(0 -1px 0 #fff); }
+.mv-x { flex: none; font-family: var(--mv-cond); font-style: normal; font-weight: 800; line-height: 1; text-align: center; }
+
+.mv-top { display: flex; align-items: center; gap: 8px; min-height: 32px; padding: 6px 11px; color: var(--mv-muted); font-size: 12.5px; line-height: 1.2; }
+.mv-top > b { color: var(--mv-text); font-family: var(--mv-cond); font-size: 17px; font-weight: 800; line-height: 1; text-transform: uppercase; white-space: nowrap; }
+.mv-top > b.late { color: var(--mv-late); }
+.mv-what { flex: 1; min-width: 0; }
+.mv-st { flex: none; display: inline-flex; align-items: center; gap: 3px; font-weight: 700; }
+.executed .mv-st { color: var(--mv-ok); }
+.mv-lvl { flex: none; position: relative; isolation: isolate; margin-right: 3px; padding: 3px 8px 4px; color: #fff; font-family: var(--mv-cond); font-size: 13px; font-weight: 700; line-height: 1; text-transform: uppercase; white-space: nowrap; }
+.mv-lvl::before { content: ''; position: absolute; z-index: -1; inset: 0; border-radius: 2px; background: var(--mv-tag); transform: skewX(-14deg); }
+.mv-lvl.l2::before { background: #b93a0b; }
+
+/* The teams */
+.mv-art { --cut: 9px; position: relative; isolation: isolate; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); font-family: var(--mv-cond); }
+.mv-art + .mv-art { margin-top: 3px; }
+.mv-half { position: relative; display: flex; align-items: center; gap: 8px; min-width: 0; min-height: 70px; padding: 6px 12px; color: var(--on); }
+.mv-half + .mv-half { padding-left: 17px; }
+.mv-half::before { content: ''; position: absolute; z-index: -1; inset: 0 calc(1.5px - var(--cut)); background: var(--c); clip-path: polygon(calc(var(--cut) * 2) 0, 100% 0, calc(100% - var(--cut) * 2) 100%, 0 100%); }
+.mv-half:first-of-type::before { left: 0; clip-path: polygon(0 0, 100% 0, calc(100% - var(--cut) * 2) 100%, 0 100%); }
+.mv-half:last-of-type::before { right: 0; clip-path: polygon(calc(var(--cut) * 2) 0, 100% 0, 100% 100%, 0 100%); }
+/* Only one team: its second colour closes the band. */
+.n1 { overflow: hidden; }
+.n1 .mv-half::before { inset: 0; clip-path: none; }
+.n1 .mv-half::after { content: ''; position: absolute; z-index: -1; top: 0; bottom: 0; right: -20px; width: 74px; background: var(--c2); transform: skewX(-14deg); }
+.mv-half > img { flex: none; width: 54px; height: 50px; }
+.mv-half > .mv-x { min-width: 44px; font-size: 27px; }
+.mv-half > span { min-width: 0; }
+.mv-half small { display: block; font-size: 13.5px; font-weight: 600; line-height: 1.1; }
+/* The longest word sets the size: it stays on its side of the diagonal. */
+.mv-half b { display: block; font-size: clamp(13px, calc((50cqi - 98px) / (var(--len) * 0.5)), 20px); font-weight: 800; line-height: 1.02; text-transform: uppercase; }
+.n1 .mv-half { padding-right: 64px; }
+.n1 .mv-half b { font-size: 21px; }
+.mv-to { position: absolute; top: 50%; left: 50%; display: grid; place-items: center; width: 34px; height: 24px; background: var(--mv-card); color: var(--mv-text); clip-path: polygon(6px 0, 100% 0, calc(100% - 6px) 100%, 0 100%); transform: translate(-50%, -50%); }
+@container (max-width: 599px) {
+  .n3 .mv-half { flex-direction: column; justify-content: center; gap: 3px; padding: 7px 11px; text-align: center; }
+  .n3 .mv-half > img { width: 44px; height: 38px; }
+  .n3 .mv-half b { font-size: clamp(12px, calc((33.3cqi - 26px) / (var(--len) * 0.5)), 17px); }
+}
+@container (min-width: 600px) { .n3 .mv-half b { font-size: clamp(14px, calc((33.3cqi - 98px) / (var(--len) * 0.5)), 20px); } }
+@container (max-width: 345px) {
+  .mv-half { padding-inline: 9px; gap: 6px; }
+  .mv-half > img { width: 40px; height: 40px; } .mv-half > .mv-x { min-width: 34px; font-size: 20px; }
+  .n2 .mv-half b { font-size: clamp(12px, calc((50cqi - 76px) / (var(--len) * 0.5)), 20px); }
+}
+
+.mv-body { padding: 9px 11px 10px; }
+.mv-body h3 { margin: 0; font-family: var(--mv-cond); font-size: 21px; font-weight: 800; line-height: 1.08; }
+.mv-body h3 small { margin-left: 7px; color: var(--mv-muted); font-size: 15px; font-weight: 600; white-space: nowrap; }
+.mv-body h3 button { padding: 0; font: inherit; color: inherit; text-align: left; cursor: pointer; }
+.mv-body > :not(.sr-only) ~ * { margin-top: 9px; }
+.mv-body > h3 ~ .mv-info { margin-top: 3px; }
+/* The colours open the move too */
+.mv.opens h3 button::after { content: ''; position: absolute; inset: 0; }
+.mv.opens h3 button:focus-visible { outline: none; }
+.mv.opens h3 button:focus-visible::after { outline: 3px solid #3b82f6; outline-offset: -3px; border-radius: 13px; }
+/* sr-only would clip the button's area */
+.mv.opens h3.sr-only { position: static; width: auto; height: 0; margin: 0; overflow: visible; clip: auto; clip-path: none; font-size: 0; }
+.mv-info { color: var(--mv-muted); font-size: 13px; line-height: 1.35; }
+.mv-get { display: grid; gap: 5px; padding: 0; list-style: none; font-size: 13.5px; line-height: 1.3; }
+.mv-get li { display: flex; align-items: flex-start; gap: 8px; }
+.mv-get img { flex: none; width: 24px; height: 20px; }
+.mv-get .mv-x { width: 28px; padding-top: 1px; color: var(--mv-muted); font-size: 15px; }
+.mv-more { display: grid; gap: 10px; padding: 10px; border-radius: 9px; background: var(--mv-soft); color: var(--mv-text); font-size: 13px; line-height: 1.55; }
+.mv-act { position: relative; z-index: 1; display: flex; gap: 6px; }
+.mv-act button { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 40px; padding: 0 13px; border-radius: 9px; font-size: 13.5px; font-weight: 700; white-space: nowrap; cursor: pointer; }
+.mv-act .go { flex: 1; max-width: 340px; background: var(--ui-main); box-shadow: inset 0 0 0 1px var(--ui-edge); color: #fff; }
+.mv-act .no { border: 1px solid var(--mv-line); }
+.mv-act .no:hover { border-color: var(--mv-muted); }
+.mv-act .mo { width: 40px; margin-left: auto; padding: 0; color: var(--mv-muted); }
+.mv-act .mo:hover { background: var(--mv-soft); }
+.mv-more h4 { margin: 0; font-size: 12px; font-weight: 700; letter-spacing: 0.03em; text-transform: uppercase; }
+.mv-more :is(ul, ol) { margin: 3px 0 0; padding-left: 18px; color: var(--mv-muted); } .mv-more b { color: var(--mv-text); font-weight: 600; }
+.mv .mv-more .mv-edit { display: inline-flex; align-items: center; justify-self: start; gap: 6px; min-height: 40px; padding: 0 12px; border: 1px solid var(--mv-line); border-radius: 9px; font-weight: 600; }
+.mv .mv-more .primary { min-height: 40px; padding: 0 14px; border-radius: 9px; background: var(--ui-main); color: #fff; font-weight: 700; } .mv .mv-more .primary:disabled { opacity: 0.5; }
+/* Nothing to decide: ⋯ goes beside the text, without a row of its own. */
+.mv-body:has(> .mv-act > .mo:only-child) { position: relative; min-height: 44px; }
+.mv-body > .mv-act:has(> .mo:only-child) { position: absolute; top: 2px; right: 6px; margin: 0; }
+.mv-body:has(> .mv-act > .mo:only-child) > :is(.mv-info, h3:not(.sr-only)) { padding-right: 44px; }

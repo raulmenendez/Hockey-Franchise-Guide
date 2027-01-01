@@ -1,0 +1,51 @@
+/* Titles, tabs and main buttons: the same all over the app, in the colours of your team (or the app's without one). Same look as the Basketball app. */
+:root { --ui-main: var(--team-bg, #13233f); --ui-second: var(--team-cta, #e8772e); --ui-edge: transparent; }
+/* A black team still shows on the dark theme */
+[data-theme='dark'] { --ui-second: var(--team-accent, #e8772e); --ui-edge: rgb(255 255 255 / 0.3); }
+/* The real league keeps its own blue, whatever your team */
+.st-real { --ui-main: #0369a1; }
+
+/* Title of a page, with two stripes cut like the headers */
+:is(h1, h2).ui-title { position: relative; display: block; width: fit-content; max-width: 100%; margin: 0; padding-left: 22px; color: var(--text); font-family: var(--f-cond); font-size: 31px; font-weight: 800; letter-spacing: 0; line-height: 1; text-transform: uppercase; text-wrap: balance; }
+.ui-title::before, .ui-title::after { content: ''; position: absolute; top: 3px; height: 25px; left: 4px; width: 6px; background: var(--ui-main); box-shadow: 0 0 0 1px var(--ui-edge); transform: skewX(-14deg); }
+.ui-title::after { left: 12px; width: 3px; background: var(--ui-second); box-shadow: none; }
+.ui-title > span { color: var(--muted); }
+
+/* Heading of a dialog or a part of a page */
+:is(.hw, .sheet, .modal) :is(.mn-head, .calhead, .card, .st-card, .advisor) > h2:not(.sectiontitle), .calhead > div > h2, h2.ui-h { font-family: var(--f-cond); font-size: 22px; font-weight: 700; letter-spacing: 0; line-height: 1.1; }
+
+/* Tabs */
+.ui-tabs { display: flex; padding: 0 5px; }
+.ui-tabs > button { position: relative; isolation: isolate; flex: 1 1 auto; display: inline-flex; align-items: center; justify-content: center; gap: 5px; min-width: 0; min-height: 42px; padding: 0 9px; border: 0; background: none; color: var(--muted); font-family: var(--f-cond); font-size: 17px; font-weight: 700; line-height: 1; white-space: nowrap; }
+.ui-tabs > button::before { content: ''; position: absolute; z-index: -1; inset: 0 1.5px; background: var(--track); transform: skewX(-14deg); transition: background-color 0.15s; }
+.ui-tabs > button:first-child::before { border-radius: 6px 0 0 6px; }
+.ui-tabs > button:last-child::before { border-radius: 0 6px 6px 0; }
+.ui-tabs > button:not([aria-selected='true'], [aria-pressed='true']):hover { color: var(--text); }
+.ui-tabs > :is([aria-selected='true'], [aria-pressed='true']) { color: #fff; font-weight: 800; }
+.ui-tabs > :is([aria-selected='true'], [aria-pressed='true'])::before { background: var(--ui-main); box-shadow: inset 0 0 0 1px var(--ui-edge); }
+.ui-tabs > button:focus-visible { outline: none; }
+.ui-tabs > button:focus-visible::before { outline: 3px solid #3b82f6; outline-offset: 1px; }
+.ui-tabs > button > svg { flex: none; }
+.ui-tabs small { padding: 0 6px; border-radius: 99px; background: #64748b; color: #fff; font-family: var(--f-sans); font-size: 11px; font-weight: 700; line-height: 18px; }
+.ui-tabs > [aria-pressed='true'] small { background: rgb(0 0 0 / 0.3); }
+.ui-tabs small.new { background: #dc2626; }
+.ui-tabs.sm > button { min-height: 36px; font-size: 16px; }
+@media (max-width: 400px) {
+  .ui-tabs > button { padding: 0 6px; font-size: 16px; }
+  .ui-tabs:has(> :nth-child(5)) > button { padding: 0 4px; font-size: 15px; }
+}
+
+/* Main button. Deleting stays red: those are `.danger`. */
+.hw :is(button.primary, .filebtn.primary-like, .po-cta, .se-cta, .gd-go, .ag-go, .iamon, .cta), :is(button.primary, .filebtn.primary-like) { border: 0; border-radius: 9px; background: var(--ui-main); box-shadow: inset 0 0 0 1px var(--ui-edge); color: #fff; }
+.hw :is(button.primary, .filebtn.primary-like, .po-cta, .se-cta, .gd-go, .ag-go, .iamon):hover:not(:disabled) { filter: brightness(1.1); }
+
+/* Where they go */
+.ui-title + p { margin-top: 5px; }
+.ag-title.ag-title { margin-bottom: 12px; }
+[role='tablist'].ui-tabs.sm, .yt > .ui-tabs { margin-bottom: 12px; }
+.linescard .ui-tabs.ln-seg { margin: 0; }
+.ui-tabs .nbadge { margin-left: 1px; }
+@media (max-width: 400px) { .ui-tabs .nbadge { min-width: 16px; height: 16px; padding: 0 4px; font-size: 10px; line-height: 16px; } }
+h2.ui-h { margin: 18px 0 10px; }
+@media (min-width: 640px) { .ui-tabs.sm > button { padding: 0 14px; } }
+.hw.bd-page .ui-title + p { margin-top: 8px; }

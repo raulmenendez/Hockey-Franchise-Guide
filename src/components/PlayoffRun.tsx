@@ -1,13 +1,15 @@
 import { ChevronDown, ChevronRight, Trophy } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
 import { myTeam } from '../league';
-import { WINS, allSeries, leagueName, type Bracket, type Series } from '../playoffs';
+import { WINS, allSeries, leagueName, seedLabel, type Bracket, type Series } from '../playoffs';
 import { keepScore, type PlayoffRun, type SeriesView } from '../myPlayoffs';
 import { gameKey, type Game } from '../schedule';
 import type { Franchise } from '../types';
 import { t } from '../i18n';
+import { useTableTeam } from '../tableTeam';
 import { Ic } from './Icon';
-import { BracketPanel, Crest, lineOf, nameOf, titleOf } from './Playoffs';
+import { BracketPanel, lineOf, nameOf, titleOf } from './Playoffs';
+import { ResultTile, ResultsGrid } from './ResultsArt';
 
 /** Pieces of the Agenda during the playoffs: your way through the rounds, your series and the others. */
 
@@ -70,13 +72,18 @@ export function SeriesStrip({ view, dayLabel, onOpen, onPick, selected }: {
   );
 }
 
-function SeriesRow({ franchise, s, onOpen }: { franchise: Franchise; s: Series; onOpen: (s: Series) => void }) {
-  const side = (id: string) => {
-    const out = !!s.winner && s.winner !== id;
-    return <span className={out ? 'out' : ''}><Crest franchise={franchise} id={id} size={26} dim={out} /><i>{nameOf(franchise, id)}</i></span>;
-  };
+/** «2.º» of its division, or «WC1» */
+const place = (seed: number) => { const x = seedLabel(seed); return x.startsWith('WC') ? x : t('{n}.º', { n: x }); };
+
+/** A series in the colours of both teams, with their seeds; the whole tile opens it. */
+function SeriesTile({ franchise, s, seeds, onOpen }: { franchise: Franchise; s: Series; seeds: Record<string, number>; onOpen: (s: Series) => void }) {
+  const team = useTableTeam(franchise);
+  const side = (id: string, score: number) => ({ team: team(id), score, record: [seeds[id] && place(seeds[id]), s.winner === id && t('Pasa')].filter(Boolean).join(' · ') || undefined });
   return (
-    <li><button type="button" onClick={() => onOpen(s)} aria-label={`${titleOf(s)}: ${lineOf(franchise, s)}`}>{side(s.a!)}<b>{s.x}-{s.y}</b>{side(s.b!)}</button></li>
+    <div className={`os-tile ${s.winner ? 'over' : ''}`}>
+      <ResultTile away={side(s.a!, s.x)} home={side(s.b!, s.y)} />
+      <button type="button" onClick={() => onOpen(s)} aria-label={`${titleOf(s)}: ${lineOf(franchise, s)}`} />
+    </div>
   );
 }
 
@@ -91,21 +98,23 @@ export function OtherSeries({ franchise, run, bracket, onOpen }: { franchise: Fr
   // In the first round there would be six more: they are in the bracket.
   const rest = (k: 'E' | 'W') => (round && round > 1 && round < 4
     ? bracket.rounds[k][round - 1].filter((s) => s.a && s.b && s.key !== run.series?.key && !next.some((n) => n.key === s.key)) : []);
-  const groups: { label: string; list: Series[] }[] = [
-    { label: waiting ? t('De aquí sale tu próximo rival: apunta quién pasa') : t('De aquí sale tu próximo rival'), list: next },
-    ...(['E', 'W'] as const).map((k) => ({ label: t(leagueName(k)), list: rest(k) })),
+  const groups: { label: string; note?: string; list: Series[] }[] = [
+    { label: t('Tu próximo rival'), note: waiting ? t('Apunta quién pasa') : t('Sale de aquí'), list: next },
+    ...(['E', 'W'] as const).map((k) => ({ label: t(leagueName(k)), note: round === 3 ? t('Final de conferencia') : t('Segunda ronda'), list: rest(k) })),
     { label: t('Final de la Stanley Cup'), list: round === 4 && !inIt && run.series?.round !== 4 ? [bracket.final] : [] },
   ].filter((g) => g.list.length);
   return (
-    <section className="card os" aria-label={t('Las otras series')}>
+    <section aria-label={t('Las otras series')}>
       {groups.map((g) => (
-        <div key={g.label} className="os-group">
-          <h4>{g.label}</h4>
-          <ul>{g.list.map((s) => <SeriesRow key={s.key} franchise={franchise} s={s} onOpen={onOpen} />)}</ul>
+        <div key={g.label} className={`ld os ${g.list.length > 1 ? 'os-two' : 'os-one'}`}>
+          <div className="ld-head"><h2>{g.label}</h2>{g.note && <small>{g.note}</small>}</div>
+          <ResultsGrid compact={g.list.length > 1}>{g.list.map((s) => <SeriesTile key={s.key} franchise={franchise} s={s} seeds={bracket.seedOf} onOpen={onOpen} />)}</ResultsGrid>
         </div>
       ))}
-      <button type="button" className="os-more" onClick={() => setWhole(!whole)} aria-expanded={whole}>{t('Cuadro completo')}<ChevronDown size={20} className={whole ? 'flip' : ''} aria-hidden /></button>
-      {whole && <BracketPanel bare franchise={franchise} bracket={bracket} onOpen={onOpen} />}
+      <div className="card os-whole">
+        <button type="button" className="os-more" onClick={() => setWhole(!whole)} aria-expanded={whole}>{t('Cuadro completo')}<ChevronDown size={20} className={whole ? 'flip' : ''} aria-hidden /></button>
+        {whole && <BracketPanel bare franchise={franchise} bracket={bracket} onOpen={onOpen} />}
+      </div>
     </section>
   );
 }

@@ -70,7 +70,7 @@ export default function Agenda({ franchise, onChange, mode, onModeChange, shown,
   // On phones only the home screen has them, so the other pages do not pile up bars: the Agenda button comes back here.
   const tabs = (wide || mode === 'date') && <HomeTabs key="options" franchise={franchise} mode={mode} wide={wide} onMode={onModeChange} onReal={onOpenReal} badge={realBadge} />;
   if (mode === 'league') return <><LeagueHead franchise={franchise} world="mine" /><Standings world="mine" inHome franchise={franchise} onChange={onChange} /></>;
-  if (mode === 'team') return <>{tabs || <h1 className="ag-title">{t('Tu equipo')}</h1>}<YourTeam franchise={franchise} schedule={schedule} rows={rows} games={games} onChange={onChange} onAdd={() => onModeChange('date')} /></>;
+  if (mode === 'team') return <>{tabs || <h1 className="ui-title ag-title">{t('Tu equipo')}</h1>}<YourTeam franchise={franchise} schedule={schedule} rows={rows} games={games} onChange={onChange} onAdd={() => onModeChange('date')} /></>;
   if (mode === 'history') return <>{tabs}<Seasons franchise={franchise} onChange={onChange} moves={file?.moves ?? NO_MOVES} index={moveIndex} onOpenTrades={() => onOpenMoves('trades', false)} /></>;
 
   const synced = file && <span className="ag-sync"><RefreshCw size={12} aria-hidden />{t('Al día con la liga real · datos del {d} (Wikipedia)', { d: shortDate(file.built) })}</span>;

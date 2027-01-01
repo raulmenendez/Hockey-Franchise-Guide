@@ -102,11 +102,11 @@ export default function FilterBar({ query, onQuery, placeholder, team, chips, co
   );
 }
 
-/** Buttons side by side, one of them on: white pill on a soft track, as in the basketball app. */
-export function Pills<T extends string>({ value, options, onChange, label, className = '' }: { value: T; options: [T, ReactNode][]; onChange: (v: T) => void; label: string; className?: string }) {
+/** Buttons side by side, one of them on: cut on a diagonal, as in the basketball app (ui.css). `big`: the ones that change the page. */
+export function Pills<T extends string>({ value, options, onChange, label, big, className = '' }: { value: T; options: [T, ReactNode][]; onChange: (v: T) => void; label: string; big?: boolean; className?: string }) {
   return (
-    <div className={`pills ${className}`} role="group" aria-label={label}>
-      {options.map(([id, text]) => <button key={id} className={value === id ? 'on' : ''} aria-pressed={value === id} onClick={() => onChange(id)}>{text}</button>)}
+    <div className={`pills ui-tabs ${big ? '' : 'sm'} ${className}`} role="group" aria-label={label}>
+      {options.map(([id, text]) => <button key={id} aria-pressed={value === id} onClick={() => onChange(id)}>{text}</button>)}
     </div>
   );
 }

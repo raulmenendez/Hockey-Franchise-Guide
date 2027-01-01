@@ -21,7 +21,7 @@ export default function HomeTabs({ franchise, mode, wide, onMode, onReal, badge 
   const options: [HomeMode, string][] = [['date', wide ? t('Tu día') : t('Día')], ['team', t('Tu equipo')], ...(wide ? [] : [['league', t('Liga')] as [HomeMode, string]]), ['history', t('Historia')]];
   return (
     <div className="ag-options">
-      <Pills className="big ag-tabs" label={t('Agenda de la temporada')} value={mode} onChange={onMode} options={options} />
+      <Pills big className="ag-tabs" label={t('Agenda de la temporada')} value={mode} onChange={onMode} options={options} />
       {!wide && isFirstSeason(franchise) && (
         <button className="ag-real" onClick={onReal} aria-label={label} title={label}>
           {logo ? <img src={logo} alt="" draggable={false} /> : <b>{LEAGUE.name}</b>}
