@@ -11,7 +11,7 @@ import TeamBadge from './TeamBadge';
 const time = (iso: string) => Date.parse(`${iso}T12:00:00Z`);
 
 /** The place of each team of a division, standings by standings: one stands out and the rest stay behind in grey. */
-export default function DivisionTracks({ franchise, tracks, me }: { franchise: Franchise; tracks: Track[]; me?: string }) {
+export default function DivisionTracks({ franchise, tracks, me, hint }: { franchise: Franchise; tracks: Track[]; me?: string; /** What the points of the chart are */ hint?: string }) {
   const [id, setId] = useState('');
   const track = tracks.find((x) => x.id === id) ?? tracks[0];
   const [picked, setPicked] = useState('');
@@ -59,7 +59,7 @@ export default function DivisionTracks({ franchise, tracks, me }: { franchise: F
       </div>
       <p className="dt-say" aria-live="polite">{say(shown)}</p>
       <ul className="sr-only">{dates.map((d, i) => <li key={d}>{say(i)}</li>)}</ul>
-      <p className="st-note">{t('Puesto en la división en cada clasificación que has leído. Toca un equipo para seguirlo.')}</p>
+      <p className="st-note">{hint ?? t('Puesto en la división en cada clasificación que has leído. Toca un equipo para seguirlo.')}</p>
       </div></RosterBox>
     </section>
   );

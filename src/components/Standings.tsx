@@ -23,6 +23,7 @@ import { linesOf, playoffsStart } from '../playoffs';
 import { MyPlayoffs, RealPlayoffs } from './Playoffs';
 import RealGamePage, { streakText } from './RealGamePage';
 import LeagueStories from './LeagueStories';
+import RealStories from './RealStories';
 import { LeagueDay, RealResults } from './StandingsResults';
 import { t } from '../i18n';
 
@@ -32,7 +33,7 @@ const MODE_LABEL: Record<Mode, string> = { 'Conferencia Este': 'Este', 'Conferen
 /** Your league, one of the options of the home screen, or the real one, behind its logo. */
 type World = 'mine' | 'real';
 type Tab = 'stories' | 'table' | 'results' | 'playoffs';
-const TABS: Record<World, Tab[]> = { mine: ['results', 'stories', 'table', 'playoffs'], real: ['table', 'results', 'playoffs'] };
+const TABS: Record<World, Tab[]> = { mine: ['results', 'stories', 'table', 'playoffs'], real: ['table', 'results', 'stories', 'playoffs'] };
 const TAB_LABEL: Record<Tab, string> = { stories: 'Historias', table: 'Clasificación', results: 'Resultados', playoffs: 'Playoffs' };
 /** Each league opens on the tab you left it on. */
 const TAB_KEY: Record<World, string> = { mine: 'hfg-standings-tab', real: 'hfg-real-tab' };
@@ -66,8 +67,13 @@ export default function Standings({ franchise, onChange, world, inHome = false, 
     if (!inReal && day >= playoffsStart(franchise.season)) return 'playoffs';
     return landed ? 'results' : TABS[world].find((x) => x === stored(TAB_KEY[world])) ?? 'table';
   });
+  const lastDay = useMemo(() => {
+    if (!schedule) return null;
+    const days = resultDays(schedule).filter((d) => d < day);
+    return days[days.length - 1] ?? null;
+  }, [schedule, day]);
   const hasResults = !inReal && !shown ? false : first || !!(me && schedule?.[me.abbr]?.length) || Object.keys(franchise.leagueResults ?? {}).length > 0;
-  const tabs = TABS[world].filter((x) => x !== 'results' || hasResults);
+  const tabs = TABS[world].filter((x) => (x === 'results' ? hasResults : x !== 'stories' || !inReal || !!lastDay));
   const tab = tabs.includes(picked) ? picked : 'table';
   // A real game opens in place of this screen; going back returns to its day, where you were.
   const [realGame, setRealGame] = useState<RealGame | null>(null);
@@ -77,6 +83,7 @@ export default function Standings({ franchise, onChange, world, inHome = false, 
   useLayoutEffect(() => { if (lastOpened) window.scrollTo(0, realGame ? 0 : listScroll.current); }, [realGame, lastOpened]);
   /** Editor open: every team, or just one. */
   const [editing, setEditing] = useState<{ only?: string } | null>(null);
+  const openPower = () => { setMode('power'); pickTab('table'); window.scrollTo(0, 0); };
   const pickTab = (x: Tab) => { setTab(x); store(TAB_KEY[world], x); };
   const [mode, setMode] = useState<Mode>(() => (stored(TAB_KEY.mine) === 'power' ? 'power' : (me?.league as Mode) ?? 'Conferencia Este')); // 'power' was a tab of its own
   useEffect(() => {
@@ -86,11 +93,6 @@ export default function Standings({ franchise, onChange, world, inHome = false, 
     return () => window.removeEventListener(OPEN_BRACKET, open);
   }, [inReal]);
   const lines = useMemo(() => (schedule ? realLines(schedule, day) : []), [schedule, day]);
-  const lastDay = useMemo(() => {
-    if (!schedule) return null;
-    const days = resultDays(schedule).filter((d) => d < day);
-    return days[days.length - 1] ?? null;
-  }, [schedule, day]);
 
   // What is new since your last look: opening this screen marks it as seen (its badge clears),
   // but the strip, the counter and the arrows stay for this visit.
@@ -176,7 +178,8 @@ export default function Standings({ franchise, onChange, world, inHome = false, 
       {head}
       <div className={inReal ? 'st-real' : ''}>
         {tabBar}
-        {tab === 'stories' && <LeagueStories franchise={franchise} schedule={schedule} rows={save} ovrs={ovrs} onPower={() => { setMode('power'); pickTab('table'); window.scrollTo(0, 0); }} />}
+        {tab === 'stories' && !inReal && <LeagueStories franchise={franchise} schedule={schedule} rows={save} ovrs={ovrs} onPower={openPower} />}
+        {tab === 'stories' && inReal && lastDay && <RealStories franchise={franchise} schedule={schedule} day={lastDay} mine={save} onPower={openPower} />}
         {tab === 'table' && inReal && <NewsStrip franchise={franchise} changes={changes} />}
         {tab === 'table' && modeTabs}
         {tab === 'table' && mode !== 'power' && !inReal && (

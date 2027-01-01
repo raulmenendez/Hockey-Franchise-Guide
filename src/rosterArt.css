@@ -302,3 +302,24 @@
 .advisor .rt-row small { white-space: normal; }
 .rt .ui-tabs { margin-bottom: 12px; }
 .dt .dt-say { margin: 8px 0 3px; font-size: 14px; font-weight: 600; }
+
+/* The stories are for reading: larger text, and not in grey (as in the basketball app) */
+.rt-pl.say { align-items: stretch; }
+.rt-pl.say .rt-name { padding: 9px 0 10px; }
+.rt-pl.say b { font-size: 21px; }
+.rt-pl.say small { margin-top: 3px; color: var(--rt-text); font-size: 16px; line-height: 1.45; }
+.stories .rt-text { font-size: 17px; }
+.stories .rt-h h2 { font-size: 19px; }
+.stories .rt-band.hero small { font-size: 17px; }
+.stories .rt-band.hero.news strong { font-size: min(29px, 7.4cqi); }
+.stories .rt-pl:not(.say) small { color: var(--rt-text); font-size: 15px; }
+.stories .rt-pl:not(.say) b { font-size: 21px; }
+.stories .rt-top { color: var(--rt-text); font-size: 15px; }
+.stories .rt-cut { color: var(--rt-text); font-size: 14.5px; }
+.stories .rt-bars dt { width: 92px; color: var(--rt-text); font-size: 15px; }
+.stories :is(.rt-foot, .rt-more) { font-size: 15.5px; }
+.stories .ls-place > span { font-size: 15px; }
+.stories .st-note { color: var(--text); font-size: 15px; line-height: 1.5; }
+.stories .dt-say { font-size: 16px; }
+.stories .dt-teams button { color: var(--text); font-size: 15px; }
+.stories :is(.dt-places li, .dt-dates) { color: var(--text); font-size: 14px; }
