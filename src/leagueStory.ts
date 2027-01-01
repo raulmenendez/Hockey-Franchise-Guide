@@ -35,8 +35,18 @@ export interface LeagueStory {
 }
 
 type Row = Record3 & { abbr: string };
-type Kind = 'climb' | 'playoffs' | 'pace' | 'run' | 'last10' | 'roster' | 'real' | 'power' | 'first' | 'runaway' | 'leader';
-interface Fact { kind: Kind; up: boolean; score: number; titles: string[]; text: string; versus?: [number, number] }
+type Kind = 'climb' | 'playoffs' | 'pace' | 'run' | 'last10' | 'roster' | 'real' | 'power' | 'first' | 'runaway' | 'leader' | 'star' | 'rout' | 'venue' | 'margin';
+/** Something worth telling about a team. */
+export interface Fact { kind: Kind; up: boolean; score: number; titles: string[]; text: string; versus?: [number, number] }
+/** What only a league with every result knows, the real one (see src/realStory.ts). */
+export interface Known {
+  facts: (abbr: string) => Fact[];
+  /** The game before a run of `n` results */
+  beforeRun: (abbr: string, n: number, up: boolean) => string;
+  /** Its own power ranking on a day, best first */
+  ranking: (day: string) => { abbr: string; ovr?: number }[];
+  why: (abbr: string) => string;
+}
 
 /** Days without results of the league after which its streaks are old news. */
 const STALE = 7;
@@ -73,7 +83,7 @@ function formsOf(f: Franchise, s: Schedule, me: string | undefined, day: string)
 const runText = (r: { won: boolean; n: number }) => (r.won ? tx(`${word(r.n)} victorias seguidas`, `${word(r.n)} wins in a row`) : tx(`${word(r.n)} derrotas seguidas`, `${word(r.n)} losses in a row`));
 
 /** `rows`: your standings today (see saveRows). `ovrs`: average overall of each team (see teamOvrs). */
-export function leagueStory(f: Franchise, s: Schedule, rows: Record<string, Rec> | undefined, ovrs: Record<string, number>): LeagueStory {
+export function leagueStory(f: Franchise, s: Schedule, rows: Record<string, Rec> | undefined, ovrs: Record<string, number>, known?: Known): LeagueStory {
   const teams = teamsOf(f);
   const me = myTeam(f)?.abbr;
   const day = f.currentDate ?? OPENING_DAY;
@@ -97,11 +107,11 @@ export function leagueStory(f: Franchise, s: Schedule, rows: Record<string, Rec>
 
   /* Power ranking ------------------------------------------------------------------ */
   const abbrs = teams.map((x) => x.abbr);
-  const ranked = savePower(abbrs, rows, ovrs);
+  const ranked: { abbr: string; ovr?: number }[] = known ? known.ranking(day) : savePower(abbrs, rows, ovrs);
   const place = placesOf(ranked);
   const earlier = weekBefore(f);
   const comparable = earlier && abbrs.every((x) => !rows?.[x] === !earlier.rows[x]) ? earlier : undefined;
-  const was = comparable ? placesOf(savePower(abbrs, comparable.rows, ovrs)) : {};
+  const was = comparable ? placesOf(known ? known.ranking(comparable.date) : savePower(abbrs, comparable.rows, ovrs)) : {};
   const moveOf = (abbr: string) => (was[abbr] ? was[abbr] - place[abbr] : undefined);
   const rated = ranked.filter((x) => x.ovr).sort((a, b) => b.ovr! - a.ovr!);
   // From the second season on, only rosters read this season say who is better.
@@ -149,7 +159,7 @@ export function leagueStory(f: Franchise, s: Schedule, rows: Record<string, Rec>
     if (r && at && PLACES[getLang()][at.rank]) return tx(`${wlo(r)}, ${PLACES.es[at.rank]} de la ${divisionName(at.division)}`, `${wlo(r)}, ${PLACES.en[at.rank]} in the ${divisionName(at.division)}`);
     return r ? wlo(r) : ovr ? tx(`Media ${ovr.toFixed(1)}`, `Overall ${ovr.toFixed(1)}`) : '';
   };
-  const power = ranked.slice(0, 5).map((x, i): PowerRow => ({ abbr: x.abbr, place: i + 1, move: moveOf(x.abbr), why: why(x.abbr, x.ovr) }));
+  const power = ranked.slice(0, 5).map((x, i): PowerRow => ({ abbr: x.abbr, place: i + 1, move: moveOf(x.abbr), why: known ? known.why(x.abbr) : why(x.abbr, x.ovr) }));
 
   /* Stories ------------------------------------------------------------------------ */
   // What does not change from one day to the next takes turns, so that the front page is not the same for months.
@@ -168,8 +178,9 @@ export function leagueStory(f: Franchise, s: Schedule, rows: Record<string, Rec>
       add('run', run.won, 32 + 6 * (run.n - 5), run.won
         ? [tx(`Nadie para a los ${x}`, `Nobody can stop the ${x}`), tx(`Los ${x} no saben perder`, `The ${x} have forgotten how to lose`)]
         : [tx(`Los ${x}, en caída libre`, `The ${x} are in free fall`), tx(`Los ${x} no encuentran la salida`, `No way out for the ${x}`)],
-      tx(`Llevan ${runText(run)}.`, `They have ${runText(run)}.`));
+      [tx(`Llevan ${runText(run)}.`, `They have ${runText(run)}.`), known?.beforeRun(abbr, run.n, run.won)].filter(Boolean).join(' '));
     }
+    if (known) out.push(...known.facts(abbr));
     const ten = last10(abbr);
     if (ten && (pointsPct(ten) >= 0.85 || pointsPct(ten) <= 0.2)) {
       const up = pointsPct(ten) > 0.5;
@@ -205,7 +216,8 @@ export function leagueStory(f: Franchise, s: Schedule, rows: Record<string, Rec>
       [points(r), points(cmp.real)]);
     }
     const move = moveOf(abbr);
-    if (move && place[abbr] === 1) {
+    // With every team's results the ranking is there from the first night, when it still jumps every day.
+    if (move && place[abbr] === 1 && (!known || wholeLeague)) {
       const before = ranked.find((y) => was[y.abbr] === 1);
       add('first', true, 38, [tx(`Los ${x}, nuevos números uno`, `The ${x} are the new number one`)], tx(`Le quitan el primer puesto del power ranking a los ${name(before!.abbr)}.`, `They take first place in the power ranking from the ${name(before!.abbr)}.`));
     } else if (move && Math.abs(move) >= 4 && wholeLeague) {
@@ -336,7 +348,7 @@ export function leagueStory(f: Franchise, s: Schedule, rows: Record<string, Rec>
   };
 
   return {
-    lead: picked[0] && tell(picked[0], 2), mine: withNext(mineOf()), more: picked.slice(1).map((x) => tell(x, 1)),
+    lead: picked[0] && tell(picked[0], 2), mine: known ? mineOf() : withNext(mineOf()), more: picked.slice(1).map((x) => tell(x, 1)),
     power, races, tracks: moved, since: comparable?.date, missing, young: !missing.length && !wholeLeague,
   };
 }

@@ -12,7 +12,7 @@ import { realLines, type RealGame, type RealLine } from './realLeague';
 export interface Mark { value: number; names: string[]; shared?: number }
 type RawMark = [value: number, ...who: (string | number)[]] | null;
 type RawSide = [scorers: [string, number][], points: RawMark, shots: RawMark, goalie: [string, number, number] | null, goals: RawMark, assists: RawMark, total: RawMark];
-interface LeadersFile { built: string; games: [string, string, string, RawSide, RawSide][] }
+export interface LeadersFile { built: string; games: [string, string, string, RawSide, RawSide][] }
 const loadLeaders = cached<LeadersFile>('games-2026.json');
 /** The file with the leaders: undefined while it loads, null when it could not be read. */
 export function useLeaders(): LeadersFile | null | undefined {

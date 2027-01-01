@@ -25,8 +25,6 @@ export default function LeagueStories({ franchise, schedule, rows, ovrs, onPower
   franchise: Franchise; schedule: Schedule; /** Your standings today */ rows?: Record<string, Rec>; ovrs: Record<string, number>; onPower: () => void;
 }) {
   const page = useMemo(() => leagueStory(franchise, schedule, rows, ovrs), [franchise, schedule, rows, ovrs]);
-  const [open, setOpen] = useState(false);
-  const art = useTableTeam(franchise);
   const { lead, more, power, races, since, missing } = page;
   const date = franchise.saveStandings?.date;
   const me = myTeam(franchise)?.abbr;
@@ -45,7 +43,7 @@ export default function LeagueStories({ franchise, schedule, rows, ovrs, onPower
   ].filter(Boolean) : [];
   // In the playoffs the news are the series: the standings are already closed.
   if (series) return (
-    <div className="rt-stack tight">
+    <div className="stories rt-stack tight">
       {series.lead && <Lead franchise={franchise} story={series.lead} label={t('Los playoffs')} />}
       {series.next && <><RosterHead title={t('Lo que viene')} /><RosterBox><ul><StoryRow franchise={franchise} story={series.next} teams={series.next.teams} /></ul></RosterBox></>}
       {series.more.length > 0 && <><RosterHead title={series.lead?.abbr === me ? t('Las otras series') : t('Más historias')} /><RosterBox><ul>{series.more.map((s) => <StoryRow key={s.abbr} franchise={franchise} story={s} />)}</ul></RosterBox></>}
@@ -58,7 +56,7 @@ export default function LeagueStories({ franchise, schedule, rows, ovrs, onPower
     </div>
   );
   return (
-    <div className="rt-stack tight">
+    <div className="stories rt-stack tight">
       {!rows && (
         <RosterBox><div className="rt-body">
           <h2 className="rt-title">{t('Tu liga aún no tiene historias')}</h2>
@@ -67,26 +65,8 @@ export default function LeagueStories({ franchise, schedule, rows, ovrs, onPower
       )}
       {lead && <Lead franchise={franchise} story={lead} />}
       {more.length > 0 && <><RosterHead title={t('Más historias')} /><RosterBox><ul>{more.map((s) => <StoryRow key={s.abbr} franchise={franchise} story={s} />)}</ul></RosterBox></>}
-      {power.length > 0 && (
-        <>
-          <RosterHead title={t('Los más fuertes')} />
-          <RosterBox>
-            <ol>{power.map((r) => <RosterPlayer key={r.abbr} team={art(r.abbr)} num={crestOf(art(r.abbr))} name={art(r.abbr).name} sub={r.why} value={<span className="ls-place"><Move move={r.move} />{r.place}</span>} />)}</ol>
-            <RosterMore label={t('Ver el power ranking entero')} onClick={onPower} />
-          </RosterBox>
-        </>
-      )}
-      {races.length > 0 && (
-        <>
-          <RosterHead title={t('Las carreras')} />
-          <div className="ls-races">{(open ? races : races.slice(0, RACES)).map((r) => <RaceRows key={r.id} franchise={franchise} race={r} />)}</div>
-          {races.length > RACES && (
-            <button className={`rt-more ${open ? 'open' : ''}`} aria-expanded={open} onClick={() => setOpen(!open)}>
-              {open ? t('Ver solo las más igualadas') : t('Ver las otras carreras')}<ChevronDown size={16} aria-hidden />
-            </button>
-          )}
-        </>
-      )}
+      <Strongest franchise={franchise} rows={power} onPower={onPower} />
+      <Races franchise={franchise} races={races} />
       <LeagueLeaders franchise={franchise} />
       {page.tracks.length > 0 && <DivisionTracks franchise={franchise} tracks={page.tracks} me={me} />}
       {notes.length > 0 && <p className="st-note">{notes.join(' ')}</p>}
@@ -95,7 +75,7 @@ export default function LeagueStories({ franchise, schedule, rows, ovrs, onPower
 }
 
 /** The story that matters most, in the colours of its team. */
-function Lead({ franchise, story, label }: { franchise: Franchise; story: Story; label?: string }) {
+export function Lead({ franchise, story, label }: { franchise: Franchise; story: Story; label?: string }) {
   const team = useTableTeam(franchise)(story.abbr);
   return (
     <RosterHero team={team} kicker={label ?? t('La historia de la semana')} name={story.title}>
@@ -108,6 +88,38 @@ function Lead({ franchise, story, label }: { franchise: Franchise; story: Story;
 export function StoryRow({ franchise, story, teams = [story.abbr] }: { franchise: Franchise; story: Story; teams?: string[] }) {
   const art = useTableTeam(franchise);
   return <RosterPlayer say team={art(teams[0])} num={teams.map((abbr) => <Fragment key={abbr}>{crestOf(art(abbr))}</Fragment>)} name={story.title} sub={story.text} />;
+}
+
+/** The first teams of the power ranking, with the way to all of them. */
+export function Strongest({ franchise, rows, onPower }: { franchise: Franchise; rows: PowerRow[]; onPower: () => void }) {
+  const art = useTableTeam(franchise);
+  if (!rows.length) return null;
+  return (
+    <>
+      <RosterHead title={t('Los más fuertes')} />
+      <RosterBox>
+        <ol>{rows.map((r) => <RosterPlayer key={r.abbr} team={art(r.abbr)} num={crestOf(art(r.abbr))} name={art(r.abbr).name} sub={r.why} value={<span className="ls-place"><Move move={r.move} />{r.place}</span>} />)}</ol>
+        <RosterMore label={t('Ver el power ranking entero')} onClick={onPower} />
+      </RosterBox>
+    </>
+  );
+}
+
+/** The closest races, and the rest behind a button. */
+export function Races({ franchise, races }: { franchise: Franchise; races: Race[] }) {
+  const [open, setOpen] = useState(false);
+  if (!races.length) return null;
+  return (
+    <>
+      <RosterHead title={t('Las carreras')} />
+      <div className="ls-races">{(open ? races : races.slice(0, RACES)).map((r) => <RaceRows key={r.id} franchise={franchise} race={r} />)}</div>
+      {races.length > RACES && (
+        <button className={`rt-more ${open ? 'open' : ''}`} aria-expanded={open} onClick={() => setOpen(!open)}>
+          {open ? t('Ver solo las más igualadas') : t('Ver las otras carreras')}<ChevronDown size={16} aria-hidden />
+        </button>
+      )}
+    </>
+  );
 }
 
 function Move({ move }: { move: PowerRow['move'] }) {
