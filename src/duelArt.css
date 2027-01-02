@@ -1,0 +1,150 @@
+/* Two players or two teams face to face (DuelArt.tsx) */
+.du { --lose: #e9e1d2; --lose-on: #454c5c; --cond: 'Barlow Condensed', 'Arial Narrow', system-ui, sans-serif; }
+[data-theme='dark'] .du { --lose: #2a3853; --lose-on: #cfd6e4; }
+.du > section { margin-bottom: 20px; }
+.du u { text-decoration: none; }
+
+/* The stars */
+.du-poster { position: relative; isolation: isolate; display: grid; grid-template-columns: 1fr 1fr; }
+.du-poster::before, .du-poster::after { content: ''; position: absolute; z-index: -1; inset: 0; }
+.du-poster::before { background: var(--cb); }
+.du-poster::after { background: var(--ca); box-shadow: none; clip-path: polygon(0 0, calc(50% + 20px) 0, calc(50% - 20px) 100%, 0 100%); }
+.du-poster > div { display: flex; flex-direction: column; min-width: 0; padding: 16px 14px; }
+.du-poster > .a { color: var(--on-a); }
+.du-poster > .b { align-items: flex-end; color: var(--on-b); text-align: right; }
+.du-poster svg { filter: drop-shadow(1px 0 0 #fff) drop-shadow(-1px 0 0 #fff) drop-shadow(0 1px 0 #fff) drop-shadow(0 -1px 0 #fff) !important; }
+.du-poster small { margin-top: 7px; font-size: 15px; }
+.du-poster b { font: 800 30px/1 var(--cond); text-transform: uppercase; }
+.du-poster b.fit-l { font-size: 26px; }
+.du-poster b.fit-xl { font-size: 23px; }
+.du-poster span { max-width: calc(100% - 12px); margin-top: 5px; font-size: 15px; font-weight: 600; }
+.du-poster > u { position: absolute; top: 44px; left: 50%; padding: 5px 13px; background: #fffdf8; color: #13233f; font: 800 24px/1 var(--cond); transform: translateX(-50%) skewX(-14deg); }
+
+/* Two numbers and a split bar */
+.du-lines { padding: 6px 14px 10px; }
+.du-lines.soft { background: var(--rt-soft); }
+.du-lines li { display: grid; grid-template-columns: 38px 1fr 38px; align-items: center; gap: 8px; padding: 7px 0; }
+.du-lines li + li { border-top: 1px solid var(--rt-line); }
+.du-lines li > b { position: relative; isolation: isolate; color: var(--rt-muted); font: 600 24px/1.25 var(--cond); text-align: center; }
+.du-lines li > :is(.a, .b) { color: var(--on-a); font-weight: 800; }
+.du-lines li > .b { color: var(--on-b); }
+.du-lines li > :is(.a, .b)::before { content: ''; position: absolute; z-index: -1; inset: 0; border-radius: 3px; background: var(--ca); box-shadow: inset 0 0 0 1px var(--ui-edge, transparent); transform: skewX(-14deg); }
+.du-lines li > .b::before { background: var(--cb); }
+.du-lines div { text-align: center; }
+.du-lines span { font-size: 16px; font-weight: 600; line-height: 1.3; }
+.du-lines i { display: block; height: 9px; margin-top: 3px; border-radius: 2px; background: linear-gradient(104deg, var(--ca) calc(var(--w) - 1px), var(--rt-card) calc(var(--w) - 1px) calc(var(--w) + 2px), var(--cb) calc(var(--w) + 2px)); box-shadow: 0 0 0 1px var(--ui-edge, transparent); transform: skewX(-14deg); }
+.du-lines li.text { grid-template-columns: minmax(58px, auto) 1fr minmax(58px, auto); }
+.du-lines li.text > b { padding: 2px 7px; }
+.du-lines b small { display: block; font-size: 14px; font-weight: 600; line-height: 1.1; }
+.du-teams { display: flex; justify-content: space-between; gap: 12px; padding: 11px 14px 0; font: 800 20px/1 var(--cond); text-transform: uppercase; }
+.du-teams b { font-weight: 800; }
+
+/* A duel per row */
+.du-rows > li + li { border-top: 1px solid var(--rt-line); }
+.du-row { --cut: calc(50% + var(--gap) * .8%); cursor: pointer; position: relative; isolation: isolate; display: grid; grid-template-columns: var(--cut) minmax(0, 1fr); height: 58px; }
+.du-row > div { position: relative; display: flex; align-items: center; gap: 9px; min-width: 0; padding: 0 24px 0 5px; color: var(--lose-on); }
+.du-row > .b { justify-content: flex-end; padding: 0 5px 0 24px; text-align: right; }
+.du-row > div::before { content: ''; position: absolute; z-index: -1; inset: 0; background: var(--lose); }
+.du-row > .a::before { right: -8px; clip-path: polygon(0 0, 100% 0, calc(100% - 15px) 100%, 0 100%); }
+.du-row > .b::before { left: -5px; clip-path: polygon(15px 0, 100% 0, 100% 100%, 0 100%); }
+.du-row > .a.win { color: var(--on-a); }
+.du-row > .b.win { color: var(--on-b); }
+.du-row > .a.win::before { background: var(--ca); }
+.du-row > .b.win::before { background: var(--cb); }
+.du-num { flex: none; min-width: 44px; height: 44px; font: 800 30px/1 var(--cond); text-align: center; }
+.du-num.typed { text-decoration: underline; text-decoration-thickness: 3px; text-underline-offset: 5px; }
+.du-num:focus-visible, .du-tip:focus-visible, .du-more:focus-visible { outline: 3px solid #3b82f6; outline-offset: -3px; }
+.du-row em { min-width: 0; margin-inline: -4px; font: 700 20px/1 var(--cond); }
+.du-row em.fit-l { font-size: 18px; }
+.du-row em.fit-xl { font-size: 17px; }
+.du-row > u { position: absolute; top: 50%; left: var(--cut); min-width: 30px; padding: 4px 6px; background: #fffdf8; color: #13233f; font: 800 15px/1 var(--cond); text-align: center; transform: translate(-50%, -50%) skewX(-14deg); }
+.du-tip { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 44px; padding: 9px 12px 10px; font-size: 16px; line-height: 1.35; text-align: left; }
+.du-tip > span { flex: 1; }
+.du-tip > svg, .du-more > svg { flex: none; color: var(--rt-muted); transition: transform .15s; }
+.du-tip > span svg { display: inline; margin: -3px 5px 0 0; color: #f59e0b; }
+.du-tip[aria-expanded='true'] > svg, .du-more[aria-expanded='true'] > svg { transform: rotate(180deg); }
+.du-notes { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; padding: 0 12px 11px; font-size: 15px; line-height: 1.35; }
+.du-notes > div + div { text-align: right; }
+/* The players of a line, inside its row */
+.du-rows .du-rows { border-top: 1px solid var(--rt-line); border-bottom: 4px solid var(--rt-line); background: var(--rt-soft); }
+.du-hurt { color: var(--rt-red); font-weight: 600; }
+
+/* Marks of a game already played, facts as text and your result */
+.du-row.still { --cut: calc(50% + var(--gap) * .5%); cursor: default; }
+.du-row.still > .a { padding-right: 30px; }
+.du-row.still > .b { padding-left: 30px; }
+.du-teams + .du-rows { margin-top: 10px; }
+.du-row > div > strong { display: grid; place-items: center; }
+.du-facts { padding: 5px 12px 7px; }
+.du-facts li { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 8px; min-height: 46px; }
+.du-facts li + li { border-top: 1px solid var(--rt-line); }
+.du-facts span { font-size: 15px; font-weight: 600; text-align: center; }
+.du-facts b { font: 700 21px/1.1 var(--cond); }
+.du-facts b:last-child { text-align: right; }
+.du-facts i { display: inline-block; font-style: normal; }
+.du-facts :is(.a, .b) i { padding: 4px 11px; background: var(--ca); box-shadow: inset 0 0 0 1px var(--ui-edge, transparent); color: var(--on-a); font-weight: 800; transform: skewX(-14deg); }
+.du-facts .b i { background: var(--cb); color: var(--on-b); }
+.du-result { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; padding: 13px 14px; font-size: 16px; line-height: 1.35; }
+.du-result p { flex: 1 1 165px; }
+.du-result b { display: block; margin-bottom: 3px; font: 800 27px/1 var(--cond); white-space: nowrap; }
+.du-result button { flex: none; display: inline-flex; align-items: center; gap: 7px; min-height: 46px; padding: 0 15px; font-size: 16px; font-weight: 700; }
+
+.du-more { display: flex; align-items: center; justify-content: center; gap: 4px; width: 100%; min-height: 44px; border-top: 1px solid var(--rt-line); font-size: 15px; font-weight: 600; }
+.du-say { padding: 11px 14px 13px; border-top: 1px solid var(--rt-line); font-size: 16px; line-height: 1.4; }
+.du-foot { display: grid; gap: 8px; margin: 9px 2px 0; color: var(--muted); font-size: 15px; line-height: 1.4; }
+.du-foot > span { justify-self: end; }
+
+.du-keys { padding: 4px 14px; counter-reset: k; }
+.du-keys li { display: flex; gap: 13px; padding: 11px 0; font-size: 16px; line-height: 1.4; counter-increment: k; }
+.du-keys li.good::before { color: var(--rt-ok); }
+.du-keys li.bad::before { color: var(--rt-red); }
+.du-keys li + li { border-top: 1px solid var(--rt-line); }
+.du-keys li::before { content: counter(k); min-width: 14px; font: 800 30px/1 var(--cond); }
+
+@container (max-width: 330px) {
+  .du-poster > div { padding-inline: 11px; }
+  .du-poster b { font-size: 24px; }
+  .du-poster b.fit-l { font-size: 21px; }
+  .du-poster b.fit-xl { font-size: 20px; }
+  .du-poster span { max-width: calc(100% - 8px); font-size: 14px; line-height: 1.25; }
+  .du-row { --cut: calc(50% + var(--gap) * .3%); }
+  .du-row > div { gap: 5px; padding: 0 19px 0 2px; }
+  .du-row > .b { padding: 0 2px 0 19px; }
+  .du-num { min-width: 36px; font-size: 25px; }
+  .du-row em { font-size: 17px; }
+  .du-row em.fit-l { font-size: 15.5px; }
+  .du-row em.fit-xl { font-size: 15px; }
+  .du-row.still { --cut: calc(50% + var(--gap) * .2%); }
+  .du-row.still > .a { padding-right: 25px; }
+  .du-row.still > .b { padding-left: 25px; }
+  .du-row.still em.fit-xl { font-size: 14px; }
+  .du-result p { flex-basis: 120px; }
+  .du-facts li { gap: 4px; }
+  .du-facts :is(.a, .b) i { padding-inline: 8px; }
+  .du-result { gap: 8px; padding-inline: 11px; }
+  .du-result b { font-size: 24px; }
+  .du-result button { padding: 0 11px; }
+}
+@container (min-width: 560px) {
+  .du-poster > div { padding-inline: 22px; }
+  .du-poster b, .du-poster :is(b.fit-l, b.fit-xl) { font-size: 34px; }
+  .du-row em, .du-row :is(em.fit-l, em.fit-xl) { font-size: 22px; }
+}
+
+/* How a team is doing, in a few numbers */
+.du-form { display: flex; flex-wrap: wrap; gap: 1px; background: var(--rt-line); }
+.du-form div { flex: 1 0 30%; padding: 11px 6px; background: var(--rt-card); text-align: center; }
+.du-form dd { font: 800 24px/1 var(--cond); white-space: nowrap; }
+.du-form dt { margin-top: 3px; font-size: 15px; line-height: 1.2; }
+@container (min-width: 560px) { .du-form div { flex-basis: 15%; } }
+/* The notes under a box: the app's own look for small print does not apply in here */
+.du-foot p { margin: 0; font-size: 15px; }
+.du-foot .tool { justify-self: end; min-height: 40px; font-size: 15px; }
+.gd-sp .du-foot:empty { display: none; }
+/* A real game */
+.du-shirts { display: flex; gap: 2px; }
+.du-goals { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 10px; padding: 11px 12px; border-bottom: 1px solid var(--rt-line); font-size: 15px; line-height: 1.35; }
+.du-goals b { font-size: 15px; }
+.du-goals p:last-child { text-align: right; }
+.du-teams + .du-goals { padding-top: 6px; }
+.du-rows + .du-facts { border-top: 1px solid var(--rt-line); }

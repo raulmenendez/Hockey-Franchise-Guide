@@ -6,7 +6,9 @@ import { notify } from '../notices';
 import { shortDate } from '../schedule';
 import type { Franchise } from '../types';
 import { t, tx } from '../i18n';
-import MoveCard from './MoveCard';
+import { useTableTeam } from '../tableTeam';
+import MoveCard, { KIND, LEVEL, dayText, moveSides } from './MoveCard';
+import { MoveRows, type MoveRow } from './MoveRows';
 import SwipeRow from './SwipeRow';
 
 interface Props {
@@ -25,9 +27,11 @@ const TILES: { id: MovesSection; icon: LucideIcon; label: () => string }[] = [
   { id: 'signings', icon: PenLine, label: () => t('Fichajes') },
   { id: 'retirements', icon: UserMinus, label: () => t('Retiradas') },
 ];
-/** Rows of each group at first, and how many more each «Ver más» brings */
+/** Cards of today at first, and how many more each «Ver más» brings */
 const SHOWN = 3;
 const MORE = 10;
+/** Overdue moves in short rows, under the first one */
+const LATE_ROWS = 6;
 /** Folded or not, remembered on this device */
 const FOLD_KEY = 'hfg-tasks-folded';
 const readFolded = () => { try { return localStorage.getItem(FOLD_KEY) === '1'; } catch { return false; } };
@@ -41,11 +45,10 @@ export default function PendingTasks({ franchise, onChange, day, pending, index,
     setFolded(!folded);
   };
   const total = pending.all.length;
-  const groups = [
-    { id: 'today', label: t('Hoy'), list: pending.all.filter((m) => m.d === day) },
-    { id: 'late', label: t('Atrasado'), list: pending.all.filter((m) => m.d < day) },
-  ].filter((g) => g.list.length);
-  const hidden = groups.reduce((n, g) => n + Math.max(0, g.list.length - shown), 0);
+  const today = pending.all.filter((m) => m.d === day);
+  const late = pending.all.filter((m) => m.d < day);
+  const hidden = Math.max(0, today.length - shown);
+  const team = useTableTeam(franchise);
   const decide = (m: Move, next: Franchise, text: string) => {
     onChange(next);
     notify({ text, detail: moveTitle(franchise, m, index), undo: (f) => undoMove(f, m.id, m) });
@@ -53,6 +56,31 @@ export default function PendingTasks({ franchise, onChange, day, pending, index,
 
   const done = (m: Move) => () => decide(m, doMove(franchise, m, index), t('Hecho'));
   const skip = (m: Move) => () => decide(m, skipMove(franchise, m.id), t('Omitido'));
+
+  const card = (m: Move, isLate?: boolean) => (
+    <MoveCard move={m} franchise={franchise} index={index} late={isLate} onOpen={() => onOpen(sectionOf(m), true)}
+      status="pending" year={false} onDone={done(m)} onSkip={skip(m)} />
+  );
+  const swipe = (m: Move, isLate?: boolean) => (
+    <SwipeRow key={m.id} onDone={done(m)} onSkip={skip(m)} doneLabel={t('Hecho')} skipLabel={t('Omitir')}>{card(m, isLate)}</SwipeRow>
+  );
+  /** An overdue move as a short row: the player goes from the first team to the last one. */
+  const row = (m: Move): MoveRow => {
+    const { sides, first } = moveSides(m, franchise, index, team);
+    const level = index.level(m);
+    return {
+      id: m.id,
+      // In a trade the one that gets the player comes first
+      teams: m.k === 't' ? [...sides.slice(1, 3), sides[0]] : sides,
+      name: m.k === 't' ? first[0] || sides[0].name : m.n,
+      date: dayText(m.d),
+      what: t(KIND[m.k]),
+      tag: index.rated && level > 0 ? t(LEVEL[level]) : undefined,
+      card: card(m, true),
+      onDone: done(m),
+      onSkip: skip(m),
+    };
+  };
 
   return (
     <section className={`card tasks ${total ? '' : 'clear'} ${folded ? 'folded' : ''}`} aria-labelledby="tasks-title">
@@ -74,21 +102,23 @@ export default function PendingTasks({ franchise, onChange, day, pending, index,
             );
           })}
         </div>
-        {groups.map((g) => (
-          <div key={g.id} className={`tk-group ${g.id}`}>
-            <h4>{g.label} <span>{g.list.length}</span></h4>
-            <ul>
-              {g.list.slice(0, shown).map((m) => (
-                <SwipeRow key={m.id} onDone={done(m)} onSkip={skip(m)} doneLabel={t('Hecho')} skipLabel={t('Omitir')}>
-                  <MoveCard move={m} franchise={franchise} index={index} late={g.id === 'late'}
-                  onOpen={() => onOpen(sectionOf(m), true)}
-                  status="pending" year={false} onDone={done(m)} onSkip={skip(m)} />
-                </SwipeRow>
-              ))}
-            </ul>
+        {today.length > 0 && (
+          <div className="tk-group today">
+            <h4>{t('Hoy')} <span>{today.length}</span></h4>
+            <ul>{today.slice(0, shown).map((m) => swipe(m))}</ul>
+            {hidden > 0 && <button className="st-more" onClick={() => setShown(shown + MORE)}>{t('Ver más ({n})', { n: hidden })}</button>}
           </div>
-        ))}
-        {hidden > 0 && <button className="st-more" onClick={() => setShown(shown + MORE)}>{t('Ver más ({n})', { n: hidden })}</button>}
+        )}
+        {late.length > 0 && (
+          <div className="tk-group late">
+            <h4>{t('Atrasado')} <span>{late.length}</span></h4>
+            <ul>{swipe(late[0], true)}</ul>
+            {late.length > 1 && (
+              <MoveRows rows={late.slice(1).map(row)} max={LATE_ROWS}
+                labels={{ done: t('Hecho'), skip: t('Omitir'), markDone: (name) => t('Marcar como hecho: {name}', { name }), showRest: (n) => t('Ver los {n} restantes', { n }), showFewer: t('Ver menos') }} />
+            )}
+          </div>
+        )}
       </div>
     </section>
   );

@@ -1,15 +1,14 @@
-import { Camera, Check, ChevronDown, ClipboardList, Database, Download, FolderOpen, Menu as MenuIcon, Plus, Settings, SlidersHorizontal, Trash2, Trophy, Upload } from 'lucide-react';
+import { Camera, Check, ChevronDown, ClipboardList, Database, FolderOpen, Menu as MenuIcon, Plus, Settings, SlidersHorizontal, Trash2, Trophy } from 'lucide-react';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import type { Franchise } from '../types';
 import { byDivision, myTeam, nickname, switchTeam, teamsOf } from '../league';
-import { downloadJson } from '../storage';
+import BackupButtons from './BackupButtons';
 import { APP_VERSION } from '../pwaUpdate';
 import { seasonName, wlo } from '../schedule';
 import { isFirstSeason } from '../season';
 import { t } from '../i18n';
 import { Ic } from './Icon';
 import type { NavBadges } from '../badges';
-import { notify } from '../notices';
 import Badge from './Badge';
 import Overlay, { CloseButton, useEscape } from './Overlay';
 import { CloudSyncPanel } from './CloudSync';
@@ -227,28 +226,11 @@ export default function Header({ franchise, onChange, saves, onOpenSave, onBack,
 /** Copy of the save to a file and back, and deleting it. */
 function Backup({ franchise, onChange, onDelete, onDone }: { franchise: Franchise; onChange: (f: Franchise) => void; onDelete: () => void; onDone: () => void }) {
   const synced = useCloudSync().user !== null;
-  const restore = async (file: File) => {
-    let data: Franchise;
-    try {
-      data = JSON.parse(await file.text()) as Franchise;
-      if (!Array.isArray(data.players)) throw new Error();
-    } catch {
-      notify(t('Ese archivo no es una copia válida de la app.'));
-      return;
-    }
-    if (!window.confirm(t('Esto reemplaza los datos actuales por la copia de "{name}" ({n} jugadores). ¿Seguir?', { name: data.name, n: data.players.length }))) return;
-    onChange({ ...data, id: franchise.id });
-    notify(t('Copia restaurada.'));
-    onDone();
-  };
   return (
     <div className="mn-backup">
       <InstallButton />
       <p className="muted">{synced ? t('Tus partidas se guardan en este dispositivo y en tu cuenta. Exporta una copia si quieres guardarla aparte.') : t('Los datos se guardan solo en este dispositivo. Exporta una copia para pasarla a otro (del PC al móvil, por ejemplo).')}</p>
-      <div className="mn-two">
-        <button onClick={() => { downloadJson(`${franchise.team}-${franchise.season}.json`.replace(/\s+/g, '_'), franchise); notify(t('Copia exportada.')); }}><Ic as={Download} />{t('Exportar')}</button>
-        <label className="filebtn"><Ic as={Upload} />{t('Restaurar')}<input type="file" accept=".json" hidden onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) restore(f); }} /></label>
-      </div>
+      <BackupButtons franchise={franchise} onChange={onChange} onDone={onDone} />
       <button className="danger" onClick={onDelete}><Ic as={Trash2} />{t('Borrar franquicia')}</button>
       <p className="muted">{t('Versión')} {APP_VERSION}</p>
       <Legal onOpen={onDone} />

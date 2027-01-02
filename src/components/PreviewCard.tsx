@@ -1,45 +1,40 @@
 import type { ReactNode } from 'react';
 import { t } from '../i18n';
-import { nickname, type LeagueTeam } from '../league';
+import type { LeagueTeam } from '../league';
 import { PREVIEW_STATS, placeText } from '../preview';
 import type { GamePreview } from '../types';
-import TeamBadge from './TeamBadge';
+import { DuelColors, DuelFacts, DuelLines, DuelTeams } from './DuelArt';
+import { DuelPart, teamName } from './PreviewDuels';
 
 /** What your save says about both teams before the game, yours on the left: their numbers with their place in the league, their leaders and their last meeting. */
 export default function PreviewCard({ preview, me, rival, rivalAbbr, ca, cb, photo }: {
   preview?: GamePreview; me: LeagueTeam; rival?: LeagueTeam; rivalAbbr: string; ca: string; cb: string; photo: ReactNode;
 }) {
-  const row = (label: string, a: ReactNode, b: ReactNode, best = 0, name = '') => (
-    <div><b className={`${name} ${best > 0 ? 'top' : ''}`}>{a}</b><small>{label}</small><b className={`${name} ${best < 0 ? 'top' : ''}`}>{b}</b></div>
-  );
+  const lines = PREVIEW_STATS.flatMap((s) => {
+    const pair = preview?.stats?.[s.key];
+    if (!pair) return [];
+    const [a, b] = pair.map((v) => parseFloat(v.value));
+    const [ta, tb] = pair.map((v) => <>{v.value || '–'}{v.rank && <small>{placeText(v.rank)}</small>}</>);
+    return [{ label: t(s.label), a: a || 0, b: b || 0, ta, tb, less: s.less, flat: Number.isNaN(a + b) }];
+  });
+  const best = ([a, b]: [number, number]) => (a === b ? undefined : a > b ? ('a' as const) : ('b' as const));
+  const points = preview?.leaders?.map((l) => (l.points === undefined ? '–' : `${l.points} PTS`));
+  const facts = preview ? [
+    ...(preview.leaders ? [{ label: t('Líder en puntos'), a: preview.leaders[0].name || '–', b: preview.leaders[1].name || '–' }] : []),
+    ...(points?.some((x) => x !== '–') ? [{ label: t('Puntos del líder'), a: points[0], b: points[1], best: best([preview.leaders![0].points ?? 0, preview.leaders![1].points ?? 0]) }] : []),
+    ...(preview.record ? [{ label: t('Ganados entre los dos'), a: String(preview.record[0]), b: String(preview.record[1]), best: best(preview.record) }] : []),
+    ...(preview.last ? [{ label: t('Último partido entre los dos'), a: String(preview.last[0]), b: String(preview.last[1]), best: best(preview.last) }] : []),
+  ] : [];
   return (
-    <section className="card gs-card pv-card" aria-label={t('Cómo llegan en tu partida')}>
-      <div className="sectionhead"><h3 className="sectiontitle">{t('Cómo llegan en tu partida')}</h3>{photo}</div>
-      {!preview ? <p className="small-print muted">{t('Haz una foto a «Matchup» y a «Grudge Match», en el menú principal de tu partida, y aquí sale cómo llega cada equipo.')}</p> : <>
-        <div className="rg-teams">
-          <span><TeamBadge team={me} size="sm" /><b>{nickname(me)}</b></span>
-          <span><TeamBadge team={rival} size="sm" /><b>{rival ? nickname(rival) : rivalAbbr}</b></span>
-        </div>
-        {PREVIEW_STATS.filter((s) => preview.stats?.[s.key]).map((s) => {
-          const pair = preview.stats![s.key]!;
-          const [x, y] = pair.map((v) => parseFloat(v.value));
-          const best = x === y || Number.isNaN(x + y) ? 0 : (x > y) === !s.less ? 1 : -1;
-          const [a, b] = pair.map((v) => <>{v.value || '–'}{v.rank && <small className="pv-rank">{placeText(v.rank)}</small>}</>);
-          return (
-            <div key={s.key} className="gs-row">
-              {row(t(s.label), a, b, best)}
-              {x + y > 0 && <div className="rg-bar" aria-hidden><i style={{ flexGrow: x, background: ca }} /><i style={{ flexGrow: y, background: cb }} /></div>}
-            </div>
-          );
-        })}
-        {preview.leaders && (() => {
-          const [a, b] = preview.leaders.map((l) => <>{l.name || '–'}{l.points !== undefined && <small className="pv-rank">{l.points} PTS</small>}</>);
-          return <div className="gs-row">{row(t('Líder en puntos'), a, b, 0, 'pv-name')}</div>;
-        })()}
-        {preview.record && <div className="gs-row">{row(t('Ganados entre los dos'), ...preview.record, preview.record[0] - preview.record[1])}</div>}
-        {preview.last && <div className="gs-row">{row(t('Último partido entre los dos'), ...preview.last, preview.last[0] - preview.last[1])}</div>}
-        {preview.star && <p className="pv-star">{t('Primera estrella del último partido')}: <b>{preview.star.name}</b>{preview.star.team && ` (${preview.star.team})`}<small>{preview.star.stats.map((s) => `${s.label} ${s.value}`).join(' · ')}</small></p>}
-      </>}
-    </section>
+    <DuelColors a={ca} b={cb}>
+      <DuelPart title={t('Cómo llegan en tu partida')} foot={photo}>
+        {!preview ? <p className="du-say">{t('Haz una foto a «Matchup» y a «Grudge Match», en el menú principal de tu partida, y aquí sale cómo llega cada equipo.')}</p> : <>
+          <DuelTeams a={teamName(me)} b={teamName(rival, rivalAbbr)} />
+          {lines.length > 0 && <DuelLines items={lines} />}
+          {facts.length > 0 && <DuelFacts items={facts} />}
+          {preview.star && <p className="du-say">{t('Primera estrella del último partido')}: <b>{preview.star.name}</b>{preview.star.team && ` (${preview.star.team})`}. {preview.star.stats.map((s) => `${s.label} ${s.value}`).join(' · ')}</p>}
+        </>}
+      </DuelPart>
+    </DuelColors>
   );
 }

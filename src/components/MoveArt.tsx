@@ -55,15 +55,20 @@ const longestWord = (s: string) => Math.max(...s.split(/[\s-]+/).map((w) => w.le
 
 const Logo = ({ team }: { team: TableTeam }) => (team.logo ? <img src={team.logo} alt="" draggable={false} /> : <i className="mv-x" aria-hidden>{team.abbr}</i>);
 
-function Row({ sides, arrow }: { sides: MoveSide[]; arrow?: boolean }) {
+/** The two colours of each side. Two neighbours in nearly the same colour: the second one takes its other colour. */
+export function sideColors(sides: MoveSide[]) {
   const paint = sides.map((s) => (isHex(s.team?.color) ? { color: s.team!.color, color2: s.team!.color2 } : NOBODY));
   const colors: string[] = [];
-  // Two neighbours in nearly the same colour: the second one takes its other colour.
   paint.forEach((c, i) => colors.push(i ? gameColors({ color: colors[i - 1] }, c)[1] : c.color!));
+  return colors.map((color, i) => ({ color, color2: paint[i].color2 ?? NOBODY.color2 }));
+}
+
+function Row({ sides, arrow }: { sides: MoveSide[]; arrow?: boolean }) {
+  const colors = sideColors(sides);
   return (
     <div className={`mv-art n${sides.length}`}>
       {sides.map((s, i) => (
-        <div key={i} className="mv-half" style={{ '--c': colors[i], '--c2': paint[i].color2 ?? NOBODY.color2, '--on': inkOn(colors[i]), '--len': longestWord(s.name) } as CSSProperties}>
+        <div key={i} className="mv-half" style={{ '--c': colors[i].color, '--c2': colors[i].color2, '--on': inkOn(colors[i].color), '--len': longestWord(s.name) } as CSSProperties}>
           {s.team && <Logo team={s.team} />}
           <span>
             <small>{s.over}</small>

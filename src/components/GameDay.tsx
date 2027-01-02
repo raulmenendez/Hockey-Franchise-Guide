@@ -1,6 +1,6 @@
 import { Ic, Puck } from './Icon';
 import { CalendarDays, ChevronLeft, ChevronRight, Cross, ListOrdered, PenLine, RotateCcw, Star } from 'lucide-react';
-import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import EstimatedNote from './EstimatedNote';
 import { areRated, type Franchise, type Player, type Rec, ovrText } from '../types';
 import { playsPosition, type Line, type Slot } from '../analysis';
@@ -9,17 +9,18 @@ import { MIN_GAMES, gameHeadline, type Standing } from '../headline';
 import { byPts, toRecord } from '../realLeague';
 import { GAMES, OPENING_DAY, gameKey, played, realResult, record, seasonName, shortDate, weekday, wlo, won, type Game, type Record3, type Schedule } from '../schedule';
 import { isWhole, ownCalendar, useSchedule } from '../mySchedule';
-import { bothLines, gameKeys, goalieNamed, lineDuels, probableGoalies, realForm, rivalPlayers, savedResult, scoreText, sideOvr, type Duel, type Key } from '../gameday';
+import { bothLines, gameKeys, goalieNamed, lineDuels, probableGoalies, realForm, rivalPlayers, savedResult, scoreText, sideOvr } from '../gameday';
 import LinesPhoto from './LinesPhoto';
 import XFactorsCard from './XFactors';
 import { mergePicks } from '../linesOcr';
 import PlayerPicker, { type PickerOption } from './PlayerPicker';
 import NextGame from './NextGame';
 import RivalStrip from './RivalStrip';
-import TeamBadge from './TeamBadge';
 import GameHeader from './GameHeader';
 import { useBigLogo, useLogos } from '../logos';
-import { FranchiseBadge } from './Stars';
+import { DuelColors, DuelKeys } from './DuelArt';
+import { DuelPart, GoalieDuel, StarDuel, UnitDuels, teamName } from './PreviewDuels';
+import { RosterBox } from './RosterArt';
 import { leagueStars } from '../stars';
 import { notify } from '../notices';
 import { saveRows } from '../saveStandings';
@@ -162,97 +163,12 @@ function MatchHeader({ franchise, m, label, action, below, seriesScore, onScore 
   );
 }
 
-/** Tug of war from the centre towards the side that wins (a gap of `scale` fills that half). */
-function TugBar({ a, b, ca, cb, scale = 10 }: { a?: number; b?: number; ca: string; cb: string; scale?: number }) {
-  if (a === undefined || b === undefined) return <div className="tug empty" />;
-  const w = a > b ? 'a' : b > a ? 'b' : null;
-  const pct = w ? Math.min(50, (Math.abs(a - b) / scale) * 50 + 3) : 0;
-  return (
-    <div className="tug">
-      {w && <i style={{ background: w === 'a' ? ca : cb, width: `${pct}%`, ...(w === 'a' ? { right: '50%' } : { left: '50%' }) }} />}
-      <b />
-    </div>
-  );
-}
-
-const colorOf = (team?: LeagueTeam, fallback = '#64748b') => team?.color ?? fallback;
-/** Two teams with similar colours: use the second colour of the rival so the bars stay apart. */
+/** Two teams with similar colours: the rival takes its second one, or slate, so the bars stay apart and are seen on the cards. */
 function sideColors(me?: LeagueTeam, rival?: LeagueTeam) {
-  const a = colorOf(me), b = colorOf(rival, '#94a3b8');
+  const ca = me?.color ?? '#64748b';
   const gap = (x: string, y: string) => { const n = (h: string) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16)); const [p, q] = [n(x), n(y)]; return Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]); };
-  return { ca: a, cb: gap(a, b) < 80 && rival?.color2 ? rival.color2 : b };
-}
-
-/** Each line and pair of the duels: its average on both sides, over the spots where both players have a rating. */
-const UNITS: { title: string; slots: Slot[] }[] = [
-  { title: '1.ª línea', slots: ['LW1', 'C1', 'RW1'] },
-  { title: '2.ª línea', slots: ['LW2', 'C2', 'RW2'] },
-  { title: '1.ª pareja', slots: ['LD1', 'RD1'] },
-  { title: '2.ª pareja', slots: ['LD2', 'RD2'] },
-];
-interface Unit { title: string; duels: Duel[]; mine?: number; theirs?: number }
-function unitsOf(duels: Duel[]): Unit[] {
-  return UNITS.map(({ title, slots }) => {
-    const list = duels.filter((d) => slots.includes(d.slot));
-    const both = list.filter((d) => d.mine?.overall && d.theirs?.overall);
-    const avg = (side: 'mine' | 'theirs') => (both.length ? Math.round(both.reduce((n, d) => n + d[side]!.overall, 0) / both.length) : undefined);
-    return { title: t(title), duels: list, mine: avg('mine'), theirs: avg('theirs') };
-  });
-}
-
-/** Who has the better lines, in one sentence. */
-function unitsHeadline(units: Unit[], me: string, rival: string) {
-  const both = units.filter((u) => u.mine !== undefined && u.theirs !== undefined);
-  if (!both.length) return null;
-  const a = both.filter((u) => u.mine! > u.theirs!).length;
-  const b = both.filter((u) => u.mine! < u.theirs!).length;
-  if (a === b) return t('Líneas muy igualadas');
-  const [team, n] = a > b ? [me, a] : [rival, b];
-  return n === both.length && n === units.length
-    ? t('{team}: mejor en todas las líneas y parejas', { team })
-    : t('{team}: mejor en {a} de {n} líneas y parejas', { team, a: n, n: both.length });
-}
-
-/** Team colours for the numbers and the badge; a pale colour takes dark text. */
-const tint = (color: string) => ({ className: contrast(color, '#ffffff') < 3.5 ? 'pale' : '', style: { '--tc': color } as CSSProperties });
-
-/** «1st line  88 v 90  [Canadiens +2]» */
-function UnitHead({ u, me, rival, ca, cb }: { u: Unit; me: string; rival: string; ca: string; cb: string }) {
-  if (u.mine === undefined || u.theirs === undefined) return <div className="un-head"><b className="un-title">{u.title}</b><span className="un-score">—</span></div>;
-  const d = u.mine - u.theirs;
-  const c = tint(d > 0 ? ca : cb);
-  return (
-    <div className="un-head">
-      <b className="un-title">{u.title}</b>
-      <span className="un-score"><b className={d > 0 ? `won ${c.className}` : ''} style={c.style}>{u.mine}</b><i>v</i><b className={d < 0 ? `won ${c.className}` : ''} style={c.style}>{u.theirs}</b></span>
-      <span className={`un-pill ${d ? c.className : 'even'}`} style={c.style}>{d ? `${d > 0 ? me : rival} +${Math.abs(d)}` : t('Igualadas')}</span>
-    </div>
-  );
-}
-
-/** The duels grouped by line and pair, with who wins each one and its players below. */
-function LineDuels({ m, ca, cb, stars }: { m: Matchup; ca: string; cb: string; stars: Set<string> }) {
-  const units = unitsOf(m.duels!);
-  const [me, rival] = [nickname(m.me!), m.rival ? nickname(m.rival) : m.game!.rival];
-  const headline = unitsHeadline(units, me, rival);
-  const [a, b] = [tint(ca), tint(cb)];
-  return (
-    <>
-      {headline && <p className="un-verdict">{headline}</p>}
-      <div className="un-teams">
-        <span><i className={a.className} style={a.style}>{m.me!.abbr}</i>{me}</span>
-        <span><i className={b.className} style={b.style}>{m.rival?.abbr ?? m.game!.rival}</i>{rival}</span>
-      </div>
-      {units.map((u) => (
-        <div key={u.title} className="un">
-          <UnitHead u={u} me={me} rival={rival} ca={ca} cb={cb} />
-          <ul className="duels plain">
-            {u.duels.map((d) => <DuelRow key={d.slot} label={d.position} a={d.mine} b={d.theirs} ca={ca} cb={cb} stars={stars} plain />)}
-          </ul>
-        </div>
-      ))}
-    </>
-  );
+  const cb = [rival?.color, rival?.color2, '#64748b', '#334155'].find((c): c is string => !!c && gap(c, ca) >= 80 && contrast(c, '#fffdf8') >= 1.5);
+  return { ca, cb: cb ?? '#334155' };
 }
 
 /** Ids of every team's franchise players, to mark them in the game. */
@@ -260,74 +176,14 @@ function useFranchiseIds(franchise: Franchise) {
   return useMemo(() => new Set(leagueStars(franchise).flatMap((s) => s.franchise.map((p) => p.id))), [franchise]);
 }
 
-/** The best three of each side in the first lines of this game, franchise players first. */
-function GameStars({ m, ids, ca, cb }: { m: Matchup; ids: Set<string>; ca: string; cb: string }) {
-  const best = (side: 'mine' | 'theirs') => {
-    const all = [m.goalies![side], ...m.duels!.map((d) => d[side])].filter((p): p is Player => !!p && p.overall > 0);
-    return [...new Map(all.map((p) => [p.id, p])).values()].sort((x, y) => Number(ids.has(y.id)) - Number(ids.has(x.id)) || y.overall - x.overall).slice(0, 3);
-  };
-  const sides = [{ team: m.me, color: ca, list: best('mine') }, { team: m.rival, color: cb, list: best('theirs') }];
-  if (sides.every((x) => !x.list.length)) return null;
-  return (
-    <section className="card">
-      <h3 className="sectiontitle">{t('Estrellas del partido')}</h3>
-      <div className="gst">
-        {sides.map(({ team, color, list }, i) => (
-          <div key={i}>
-            <span className="gst-team"><TeamBadge team={team} size="sm" />{team ? nickname(team) : m.game!.rival}</span>
-            <ul>
-              {list.map((p) => (
-                <li key={p.id}><b style={{ background: color }}>{ovrText(p)}</b><span>{short(p.name)}</span>{ids.has(p.id) && <FranchiseBadge short />}<small>{p.primaryPosition}</small></li>
-              ))}
-            </ul>
-            {!list.length && <p className="muted small-print">{t('Sin jugadores con media en tu partida.')}</p>}
-          </div>
-        ))}
-      </div>
-    </section>
-  );
+/** The best three of a side in the first lines of this game, franchise players first. */
+function bestThree(m: Matchup, ids: Set<string>, side: 'mine' | 'theirs') {
+  const all = [m.goalies![side], ...m.duels!.map((d) => d[side])].filter((p): p is Player => !!p && p.overall > 0);
+  return [...new Map(all.map((p) => [p.id, p])).values()].sort((x, y) => Number(ids.has(y.id)) - Number(ids.has(x.id)) || y.overall - x.overall).slice(0, 3);
 }
 
-function DuelRow({ label, a, b, ca, cb, stars, plain }: { /** Inside its line: surnames and numbers only, without the bar */ plain?: boolean; stars: Set<string>; label: string; a?: Player; b?: Player; ca: string; cb: string }) {
-  const [open, setOpen] = useState(false);
-  const win = a?.overall && b?.overall ? (a.overall > b.overall ? 'a' : b.overall > a.overall ? 'b' : null) : null;
-  const name = plain ? last : short;
-  const ovr = (p: Player, won: boolean, color: string) => {
-    if (!plain) return <b className="o" style={won ? { background: color } : undefined}>{ovrText(p)}</b>;
-    const c = tint(color);
-    return <b className={`o ${c.className}`} style={c.style}>{ovrText(p)}</b>;
-  };
-  const rows: [string, number | undefined, number | undefined][] = a && b ? ([
-    [t('Aceleración'), a.ratings.acceleration, b.ratings.acceleration],
-    [t('Velocidad'), a.ratings.speed, b.ratings.speed],
-    [t('Regate'), a.ratings.deking, b.ratings.deking],
-    [t('Pase'), a.ratings.passing, b.ratings.passing],
-    [t('Slap shot'), a.ratings.slapShot, b.ratings.slapShot],
-    [t('Wrist shot'), a.ratings.wristShot, b.ratings.wristShot],
-    [t('Edad'), a.age || undefined, b.age || undefined],
-  ] as [string, number | undefined, number | undefined][]).filter(([, x, y]) => x !== undefined && y !== undefined) : [];
-  return (
-    <li className={`duel ${open ? 'open' : ''}`}>
-      <button className="duel-top" onClick={() => setOpen(!open)} disabled={!rows.length} aria-expanded={open}>
-        <span className={`dn left ${win === 'a' ? 'won' : ''}`}>
-          {a ? <>{ovr(a, win === 'a', ca)} <span className="dnn">{name(a.name)}</span>{stars.has(a.id) && <FranchiseBadge short />}</> : <span className="muted">—</span>}
-        </span>
-        <span className="dpos">{label}</span>
-        <span className={`dn right ${win === 'b' ? 'won' : ''}`}>
-          {b ? <><span className="dnn">{name(b.name)}</span>{stars.has(b.id) && <FranchiseBadge short />} {ovr(b, win === 'b', cb)}</> : <span className="muted">—</span>}
-        </span>
-      </button>
-      {!plain && <TugBar a={a?.overall || undefined} b={b?.overall || undefined} ca={ca} cb={cb} />}
-      {open && (
-        <ul className="duel-skills">
-          {rows.map(([k, x, y]) => (
-            <li key={k}><b className={x! > y! && k !== t('Edad') ? 'won' : ''}>{x}</b><span>{k}</span><b className={y! > x! && k !== t('Edad') ? 'won' : ''}>{y}</b></li>
-          ))}
-        </ul>
-      )}
-    </li>
-  );
-}
+/** Who stands in for an injured player in the lines of this game: id → name of the one who is out. */
+const coversOf = (m: Matchup) => new Map([...m.lines!.mine, ...m.lines!.theirs].flatMap((l) => l.spots).flatMap((x): [string, string][] => (x.player && x.replaces ? [[x.player.id, x.replaces.name]] : [])));
 
 /** Lines of a side: the ones the app proposes from the overalls, set spot by spot or from a photo. */
 function LinesCard({ franchise, m, ca, cb, onChange }: { franchise: Franchise; m: Matchup; ca: string; cb: string; onChange: (f: Franchise) => void }) {
@@ -420,7 +276,7 @@ function LinesCard({ franchise, m, ca, cb, onChange }: { franchise: Franchise; m
 }
 
 /** Probable goalies of the game, with a button to say who really plays for either team. */
-function Goalies({ franchise, m, ca, cb, stars, onChange, children }: { franchise: Franchise; m: Matchup; ca: string; cb: string; stars: Set<string>; onChange: (f: Franchise) => void; children?: ReactNode }) {
+function Goalies({ franchise, m, onChange, page }: { franchise: Franchise; m: Matchup; onChange: (f: Franchise) => void; /** In the full preview, with the heading of its parts */ page?: boolean }) {
   const [open, setOpen] = useState(false);
   const [side, setSide] = useState<'mine' | 'theirs'>('mine');
   const { goalies, me, rival } = m;
@@ -440,15 +296,24 @@ function Goalies({ franchise, m, ca, cb, stars, onChange, children }: { franchis
     setOpen(false);
   };
   const chosen = (['mine', 'theirs'] as const).filter((x) => picked[x]).map((x) => names[x]);
+  const change = <button className="tool" onClick={() => setOpen(true)} aria-label={t('Cambiar porteros')}><Ic as={PenLine} />{t('Cambiar')}</button>;
+  const duel = <GoalieDuel mine={goalies!.mine} theirs={goalies!.theirs} />;
+  const notes = (
+    <>
+      {(real.mine || real.theirs) && <p>{t('En la real jugaron {a} y {b}.', { a: real.mine ?? '—', b: real.theirs ?? '—' })}</p>}
+      {chosen.length > 0 && <p>{t('Elegido por ti para este partido: {teams}.', { teams: chosen.join(', ') })}</p>}
+      {page && chosen.length < 2 && <p>{t('El primer portero de cada equipo, o el segundo si también jugó el día anterior.')}</p>}
+    </>
+  );
   return (
     <>
-      <div className="sectionhead">
-        {children}
-        <button className="tool" onClick={() => setOpen(true)} aria-label={t('Cambiar porteros')}><Ic as={PenLine} />{t('Cambiar')}</button>
-      </div>
-      <ul className="duels"><DuelRow label="G" a={goalies!.mine} b={goalies!.theirs} ca={ca} cb={cb} stars={stars} /></ul>
-      {(real.mine || real.theirs) && <p className="small-print muted sp-picked">{t('En la real jugaron {a} y {b}.', { a: real.mine ?? '—', b: real.theirs ?? '—' })}</p>}
-      {chosen.length > 0 && <p className="small-print muted sp-picked">{t('Elegido por ti para este partido: {teams}.', { teams: chosen.join(', ') })}</p>}
+      {page ? <DuelPart title={t('Porteros probables')} foot={<>{change}{notes}</>}>{duel}</DuelPart> : (
+        <>
+          <div className="sectionhead"><span className="gd-sec"><Ic as={Star} />{t('Porteros probables')}</span>{change}</div>
+          <RosterBox>{duel}</RosterBox>
+          <div className="du-foot">{notes}</div>
+        </>
+      )}
       {open && (
         <PlayerPicker key={side} title={t('Portero del partido')} players={franchise.players} options={options} selected={goalies![side]?.id} myTeam={me?.name ?? ''}
           onPick={write} onReset={picked[side] ? () => write() : undefined} resetLabel={t('Volver al probable')} onClose={() => setOpen(false)}>
@@ -465,10 +330,6 @@ function Goalies({ franchise, m, ca, cb, stars, onChange, children }: { franchis
 const short = (name: string) => { const p = name.split(' '); return p.length > 1 ? `${p[0][0]}. ${p.slice(1).join(' ')}` : name; };
 
 const last = (name: string) => { const p = name.split(' '); return p.length > 1 ? p.slice(1).join(' ') : name; };
-
-function KeyLine({ k }: { k: Key }) {
-  return <p className={`keyline ${k.tone}`}><span aria-hidden>{k.tone === 'good' ? '▲' : k.tone === 'bad' ? '▼' : 'ℹ'}</span> {k.text}</p>;
-}
 
 /** What a game means for the stories of your season and for the board. `at`: its place among your games. */
 function seasonNews(f: Franchise, schedule: Schedule, rows: Record<string, Rec> | undefined, at: number, played: boolean): SeasonNews | undefined {
@@ -550,7 +411,6 @@ export function GameDayCard({ franchise, schedule, onChange, onOpen, onAdvance, 
   /** Moves the save to the day of the game */ onAdvance: (day: string) => void; /** The rest of the league that day (phones): after the game and before its details */ between?: ReactNode;
 }) {
   const m = useMatchup(franchise, schedule);
-  const stars = useFranchiseIds(franchise);
   const [scoring, setScoring] = useState(false);
   if (!m.me) return null;
   if (!m.game) return <><section className="card"><h2 style={{ marginTop: 0 }}>{t('Temporada regular terminada')}</h2><p className="muted">{t('Tu equipo ya ha jugado sus {n} partidos.', { n: GAMES })}</p></section>{between}</>;
@@ -561,9 +421,7 @@ export function GameDayCard({ franchise, schedule, onChange, onOpen, onAdvance, 
     <>
       {(m.goalies!.mine || m.goalies!.theirs) && (
         <div className="gd-sp">
-          <Goalies franchise={franchise} m={m} ca={ca} cb={cb} stars={stars} onChange={onChange}>
-            <span className="gd-sec"><Ic as={Star} />{t('Porteros probables')}</span>
-          </Goalies>
+          <DuelColors a={ca} b={cb}><Goalies franchise={franchise} m={m} onChange={onChange} /></DuelColors>
         </div>
       )}
       {!areRated(franchise.players) && franchise.players.length > 0 && <p className="small-print muted gd-norate">{NO_RATINGS()}</p>}
@@ -721,50 +579,37 @@ export function GameDayPage({ franchise, onChange, onBack, showBack, onOpenBrack
       {!playoffs && (franchise.previews?.[gameKey(m.game)] || !m.resultOf(m.game)) && <PreviewCard preview={franchise.previews?.[gameKey(m.game)]} me={m.me} rival={m.rival} rivalAbbr={m.game.rival} ca={ca} cb={cb}
         photo={<SyncPhotos franchise={franchise} schedule={schedule} onChange={onChange} compact />} />}
 
-      <section className="card">
-        <Goalies franchise={franchise} m={m} ca={ca} cb={cb} stars={stars} onChange={onChange}>
-          <h3 className="sectiontitle">{t('Porteros probables')}</h3>
-        </Goalies>
-        {!(m.goalies!.picked.mine && m.goalies!.picked.theirs) && <p className="small-print muted">{t('El primer portero de cada equipo, o el segundo si también jugó el día anterior.')}</p>}
-      </section>
+      <DuelColors a={ca} b={cb}>
+        <StarDuel mine={bestThree(m, stars, 'mine')} theirs={bestThree(m, stars, 'theirs')} ids={stars} me={m.me} rival={m.rival} away={m.game.away}
+          foot={<EstimatedNote players={m.duels!.flatMap((d) => [d.mine, d.theirs]).filter((p): p is Player => !!p)} />} />
 
-      <GameStars m={m} ids={stars} ca={ca} cb={cb} />
+        {m.duels!.some((d) => d.mine?.overall || d.theirs?.overall) && (
+          <UnitDuels duels={m.duels!} ids={stars} covers={coversOf(m)} names={[nickname(m.me), teamName(m.rival, m.game.rival)]}
+            foot={<>
+              <SyncPhotos franchise={franchise} schedule={schedule} onChange={onChange} compact />
+              <p>{hasRival ? t('Las dos primeras líneas y parejas de cada equipo. Toca una para verla jugador por jugador.') : t('Haz una foto a la plantilla de {team} en tu partida para ver sus líneas.', { team: m.rival?.name ?? m.game.rival })}</p>
+            </>} />
+        )}
+
+        <Goalies franchise={franchise} m={m} onChange={onChange} page />
+
+        {m.keys!.length > 0 && <DuelPart title={t('Claves del partido')}><DuelKeys items={m.keys!} /></DuelPart>}
+
+        {/* The real form is the regular season's. */}
+        {!playoffs && !ownCalendar(franchise) && (
+          <DuelPart title={t('Forma real de {team}', { team: teamName(m.rival, m.game.rival) })}>
+            <dl className="du-form">
+              {([[wlo(m.rivalForm!), t('Balance')], [wlo(m.rivalForm!.last10), t('Últimos 10')], [m.rivalForm!.streak ? `${m.rivalForm!.streak[0] === 'W' ? t('G') : t('P')}${m.rivalForm!.streak.slice(1)}` : '—', t('Racha')], [wlo(m.rivalForm!.home), t('En casa')], [wlo(m.rivalForm!.away), t('Fuera')]] as const)
+                .map(([value, label]) => <div key={label}><dd>{value}</dd><dt>{label}</dt></div>)}
+            </dl>
+          </DuelPart>
+        )}
+      </DuelColors>
 
       <XFactorsCard franchise={franchise} onChange={onChange} photo={<SyncPhotos franchise={franchise} schedule={schedule} onChange={onChange} compact />}
-        sides={[{ team: m.me, name: nickname(m.me), players: franchise.players.filter((p) => !p.team) }, { team: m.rival, name: m.rival ? nickname(m.rival) : m.game.rival, players: rivalPlayers(franchise, m.rival) }]} />
+        sides={[{ team: m.me, name: nickname(m.me), players: franchise.players.filter((p) => !p.team) }, { team: m.rival, name: teamName(m.rival, m.game.rival), players: rivalPlayers(franchise, m.rival) }]} />
 
       <LinesCard franchise={franchise} m={m} ca={ca} cb={cb} onChange={onChange} />
-
-      {m.duels!.some((d) => d.mine?.overall || d.theirs?.overall) && <section className="card">
-        <div className="sectionhead">
-          <h3 className="sectiontitle">{t('Duelos línea a línea')}</h3>
-          <SyncPhotos franchise={franchise} schedule={schedule} onChange={onChange} compact />
-        </div>
-        <LineDuels m={m} ca={ca} cb={cb} stars={stars} />
-        <EstimatedNote players={m.duels!.flatMap((d) => [d.mine, d.theirs]).filter((p): p is Player => !!p)} />
-        <p className="small-print muted">
-          {hasRival ? t('Las dos primeras líneas y parejas de cada equipo. Toca un duelo para comparar sus atributos.') : t('Haz una foto a la plantilla de {team} en tu partida para ver sus líneas.', { team: m.rival?.name ?? m.game.rival })}
-        </p>
-      </section>}
-
-      {m.keys!.length > 0 && (
-        <section className="card">
-          <h3 className="sectiontitle">{t('Claves del partido')}</h3>
-          {m.keys!.map((k) => <KeyLine key={k.text} k={k} />)}
-        </section>
-      )}
-
-      {/* The real form is the regular season's. */}
-      {!playoffs && !ownCalendar(franchise) && <section className="card">
-        <h3 className="sectiontitle">{t('Forma real de {team}', { team: m.rival ? nickname(m.rival) : m.game.rival })}</h3>
-        <div className="formgrid">
-          <span><b>{wlo(m.rivalForm!)}</b><small>{t('Balance')}</small></span>
-          <span><b>{wlo(m.rivalForm!.last10)}</b><small>{t('Últimos 10')}</small></span>
-          <span><b>{m.rivalForm!.streak ? `${m.rivalForm!.streak[0] === 'W' ? t('G') : t('P')}${m.rivalForm!.streak.slice(1)}` : '—'}</b><small>{t('Racha')}</small></span>
-          <span><b>{wlo(m.rivalForm!.home)}</b><small>{t('En casa')}</small></span>
-          <span><b>{wlo(m.rivalForm!.away)}</b><small>{t('Fuera')}</small></span>
-        </div>
-      </section>}
 
       {scoring && m.spot && <MySeriesSheet key={m.spot.series.key} franchise={franchise} seriesKey={m.spot.series.key} rows={rows} onChange={onChange} onClose={() => setScoring(false)} />}
       {scoring && !m.spot && <ScoreSheet franchise={franchise} games={m.games} game={m.game} onChange={onChange} onClose={() => setScoring(false)} />}
