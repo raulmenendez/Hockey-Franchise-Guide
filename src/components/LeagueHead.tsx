@@ -1,7 +1,7 @@
 import { type ComponentProps, useEffect, useMemo } from 'react';
 import type { Franchise } from '../types';
 import { WIDE_QUERY } from '../hooks/useMediaQuery';
-import { myTeam, teamsOf } from '../league';
+import { myTeam, nickname, teamsOf } from '../league';
 import { LEAGUE, useLeagueLogo } from '../leagueLogo';
 import { useLogos } from '../logos';
 import { useSchedule } from '../mySchedule';
@@ -36,7 +36,7 @@ export default function LeagueHead({ franchise, world }: { franchise: Franchise;
       const team = teams.find((y) => y.abbr === x.abbr)!;
       const mine = x.abbr === me?.abbr;
       if (i > 0 && !mine) return [];
-      return [{ id: x.abbr, label: t(PLACE[league] ?? '{n}.º', { n: i + 1 }), value: wlo(x), logo: logos[x.abbr], abbr: x.abbr, color: team.color ?? '#555', mine: mine && i > 0 }];
+      return [{ id: x.abbr, label: t(PLACE[league] ?? '{n}.º', { n: i + 1 }), value: wlo(x), logo: logos[x.abbr], abbr: x.abbr, color: team.color ?? '#555', color2: team.color2, name: nickname(team), mine: mine && i > 0 }];
     });
   }).sort((a, b) => Number(a.mine) - Number(b.mine)); // Yours goes last, unless it leads
   const played = real && schedule ? resultDays(schedule).filter((d) => d < day).pop() : undefined;

@@ -12,11 +12,20 @@
 .lgh .lgh-words small { display: block; margin: 0; font-family: inherit; font-size: 14.5px; font-weight: 400; line-height: 1.3; letter-spacing: 0; text-transform: none; color: #fff; }
 .lgh .lgh-words h1 { margin: 1px 0 3px; font-family: var(--f-cond, var(--font-condensed)); font-size: min(46px, 11.2vw, 40vw / (var(--lgh-len) * 0.45)); font-weight: 800; line-height: 0.95; letter-spacing: 0; text-transform: uppercase; color: #fff; }
 .lgh .lgh-words p { margin: 0; font-size: 14px; line-height: 1.3; color: #fff; }
+.lgh { container: lgh / inline-size; }
 .lgh-facts { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); margin: 0; padding: 0; list-style: none; background: color-mix(in srgb, var(--lgh-bg) 76%, #000); border-top: 1px solid rgba(255, 255, 255, 0.16); }
-.lgh-facts li { display: flex; align-items: center; gap: 8px; min-width: 0; margin: 0; padding: 6px 4px 6px 12px; }
-.lgh-facts li + li { border-left: 1px solid rgba(255, 255, 255, 0.16); }
-.lgh-team { flex: none; display: grid; place-items: center; width: 30px; height: 30px; border-radius: 8px; background: #fff; box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.25); font-family: var(--f-cond, var(--font-condensed)); font-size: 15px; font-weight: 800; color: #fff; }
-.lgh-team img { width: 24px; height: 24px; object-fit: contain; }
+.lgh-facts li { display: flex; align-items: stretch; gap: 5px; min-width: 0; height: 52px; margin: 0; padding: 0; }
+/* Each team's logo on a slab of its colour, cut like the cover, with its second colour as a stripe */
+.lgh-team { position: relative; z-index: 0; flex: none; display: grid; place-items: center; width: 60px; padding-right: 9px; font-family: var(--f-cond, var(--font-condensed)); font-size: 20px; font-weight: 800; line-height: 1; color: var(--on); }
+.lgh-team::before, .lgh-team::after { content: ''; position: absolute; z-index: -1; inset: 0; }
+.lgh-team::before { background: var(--c2); clip-path: polygon(0 0, 100% 0, calc(100% - 13px) 100%, 0 100%); }
+.lgh-team::after { background: var(--c1); clip-path: polygon(0 0, calc(100% - 5px) 0, calc(100% - 18px) 100%, 0 100%); }
+/* A white edge keeps the logo apart from a background of its own colour */
+.lgh-team img { width: 42px; height: 40px; object-fit: contain; filter: drop-shadow(1px 0 0 #fff) drop-shadow(-1px 0 0 #fff) drop-shadow(0 1px 0 #fff) drop-shadow(0 -1px 0 #fff); }
+.lgh-fact { align-self: center; }
+.lgh-name { display: none; margin-right: 6px; text-transform: uppercase; }
+/* The column of the cover changes width on a PC: the name shows when the longest one fits */
+@container lgh (min-width: 800px) { .lgh-name { display: inline; } }
 .lgh-fact { min-width: 0; }
 .lgh .lgh-fact small { display: block; font-size: 12px; line-height: 1.25; white-space: nowrap; color: #fff; opacity: 0.9; }
 .lgh .lgh-fact b { display: block; font-family: var(--f-cond, var(--font-condensed)); font-size: 18px; font-weight: 800; line-height: 1.1; white-space: nowrap; font-variant-numeric: tabular-nums; }
@@ -24,14 +33,15 @@
   .lgh-top { min-height: 98px; padding: 0 12px; }
   .lgh-logo { height: 84px; }
   .lgh .crest { height: 92px; }
-  .lgh-facts li { gap: 5px; padding-left: 5px; padding-right: 0; }
-  .lgh-team { width: 26px; height: 26px; font-size: 12px; } .lgh-team img { width: 23px; height: 23px; }
-  .lgh .lgh-fact small { font-size: 10.5px; letter-spacing: -0.02em; } .lgh .lgh-fact b { font-size: 16px; }
+  .lgh-facts li { gap: 2px; height: 46px; }
+  .lgh-team { width: 45px; font-size: 15px; } .lgh-team img { width: 30px; height: 34px; }
+  .lgh .lgh-fact small { font-size: 10.5px; letter-spacing: -0.02em; } .lgh .lgh-fact b { font-size: 15px; }
 }
 @media (min-width: 640px) {
   .lgh { margin-top: -1.25rem; }
   .lgh-top { padding: 0 24px; }
-  .lgh-facts li { padding-left: 24px; }
+  .lgh-facts li { gap: 8px; height: 60px; }
+  .lgh-team { width: 72px; } .lgh-team img { width: 48px; height: 48px; }
 }
 /* On a wide screen it is a card at the top of its column, with the agenda beside it */
 @media (min-width: 1024px) {
@@ -40,7 +50,6 @@
   .lgh-slab { right: -72px; width: 330px; }
   .lgh-logo { top: 9px; right: 50px; width: 150px; height: 110px; }
   .lgh .lgh-words h1 { font-size: 50px; }
-  .lgh-facts li { gap: 12px; padding: 10px 28px; }
 }
 /* On phones the bar continues the cover: over the real league it wears its colours too */
 @media (max-width: 1023px) {
