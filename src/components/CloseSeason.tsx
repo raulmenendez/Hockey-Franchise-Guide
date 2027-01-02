@@ -28,11 +28,11 @@ export function CloseSeasonCard(props: Props) {
   );
 }
 
-export function CloseSeasonButton({ franchise, onChange }: Props) {
+export function CloseSeasonButton({ franchise, onChange, className = 'primary' }: Props & { className?: string }) {
   const [open, setOpen] = useState(false);
   return (
     <>
-      <button className="primary" onClick={() => setOpen(true)}>{t('Cerrar temporada')}</button>
+      <button className={className} onClick={() => setOpen(true)}>{t('Cerrar temporada')}</button>
       {open && <CloseSeasonSheet franchise={franchise} season={franchise.season} onChange={onChange} onClose={() => setOpen(false)} />}
     </>
   );

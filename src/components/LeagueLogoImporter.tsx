@@ -1,7 +1,6 @@
 import { useRef, useState } from 'react';
 import { ImagePlus, Trash2 } from 'lucide-react';
 import { LEAGUE, clearLeagueLogo, importLeagueLogo, useLeagueLogo } from '../leagueLogo';
-import { Ic } from './Icon';
 import { t } from '../i18n';
 
 /** Optional: the logo of the league, from a picture or a zip on this device. It goes on the real league and on yours. */
@@ -27,18 +26,20 @@ export default function LeagueLogoImporter() {
   };
 
   return (
-    <div className="lgh-import">
-      {logo && <img src={logo} alt={LEAGUE.name} />}
-      <div>
-        <h3>{t('Logo de la {league}', { league: LEAGUE.name })}</h3>
-        <p className="muted">{t('Sale en la liga real y en la tuya. Sube una imagen, o un ZIP con una llamada {file}.', { file: `${LEAGUE.name.toLowerCase()}.png` })}</p>
-        <input ref={input} type="file" accept="image/*,.zip,application/zip,application/x-zip-compressed" hidden onChange={(e) => { void onFile(e.target.files?.[0]); e.target.value = ''; }} />
-        <div className="row">
-          <button disabled={busy} onClick={() => input.current?.click()}><Ic as={ImagePlus} />{busy ? t('Importando…') : logo ? t('Cambiar el logo') : t('Subir el logo')}</button>
-          {logo && <button disabled={busy} onClick={() => { setMessage(null); void clearLeagueLogo(); }}><Ic as={Trash2} />{t('Quitar')}</button>}
+    <div className="cf-act">
+      <div className="cf-league">
+        {logo && <img src={logo} alt={LEAGUE.name} />}
+        <div>
+          <h3>{t('Logo de la {league}', { league: LEAGUE.name })}</h3>
+          <p>{t('Sale en la liga real y en la tuya. Sube una imagen, o un ZIP con una llamada {file}.', { file: `${LEAGUE.name.toLowerCase()}.png` })}</p>
         </div>
-        {message && <p className={message.bad ? 'error' : 'muted'} role="status">{message.text}</p>}
       </div>
+      <input ref={input} type="file" accept="image/*,.zip,application/zip,application/x-zip-compressed" hidden onChange={(e) => { void onFile(e.target.files?.[0]); e.target.value = ''; }} />
+      <div className={logo ? 'cf-two' : ''}>
+        <button type="button" className="cf-btn" disabled={busy} onClick={() => input.current?.click()}><ImagePlus size={19} aria-hidden />{busy ? t('Importando…') : logo ? t('Cambiar el logo') : t('Subir el logo')}</button>
+        {logo && <button type="button" className="cf-btn" disabled={busy} onClick={() => { setMessage(null); void clearLeagueLogo(); }}><Trash2 size={19} aria-hidden />{t('Quitar')}</button>}
+      </div>
+      {message && <p className={message.bad ? 'bad' : 'good'} role="status">{message.text}</p>}
     </div>
   );
 }

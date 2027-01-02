@@ -2,7 +2,6 @@ import { ArrowLeftRight, CalendarDays, GraduationCap, PenLine, UserMinus, UserPl
 import { useEffect, useMemo, useState } from 'react';
 import type { Franchise, Player } from '../types';
 import Teams from './Teams';
-import ImportExport from './ImportExport';
 import PlayerForm from './PlayerForm';
 import PhotoImport from './PhotoImport';
 import { FreeAgents } from './Market';
@@ -25,8 +24,7 @@ import Agenda, { type HomeMode } from './Agenda';
 import AgendaResizer from './AgendaResizer';
 import GameSetup from './GameSetup';
 import { GameDayPage } from './GameDay';
-import RealRosters from './RealRosters';
-import LogoImporter from './LogoImporter';
+import DataPage from './DataPage';
 import Standings, { showBracket } from './Standings';
 import SaveWeek from './SaveWeek';
 import SeasonCalendar from './SeasonCalendar';
@@ -43,12 +41,12 @@ import { loadRosters, type RosterFile } from '../rosters';
 import { RealityGapsButton, RealityGapsSheet, RealityStripMeter } from './RealityMeter';
 import { WIDE_QUERY, useMediaQuery } from '../hooks/useMediaQuery';
 
-interface Props { franchise: Franchise; onChange: (f: Franchise) => void; saves: Franchise[]; onOpenSave: (id: string) => void; onBack: () => void; onDelete: () => void }
+interface Props { franchise: Franchise; onChange: (f: Franchise) => void; saves: Franchise[]; onOpenSave: (id: string) => void; onBack: () => void; onDelete: () => void; /** Section to open on, when it is not the usual one */ startOn?: Tab }
 
-export default function FranchiseView({ franchise, onChange, saves, onOpenSave, onBack, onDelete }: Props) {
+export default function FranchiseView({ franchise, onChange, saves, onOpenSave, onBack, onDelete, startOn }: Props) {
   // PC and landscape tablet show the agenda as a side column, so they open on the results of your save instead, as in the basketball app.
   const wide = useMediaQuery(WIDE_QUERY);
-  const [{ tab, landed }, setPlace] = useState<{ tab: Tab; /** Opened by the app, not picked by you */ landed: boolean }>(() => (window.matchMedia?.(WIDE_QUERY).matches ? LANDING : { tab: 'agenda', landed: false }));
+  const [{ tab, landed }, setPlace] = useState<{ tab: Tab; /** Opened by the app, not picked by you */ landed: boolean }>(() => (startOn ? { tab: startOn, landed: false } : window.matchMedia?.(WIDE_QUERY).matches ? LANDING : { tab: 'agenda', landed: false }));
   // The home screen has four options on a phone; on a wide screen your league is a section of its own.
   const [home, setHome] = useState<HomeMode>('date');
   const go = (x: Tab) => { if (x !== 'gameday' && tab !== 'gameday') setLook(null); setFocusGame(undefined); if (!wide) setHome(x === 'league' ? 'league' : 'date'); if (!wide && x === 'league') x = 'agenda'; setPlace(wide && x === 'agenda' ? LANDING : { tab: x, landed: false }); setRequest((r) => (r.view === 'done' && !r.search ? r : { view: 'done', n: r.n + 1 })); window.scrollTo(0, 0); };
@@ -159,14 +157,8 @@ export default function FranchiseView({ franchise, onChange, saves, onOpenSave, 
           {tab === 'freeAgents' && <FreeAgents franchise={franchise} onChange={onChange} onSelect={setEditing} onAdd={addPlayer} />}
           {tab === 'draft' && (first ? <Draft franchise={franchise} onChange={onChange} /> : <SeasonDraft franchise={franchise} onSelect={setEditing} />)}
           {tab === 'photo' && <PhotoImport franchise={franchise} onChange={onChange} onDone={() => go('roster')} />}
-          {tab === 'data' && (
-            <>
-              <RealRosters franchise={franchise} onChange={onChange} />
-              <LogoImporter myAbbr={me?.abbr} />
-              <ImportExport franchise={franchise} onChange={onChange} />
-            </>
-          )}
-          {tab === 'setup' && <GameSetup />}
+          {tab === 'data' && <DataPage key={franchise.id} franchise={franchise} onChange={onChange} />}
+          {tab === 'setup' && <GameSetup franchise={franchise} />}
           {tab === 'log' && <MoveLog franchise={franchise} onChange={onChange} onOpenMoves={() => go('trades')} />}
           {tab === 'league' && wide && <Standings key="mine" world="mine" franchise={franchise} onChange={onChange} landed={landed} shown={shown} />}
           {tab === 'standings' && first && <Standings key="real" world="real" franchise={franchise} onChange={onChange} />}

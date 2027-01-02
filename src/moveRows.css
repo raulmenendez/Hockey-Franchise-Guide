@@ -1,0 +1,48 @@
+/* Moves in short rows, in the colours of their teams (MoveRows.tsx) */
+.mr { --cond: var(--f-cond); --card: #fffdf8; --tx: #13233f; --ln: #e6dece; --mu: #5f6677; --late: #c81e1e; overflow: hidden; border: 1px solid var(--ln); border-radius: 13px; background: var(--card); color: var(--tx); }
+[data-theme='dark'] .mr { --card: #17243a; --tx: #f4e9d4; --ln: #2b3b58; --mu: #9aa5ba; --late: #ff8a7a; }
+.mr > ul > li { border-radius: 0; }
+.mr > ul > li + li { border-top: 1px solid var(--ln); }
+/* The app's own look for buttons and lists does not apply in here. */
+:where(.mr) button { margin: 0; padding: 0; border: 0; border-radius: 0; background: none; color: inherit; cursor: pointer; }
+.mr > ul { display: block; margin: 0; padding: 0; list-style: none; }
+.mr .swipe { margin: 0; }
+.mr .sw-behind { border-radius: 0; }
+.mr .sw-row { background: var(--card); }
+.mr-row { display: flex; }
+.mr-open { flex: 1; min-width: 0; display: flex; align-items: center; gap: 11px; min-height: 62px; text-align: left; }
+.mr-open:hover b { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 3px; }
+.mr :is(.mr-open, .mr-all):focus-visible { outline: 3px solid #3b82f6; outline-offset: -3px; }
+.mr-slab { --cut: 15px; align-self: stretch; flex: none; display: flex; width: 116px; overflow: hidden; clip-path: polygon(0 0, 100% 0, calc(100% - var(--cut)) 100%, 0 100%); }
+.mr-slab.n1 { width: 74px; }
+.mr-slab i { flex: 1; min-width: 0; position: relative; isolation: isolate; display: grid; place-items: center; padding-right: 8px; color: var(--on); font: 800 21px/1 var(--cond); }
+.mr-slab i::before { content: ''; position: absolute; z-index: -1; inset: 0 -9px 0 0; background: var(--c); }
+.mr-slab i + i { padding: 0 9px 0 4px; }
+.mr-slab i + i::after { content: ''; position: absolute; z-index: -2; inset: 0 0 0 -8px; background: var(--card); clip-path: polygon(var(--cut) 0, 100% 0, 100% 100%, 0 100%); }
+.mr-slab i + i::before { left: -6px; clip-path: polygon(var(--cut) 0, 100% 0, 100% 100%, 0 100%); }
+.mr-slab.n3 { width: 128px; }
+.mr-slab.n3 i { font-size: 16px; }
+/* A white edge keeps the logo apart from a background of its own colour. */
+.mr-slab img { width: 36px; height: 38px; object-fit: contain; filter: drop-shadow(1px 0 0 #fff) drop-shadow(-1px 0 0 #fff) drop-shadow(0 1px 0 #fff) drop-shadow(0 -1px 0 #fff); }
+.mr-slab.n3 img { width: 25px; height: 28px; }
+.mr-tx { min-width: 0; padding: 7px 0; }
+.mr-tx b { display: block; font: 800 20px/1.05 var(--cond); }
+.mr-tx small { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 7px; margin-top: 3px; font-size: 15px; line-height: 1.2; }
+.mr-tx em { color: var(--late); font: 800 16px/1 var(--cond); text-transform: uppercase; white-space: nowrap; }
+.mr-ok { flex: none; align-self: center; display: grid; place-items: center; width: 44px; height: 44px; margin: 0 8px; border: 2px solid var(--mu); border-radius: 50%; color: var(--mu); }
+.mr-ok:is(:hover, :focus-visible) { border-color: #15803d; background: #15803d; color: #fff; }
+.mr-ok:focus-visible { outline: 3px solid #3b82f6; outline-offset: 1px; }
+.mr-in { padding: 2px 9px 10px; }
+.mr-all { display: flex; align-items: center; justify-content: center; gap: 6px; width: 100%; min-height: 50px; border-top: 1px solid var(--ln); font-size: 16px; font-weight: 700; }
+.mr-all[aria-expanded='true'] svg { transform: rotate(180deg); }
+@media (max-width: 350px) {
+  .mr-slab { width: 96px; }
+  .mr-slab.n1 { width: 62px; }
+  .mr-slab i { font-size: 18px; }
+  .mr-slab.n3 { width: 112px; }
+  .mr-slab.n3 i { font-size: 15px; }
+  .mr-slab img { width: 30px; }
+  .mr-tx b { font-size: 18px; }
+  .mr-ok { width: 40px; height: 40px; margin: 0 5px; }
+}
+@media (hover: none) { .mr-ok:hover:not(:active) { border-color: var(--mu); background: none; color: var(--mu); } .mr-open:hover b { text-decoration: none; } }

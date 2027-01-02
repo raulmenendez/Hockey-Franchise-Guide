@@ -64,8 +64,4 @@
 nav.on-hero .lgh-item { width: 24px; height: 32px; }
 nav.on-hero span:has(> .lgh-item) { vertical-align: middle; }
 /* Datos y liga: the picture it was imported from */
-.lgh-import { display: flex; align-items: center; gap: 1rem; margin-top: 1rem; padding-top: 1rem; border-top: 1px solid var(--line); }
-.lgh-import > img { flex: none; width: 64px; height: 72px; object-fit: contain; }
-.lgh-import h3 { margin: 0 0 0.25rem; font-size: 1rem; }
-.lgh-import p { margin: 0 0 0.5rem; }
 .lgh-tools { display: flex; justify-content: flex-end; margin: 0 0 0.5rem; }
